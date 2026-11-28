@@ -308,7 +308,15 @@ MiniWindow
         image-size: 9 9
       SkillPercentPanel
       margin-bottom: 5
-        
+
+    Button
+      id: passivasBotao
+      !text: tr('Livro de magias')
+      !tooltip: tr('Abrir o livro de magias (Ctrl+Shift+L)')
+      height: 20
+      margin-bottom: 5
+      @onClick: modules.game_livromagias.alternar()
+
     HorizontalSeparator
       id: separadorBonus
       margin-bottom: 3

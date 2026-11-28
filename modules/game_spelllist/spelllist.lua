@@ -335,7 +335,7 @@ function init()
     premiumRadioGroup.onSelectionChange = toggleFilter
 
     spellList = spelllistWindow:getChildById('spellList')
-    ProtocolGame.registerExtendedJSONOpcode(OPCODE_TECNICAS, aoReceberTecnicas)
+    -- FUSIONTSU: o opcode 125 agora e do livro de magias (game_livromagias); a caixa de tecnicas antiga saiu de uso.
 
     g_keyboard.bindKeyPress('Down', function()
         spellList:focusNextChild(KeyboardFocusReason)
@@ -365,7 +365,6 @@ function terminate()
         onGameEnd = offline
     })
 
-    ProtocolGame.unregisterExtendedJSONOpcode(OPCODE_TECNICAS)
     spelllistWindow:destroy()
     if spelllistButton then
         spelllistButton:destroy()
@@ -536,7 +535,7 @@ function toggle()
     else
         spelllistButton:setOn(true)
         selectDefaultVocation()
-        pedirTecnicas('pedir')
+        -- (tecnicas antigas aposentadas: nada a pedir ao servidor)
         atualizarCaixaTecnica()
         spelllistWindow:show()
         spelllistWindow:raise()

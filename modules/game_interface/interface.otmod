@@ -36,7 +36,7 @@ Module
     - game_market
     - game_spelllist
     - game_devitens
-    - game_passivas
+    - game_livromagias
     - game_instancias
     - game_dialogonpc
     - game_cooldown

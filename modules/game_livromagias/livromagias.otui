@@ -1,0 +1,298 @@
+// Livro de magias (game_livromagias): janela, linha do livro, espaco da barra e a barra de 6 da tela.
+
+EspacoMagia < UIWidget
+  size: 84 54
+  background-color: #00000070
+  border-width: 1
+  border-color: #6a5cff60
+  focusable: false
+  $hover:
+    background-color: #ffffff18
+  $on:
+    background-color: #6a5cff50
+
+  Label
+    id: tecla
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 3
+    text-auto-resize: true
+    color: #9fa6b2
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: tecla.bottom
+    anchors.bottom: parent.bottom
+    margin: 0 3 2 3
+    text-wrap: true
+    text-align: center
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: tempo
+    anchors.fill: parent
+    text-align: center
+    font: verdana-11px-rounded
+    color: #ffd27a
+    background-color: #000000a0
+    visible: false
+    phantom: true
+
+EspacoJanela < EspacoMagia
+  size: 96 58
+
+  Button
+    id: tirar
+    text: x
+    size: 16 16
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 2
+    margin-right: 2
+    visible: false
+
+EspacoHud < EspacoMagia
+  size: 64 50
+
+BarraMagiasHud < UIWidget
+  size: 404 54
+  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.bottom: parent.bottom
+  margin-bottom: 150
+  background-color: alpha
+  layout:
+    type: horizontalBox
+    spacing: 4
+
+  EspacoHud
+    id: espaco1
+  EspacoHud
+    id: espaco2
+  EspacoHud
+    id: espaco3
+  EspacoHud
+    id: espaco4
+  EspacoHud
+    id: espaco5
+  EspacoHud
+    id: espaco6
+
+MagiaLinha < UIWidget
+  height: 56
+  background-color: alpha
+  focusable: false
+  $hover:
+    background-color: #ffffff12
+  $on:
+    background-color: #f2c14e22
+
+  Label
+    id: tipo
+    width: 64
+    height: 16
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 4
+    margin-top: 6
+    text-align: center
+    color: #ffffff
+
+  Label
+    id: nome
+    anchors.left: tipo.right
+    anchors.verticalCenter: tipo.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    color: #ffffff
+
+  Label
+    id: estado
+    anchors.left: prev.right
+    anchors.verticalCenter: prev.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    color: #9fa6b2
+
+  Button
+    id: equipar
+    !text: tr('Equipar')
+    width: 70
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+
+  Label
+    id: info
+    anchors.left: parent.left
+    anchors.top: tipo.bottom
+    anchors.right: equipar.left
+    margin-left: 4
+    margin-top: 3
+    margin-right: 6
+    height: 14
+    color: #9fa6b2
+
+  Label
+    id: desc
+    anchors.left: parent.left
+    anchors.top: info.bottom
+    anchors.right: equipar.left
+    margin-left: 4
+    margin-top: 1
+    margin-right: 6
+    height: 14
+    color: #c8ccd4
+
+BuildLinha < UIWidget
+  height: 24
+
+  Label
+    id: titulo
+    width: 56
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    color: #f2c14e
+
+  Button
+    id: salvar
+    !text: tr('Salvar')
+    width: 60
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+
+  Button
+    id: aplicar
+    !text: tr('Usar')
+    width: 60
+    anchors.right: salvar.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+
+  Label
+    id: resumo
+    anchors.left: titulo.right
+    anchors.right: aplicar.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    color: #c8ccd4
+
+LivroMagiasJanela < MainWindow
+  id: livroMagiasWindow
+  !text: tr('Livro de magias')
+  size: 640 640
+  @onEscape: modules.game_livromagias.fechar()
+
+  Label
+    id: titulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-auto-resize: true
+    text-wrap: true
+    !text: tr('Equipe ate 6 magias na barra (teclas F3 a F8). So as magias da barra podem ser usadas. Clique num espaco para escolher onde a proxima magia entra.')
+    color: #c8ccd4
+
+  Panel
+    id: barra
+    anchors.top: titulo.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 606 58
+    margin-top: 8
+    layout:
+      type: horizontalBox
+      spacing: 6
+
+    EspacoJanela
+      id: espaco1
+    EspacoJanela
+      id: espaco2
+    EspacoJanela
+      id: espaco3
+    EspacoJanela
+      id: espaco4
+    EspacoJanela
+      id: espaco5
+    EspacoJanela
+      id: espaco6
+
+  Label
+    id: troca
+    anchors.top: barra.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    height: 14
+    text-align: center
+    color: #9fa6b2
+
+  BuildLinha
+    id: build1
+    anchors.top: troca.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+
+  BuildLinha
+    id: build2
+    anchors.top: prev.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+
+  BuildLinha
+    id: build3
+    anchors.top: prev.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+
+  HorizontalSeparator
+    id: sep
+    anchors.top: build3.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+
+  Button
+    id: fecharBotao
+    !text: tr('Fechar')
+    width: 80
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_livromagias.fechar()
+
+  Label
+    id: mensagem
+    anchors.left: parent.left
+    anchors.right: fecharBotao.left
+    anchors.verticalCenter: fecharBotao.verticalCenter
+    margin-right: 8
+    color: #9fa6b2
+
+  VerticalScrollBar
+    id: rolagem
+    anchors.top: sep.bottom
+    anchors.bottom: fecharBotao.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-bottom: 6
+    step: 58
+    pixels-scroll: true
+
+  ScrollablePanel
+    id: lista
+    anchors.top: sep.bottom
+    anchors.left: parent.left
+    anchors.right: rolagem.left
+    anchors.bottom: fecharBotao.top
+    margin-top: 6
+    margin-bottom: 6
+    vertical-scrollbar: rolagem
+    layout:
+      type: verticalBox
+      spacing: 2

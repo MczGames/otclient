@@ -1,0 +1,610 @@
+-- Livro de magias do FUSIONTSU. Servidor: datapack lib/core/livro_magias.lua, opcode estendido 125 (contrato v1 em
+-- docs/protocolo.md do repositorio mmo-jjk).
+--
+-- Cliente -> servidor (texto ASCII com prefixo de versao "1 "):
+--   "1 pedir"                   sincroniza livro, barra e builds
+--   "1 barra a b c d e f"       pede a barra inteira (6 posicoes, "-" = vazio)
+--   "1 salvar n" / "1 aplicar n" grava a barra na build n (1 a 3) / troca a barra pela build n
+--   "1 conjurar id"             conjura a magia (o servidor valida barra, equipamento, mana e recarga)
+-- Servidor -> cliente (JSON Latin-1): acao "estado" (retrato completo), "pendente" (troca com espera),
+-- "conjurada" (inicia a recarga) e "recusa" (motivo + mensagem).
+--
+-- Regras que a interface mostra (quem decide e o servidor): 6 espacos, no maximo 1 Suprema por barra, troca so fora
+-- de combate e sem marca de PvP com 5 s de espera, recarga de 60 s compartilhada entre as Supremas.
+-- Janela: menu Personagem do HUD, botao do topo ou Ctrl+Shift+L. Barra na tela: teclas F3 a F8 (F1 e F2 ficam com as pocoes).
+
+local OPCODE = 125
+local VERSAO = '1 '
+local ESPACOS = 6
+local TECLAS = { 'F3', 'F4', 'F5', 'F6', 'F7', 'F8' }
+
+local COR_TIPO = {
+    dano = '#e0603c', area = '#e08a2c', controle = '#9a6cff',
+    defesa = '#4c8de0', cura = '#4cc47a', mobilidade = '#38c0c8',
+}
+local COR_SUPREMA = '#f2c14e'
+
+local janela, lista, botao, barraHud = nil, nil, nil, nil
+local dados = nil            -- ultimo "estado" do servidor
+local espacoEscolhido = nil  -- espaco da barra marcado na janela (1..6) para a proxima troca
+local recargaAte = {}        -- id da magia -> g_clock.millis() em que a recarga termina
+local trocaAte = 0           -- fim da espera de troca de barra (0 = sem troca pendente)
+local relogio = nil
+local esperando = false     -- um pedido de barra/build aguarda o proximo estado
+
+-- ---------------------------------------------------------------- utilidades
+
+local function agora()
+    return g_clock.millis()
+end
+
+local function enviar(texto)
+    local protocolo = g_game.getProtocolGame()
+    if g_game.isOnline() and protocolo then
+        protocolo:sendExtendedOpcode(OPCODE, VERSAO .. texto)
+    end
+end
+
+local function magiaPorId(id)
+    if not dados or not dados.magias or not id then
+        return nil
+    end
+    for _, m in ipairs(dados.magias) do
+        if m.id == id then
+            return m
+        end
+    end
+    return nil
+end
+
+-- JSON null vira nil: le sempre por indice de 1 a 6.
+local function idNoEspaco(lista6, i)
+    local v = lista6 and lista6[i]
+    return type(v) == 'string' and v ~= '' and v or nil
+end
+
+local function barraAtual()
+    local b = {}
+    for i = 1, ESPACOS do
+        b[i] = idNoEspaco(dados and dados.barra, i)
+    end
+    return b
+end
+
+local function restanteMs(id)
+    local fim = recargaAte[id]
+    if not fim then
+        return 0
+    end
+    return math.max(0, fim - agora())
+end
+
+local function mensagem(texto, cor)
+    if janela then
+        local m = janela:getChildById('mensagem')
+        m:setText(texto or '')
+        m:setColor(cor or '#9fa6b2')
+    end
+end
+
+local function avisoNaTela(texto)
+    if texto and texto ~= '' and modules.game_textmessage then
+        modules.game_textmessage.displayFailureMessage(texto)
+    end
+end
+
+-- ---------------------------------------------------------------- pedidos ao servidor
+
+local function pedirBarra(nova)
+    local partes = {}
+    for i = 1, ESPACOS do
+        partes[i] = nova[i] or '-'
+    end
+    mensagem(tr('Enviando a barra...'))
+    esperando = true
+    enviar('barra ' .. table.concat(partes, ' '))
+end
+
+-- Coloca a magia no espaco escolhido, ou no primeiro vazio. Suprema troca a Suprema que ja estiver na barra.
+local function equipar(id)
+    local m = magiaPorId(id)
+    if not m then
+        return
+    end
+    if not m.liberada then
+        mensagem(tr('Essa magia ainda nao foi liberada (%s).', m.liberacao_nome or ''), '#e05a4a')
+        return
+    end
+    local b = barraAtual()
+    for i = 1, ESPACOS do
+        if b[i] == id then
+            mensagem(tr('Essa magia ja esta no espaco %d.', i), '#e0a040')
+            return
+        end
+    end
+    local alvo = espacoEscolhido
+    if not alvo and m.suprema then
+        for i = 1, ESPACOS do
+            local outra = magiaPorId(b[i])
+            if outra and outra.suprema then
+                alvo = i
+                break
+            end
+        end
+    end
+    if not alvo then
+        for i = 1, ESPACOS do
+            if not b[i] then
+                alvo = i
+                break
+            end
+        end
+    end
+    if not alvo then
+        mensagem(tr('A barra esta cheia: clique num espaco da barra para escolher qual trocar.'), '#e0a040')
+        return
+    end
+    b[alvo] = id
+    espacoEscolhido = nil
+    pedirBarra(b)
+end
+
+local function remover(i)
+    local b = barraAtual()
+    if not b[i] then
+        return
+    end
+    b[i] = nil
+    if espacoEscolhido == i then
+        espacoEscolhido = nil
+    end
+    pedirBarra(b)
+end
+
+function conjurarEspaco(i)
+    if not dados then
+        return
+    end
+    local id = idNoEspaco(dados.barra, i)
+    if not id then
+        return
+    end
+    local falta = restanteMs(id)
+    if falta > 0 then
+        avisoNaTela(tr('Magia em recarga: %.1f s.', falta / 1000))
+        return
+    end
+    enviar('conjurar ' .. id)
+end
+
+function salvarBuild(n)
+    mensagem(tr('Salvando a build %d...', n))
+    esperando = true
+    enviar('salvar ' .. n)
+end
+
+function aplicarBuild(n)
+    if not dados or not dados.builds or type(dados.builds[n]) ~= 'table' then
+        mensagem(tr('A build %d ainda esta vazia: monte a barra e clique em Salvar.', n), '#e0a040')
+        return
+    end
+    mensagem(tr('Pedindo a build %d...', n))
+    esperando = true
+    enviar('aplicar ' .. n)
+end
+
+-- ---------------------------------------------------------------- desenho
+
+local function textoTempo(ms)
+    if ms >= 10000 then
+        return string.format('%d', math.ceil(ms / 1000))
+    end
+    return string.format('%.1f', ms / 1000)
+end
+
+local function pintarEspaco(w, i, m, comTecla)
+    local nome = w:getChildById('nome')
+    local tempo = w:getChildById('tempo')
+    if comTecla then
+        w:getChildById('tecla'):setText(TECLAS[i])
+    else
+        w:getChildById('tecla'):setText(tostring(i))
+    end
+    if m then
+        nome:setText(m.nome)
+        nome:setColor(m.suprema and COR_SUPREMA or '#ffffff')
+        w:setBorderColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
+        w:setTooltip(string.format('%s\n%s  |  %d de mana  |  recarga %s s\n%s', m.nome, m.tipo_nome or '',
+            m.mana or 0, textoTempo(m.recarga_ms or 0), m.descricao or ''))
+        local falta = restanteMs(m.id)
+        tempo:setVisible(falta > 0)
+        tempo:setText(falta > 0 and textoTempo(falta) or '')
+        w:setOpacity(falta > 0 and 0.75 or 1)
+    else
+        nome:setText(tr('vazio'))
+        nome:setColor('#7a7f88')
+        w:setBorderColor('#6a5cff60')
+        w:setTooltip('')
+        tempo:setVisible(false)
+        w:setOpacity(1)
+    end
+end
+
+local function atualizarHud()
+    if not barraHud then
+        return
+    end
+    local temMagia = false
+    for i = 1, ESPACOS do
+        local id = idNoEspaco(dados and dados.barra, i)
+        temMagia = temMagia or id ~= nil
+        pintarEspaco(barraHud:getChildById('espaco' .. i), i, magiaPorId(id), true)
+    end
+    barraHud:setVisible(g_game.isOnline() and dados ~= nil)
+end
+
+local function atualizarTroca()
+    if not janela then
+        return
+    end
+    local rotulo = janela:getChildById('troca')
+    local falta = trocaAte - agora()
+    if falta > 0 then
+        rotulo:setText(tr('Trocando a barra em %.1f s (nao entre em combate).', falta / 1000))
+        rotulo:setColor('#e0a040')
+    else
+        rotulo:setText(tr('Troque a barra fora de combate e sem marca de PvP. Maximo de 1 Suprema.'))
+        rotulo:setColor('#9fa6b2')
+    end
+end
+
+local function atualizarBuilds()
+    for n = 1, 3 do
+        local linha = janela:getChildById('build' .. n)
+        local b = dados and dados.builds and dados.builds[n]
+        local nomes = {}
+        if type(b) == 'table' then
+            for i = 1, ESPACOS do
+                local m = magiaPorId(idNoEspaco(b, i))
+                if m then
+                    nomes[#nomes + 1] = m.nome
+                end
+            end
+        end
+        local resumo = linha:getChildById('resumo')
+        if type(b) ~= 'table' then
+            resumo:setText(tr('vazia'))
+            resumo:setColor('#7a7f88')
+        else
+            resumo:setText(#nomes > 0 and table.concat(nomes, ', ') or tr('(sem magias)'))
+            resumo:setColor('#c8ccd4')
+        end
+        linha:getChildById('aplicar'):setEnabled(type(b) == 'table')
+    end
+end
+
+local function atualizarLista()
+    lista:destroyChildren()
+    local b = barraAtual()
+    local naBarra = {}
+    for i = 1, ESPACOS do
+        if b[i] then
+            naBarra[b[i]] = i
+        end
+    end
+    for _, m in ipairs(dados.magias or {}) do
+        local linha = g_ui.createWidget('MagiaLinha', lista)
+        linha:setOn(naBarra[m.id] ~= nil)
+        local tipo = linha:getChildById('tipo')
+        tipo:setText(m.suprema and tr('Suprema') or (m.tipo_nome or m.tipo or ''))
+        tipo:setBackgroundColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
+        tipo:setColor(m.suprema and '#1d1d28' or '#ffffff')
+
+        local nome = linha:getChildById('nome')
+        nome:setText(m.nome or m.id)
+        nome:setColor(not m.liberada and '#7a7f88' or (m.suprema and COR_SUPREMA or '#ffffff'))
+
+        local estado
+        if naBarra[m.id] then
+            estado = tr('(espaco %d)', naBarra[m.id])
+        elseif not m.liberada then
+            estado = '(' .. (m.liberacao_nome or tr('bloqueada')) .. ')'
+        else
+            estado = '(' .. (m.liberacao_nome or '') .. ')'
+        end
+        if m.efeito_pronto == false then
+            estado = estado .. '  ' .. tr('[efeito em construcao]')
+        end
+        linha:getChildById('estado'):setText(estado)
+
+        local info = string.format('%s  |  %d de mana  |  recarga %s s', m.area or '', m.mana or 0,
+            textoTempo(m.recarga_ms or 0))
+        if m.requisito_nome and m.requisito_nome ~= '' then
+            info = info .. '  |  ' .. tr('exige') .. ' ' .. m.requisito_nome
+        end
+        linha:getChildById('info'):setText(info)
+        linha:getChildById('desc'):setText(m.descricao or '')
+
+        local eq = linha:getChildById('equipar')
+        eq:setEnabled(m.liberada and naBarra[m.id] == nil)
+        eq.onClick = function()
+            equipar(m.id)
+        end
+        linha.onDoubleClick = function()
+            if m.liberada and not naBarra[m.id] then
+                equipar(m.id)
+            end
+            return true
+        end
+    end
+end
+
+local function atualizarJanela()
+    if not janela or not dados then
+        return
+    end
+    for i = 1, ESPACOS do
+        local w = janela:recursiveGetChildById('espaco' .. i)
+        local id = idNoEspaco(dados.barra, i)
+        pintarEspaco(w, i, magiaPorId(id), false)
+        w:setOn(espacoEscolhido == i)
+        w.onClick = function()
+            espacoEscolhido = (espacoEscolhido ~= i) and i or nil
+            atualizarJanela()
+            if espacoEscolhido then
+                mensagem(tr('Espaco %d escolhido: clique em Equipar numa magia para colocar aqui.', i))
+            else
+                mensagem('')
+            end
+        end
+        local tirar = w:getChildById('tirar')
+        tirar:setVisible(id ~= nil)
+        tirar.onClick = function()
+            remover(i)
+        end
+    end
+    local classe = dados.classe or ''
+    janela:setText(tr('Livro de magias') .. (classe ~= '' and (' - ' .. classe:gsub('^%l', string.upper)) or ''))
+    atualizarTroca()
+    atualizarBuilds()
+    atualizarLista()
+end
+
+-- ---------------------------------------------------------------- relogio (recargas e espera de troca)
+
+local function algumaRecarga()
+    for id, fim in pairs(recargaAte) do
+        if fim > agora() then
+            return true
+        end
+    end
+    return trocaAte > agora()
+end
+
+local function pararRelogio()
+    if relogio then
+        removeEvent(relogio)
+        relogio = nil
+    end
+end
+
+local function iniciarRelogio()
+    if relogio then
+        return
+    end
+    relogio = cycleEvent(function()
+        atualizarHud()
+        if janela and janela:isVisible() and dados then
+            for i = 1, ESPACOS do
+                pintarEspaco(janela:recursiveGetChildById('espaco' .. i), i, magiaPorId(idNoEspaco(dados.barra, i)), false)
+            end
+            atualizarTroca()
+        end
+        if not algumaRecarga() then
+            pararRelogio()
+            atualizarHud()
+        end
+    end, 100)
+end
+
+-- ---------------------------------------------------------------- respostas do servidor
+
+local function aoReceber(protocolo, opcode, d)
+    if type(d) ~= 'table' then
+        return
+    end
+    if d.acao == 'estado' then
+        dados = d
+        dados.magias = dados.magias or {}
+        local t = agora()
+        recargaAte = {}
+        for _, m in ipairs(dados.magias) do
+            if (tonumber(m.restante_ms) or 0) > 0 then
+                recargaAte[m.id] = t + m.restante_ms
+            end
+        end
+        trocaAte = (tonumber(d.troca_ms) or 0) > 0 and (t + d.troca_ms) or 0
+        atualizarJanela()
+        atualizarHud()
+        if algumaRecarga() then
+            iniciarRelogio()
+        end
+        if esperando and (tonumber(d.troca_ms) or 0) == 0 then
+            esperando = false
+            mensagem(tr('Pronto.'), '#7fd18a')
+        end
+    elseif d.acao == 'pendente' then
+        trocaAte = agora() + (tonumber(d.troca_ms) or 5000)
+        mensagem(tr('Troca agendada: fique fora de combate ate terminar.'), '#e0a040')
+        atualizarTroca()
+        iniciarRelogio()
+    elseif d.acao == 'conjurada' then
+        local m = magiaPorId(d.id)
+        local fim = agora() + (tonumber(d.recarga_ms) or 0)
+        if m and m.suprema then
+            -- a recarga das Supremas e compartilhada
+            for _, outra in ipairs(dados.magias) do
+                if outra.suprema then
+                    recargaAte[outra.id] = fim
+                end
+            end
+        elseif d.id then
+            recargaAte[d.id] = fim
+        end
+        atualizarHud()
+        iniciarRelogio()
+    elseif d.acao == 'recusa' then
+        local texto = d.mensagem or d.motivo or tr('Pedido recusado.')
+        if d.motivo == 'versao' then
+            texto = tr('Cliente desatualizado para o livro de magias: atualize o jogo.')
+        end
+        if d.operacao ~= 'conjurar' then
+            esperando = false
+        end
+        if d.operacao ~= 'conjurar' or (janela and janela:isVisible()) then
+            mensagem(texto, '#e05a4a')
+        end
+        if d.operacao == 'conjurar' then
+            avisoNaTela(texto)
+        end
+        if d.operacao == 'barra' or d.operacao == 'aplicar' then
+            trocaAte = 0
+            atualizarTroca()
+        end
+    end
+end
+
+-- ---------------------------------------------------------------- janela e ciclo de vida
+
+function fechar()
+    espacoEscolhido = nil
+    if janela then
+        janela:hide()
+    end
+    if botao then
+        botao:setOn(false)
+    end
+end
+
+function abrir()
+    if not g_game.isOnline() or not janela then
+        return
+    end
+    mensagem('')
+    atualizarJanela()
+    janela:show()
+    janela:raise()
+    janela:focus()
+    if botao then
+        botao:setOn(true)
+    end
+    enviar('pedir')
+end
+
+function alternar()
+    if janela and janela:isVisible() then
+        fechar()
+    else
+        abrir()
+    end
+end
+
+local function aoMudarNivel(jogador, nivel, pct, nivelAntes)
+    -- onLevelChange tambem dispara com a % do nivel; so pede de novo quando o nivel muda
+    if nivelAntes and nivel ~= nivelAntes then
+        enviar('pedir')
+    end
+end
+
+local function posicionarHud()
+    if barraHud then
+        return
+    end
+    local painel = modules.game_interface and modules.game_interface.getMapPanel and modules.game_interface.getMapPanel()
+    if not painel then
+        return
+    end
+    barraHud = g_ui.createWidget('BarraMagiasHud', painel)
+    for i = 1, ESPACOS do
+        local w = barraHud:getChildById('espaco' .. i)
+        w.onClick = function()
+            conjurarEspaco(i)
+        end
+    end
+    barraHud:setVisible(false)
+end
+
+local function aoEntrar()
+    dados = nil
+    recargaAte = {}
+    trocaAte = 0
+    posicionarHud()
+    -- o servidor ja manda o estado no login; o pedido cobre o modulo recarregado com o jogo aberto
+    scheduleEvent(function()
+        enviar('pedir')
+    end, 500)
+end
+
+local function aoSair()
+    fechar()
+    pararRelogio()
+    dados = nil
+    recargaAte = {}
+    if barraHud then
+        barraHud:setVisible(false)
+    end
+end
+
+function init()
+    g_ui.importStyle('livromagias')
+    janela = g_ui.createWidget('LivroMagiasJanela', rootWidget)
+    janela:hide()
+    lista = janela:getChildById('lista')
+    for n = 1, 3 do
+        local linha = janela:getChildById('build' .. n)
+        linha:getChildById('titulo'):setText(tr('Build %d', n))
+        linha:getChildById('salvar').onClick = function()
+            salvarBuild(n)
+        end
+        linha:getChildById('aplicar').onClick = function()
+            aplicarBuild(n)
+        end
+    end
+    ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
+    botao = modules.client_topmenu.addRightGameToggleButton('livroMagiasButton', tr('Livro de magias') .. ' (Ctrl+Shift+L)',
+        '/images/options/button_spells', alternar)
+    g_keyboard.bindKeyDown('Ctrl+Shift+L', alternar)
+    for i, tecla in ipairs(TECLAS) do
+        g_keyboard.bindKeyDown(tecla, function()
+            conjurarEspaco(i)
+        end)
+    end
+    connect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
+    connect(LocalPlayer, { onLevelChange = aoMudarNivel })
+    if g_game.isOnline() then
+        aoEntrar()
+    end
+end
+
+function terminate()
+    disconnect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
+    disconnect(LocalPlayer, { onLevelChange = aoMudarNivel })
+    pararRelogio()
+    g_keyboard.unbindKeyDown('Ctrl+Shift+L')
+    for _, tecla in ipairs(TECLAS) do
+        g_keyboard.unbindKeyDown(tecla)
+    end
+    ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
+    if botao then
+        botao:destroy()
+        botao = nil
+    end
+    if barraHud then
+        barraHud:destroy()
+        barraHud = nil
+    end
+    if janela then
+        janela:destroy()
+        janela = nil
+    end
+end
