@@ -44,7 +44,7 @@ EspacoMagia < UIWidget
     phantom: true
 
 EspacoJanela < EspacoMagia
-  size: 96 58
+  size: 112 58
 
   Button
     id: tirar
@@ -57,10 +57,10 @@ EspacoJanela < EspacoMagia
     visible: false
 
 EspacoHud < EspacoMagia
-  size: 64 50
+  size: 92 46
 
 BarraMagiasHud < UIWidget
-  size: 404 54
+  size: 572 46
   anchors.horizontalCenter: parent.horizontalCenter
   anchors.bottom: parent.bottom
   margin-bottom: 150
@@ -83,7 +83,7 @@ BarraMagiasHud < UIWidget
     id: espaco6
 
 MagiaLinha < UIWidget
-  height: 56
+  height: 66
   background-color: alpha
   focusable: false
   $hover:
@@ -145,7 +145,9 @@ MagiaLinha < UIWidget
     margin-left: 4
     margin-top: 1
     margin-right: 6
-    height: 14
+    height: 30
+    text-wrap: true
+    text-align: topLeft
     color: #c8ccd4
 
 BuildLinha < UIWidget
@@ -184,7 +186,7 @@ BuildLinha < UIWidget
 LivroMagiasJanela < MainWindow
   id: livroMagiasWindow
   !text: tr('Livro de magias')
-  size: 640 640
+  size: 740 660
   @onEscape: modules.game_livromagias.fechar()
 
   Label
@@ -194,14 +196,14 @@ LivroMagiasJanela < MainWindow
     anchors.right: parent.right
     text-auto-resize: true
     text-wrap: true
-    !text: tr('Equipe ate 6 magias na barra (teclas F3 a F8). So as magias da barra podem ser usadas. Clique num espaco para escolher onde a proxima magia entra.')
+    !text: tr('Equipe até 6 magias na barra (teclas F3 a F8). Só as magias da barra podem ser usadas. Clique num espaço para escolher onde a próxima magia entra.')
     color: #c8ccd4
 
   Panel
     id: barra
     anchors.top: titulo.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    size: 606 58
+    size: 702 58
     margin-top: 8
     layout:
       type: horizontalBox
@@ -281,7 +283,7 @@ LivroMagiasJanela < MainWindow
     anchors.right: parent.right
     margin-top: 6
     margin-bottom: 6
-    step: 58
+    step: 68
     pixels-scroll: true
 
   ScrollablePanel
