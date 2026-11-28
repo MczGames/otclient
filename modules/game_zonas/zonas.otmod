@@ -1,0 +1,7 @@
+Module
+  name: game_zonas
+  description: Zona de risco atual (segura, amarela, vermelha, preta): icone de espadas cruzadas e aviso colorido. Servidor: opcode 126 v1.
+  sandboxed: true
+  scripts: [ zonas ]
+  @onLoad: init()
+  @onUnload: terminate()
