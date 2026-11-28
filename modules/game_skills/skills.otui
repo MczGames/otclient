@@ -311,11 +311,11 @@ MiniWindow
 
     Button
       id: passivasBotao
-      !text: tr('Passivas')
-      !tooltip: tr('Abrir a janela de passivas (Ctrl+Shift+P)')
+      !text: tr('Livro de magias')
+      !tooltip: tr('Abrir o livro de magias (Ctrl+Shift+L)')
       height: 20
       margin-bottom: 5
-      @onClick: modules.game_passivas.alternar()
+      @onClick: modules.game_livromagias.alternar()
 
     HorizontalSeparator
       id: separadorBonus

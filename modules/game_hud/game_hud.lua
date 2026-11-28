@@ -40,12 +40,10 @@ end
 -- Botoes que saem do topo e vao para o submenu do icone Personagem. 'abrir' chama a
 -- mesma funcao do botao original (que fica escondido no topo).
 local SUB_PERSONAGEM = {
-    { id = 'spelllistButton', icone = 'tecnicas',    dica = 'Feiticos',
-      abrir = function() modules.game_spelllist.toggle() end },
+    { id = 'livroMagiasButton', icone = 'tecnicas',  dica = 'Livro de magias (Ctrl+Shift+L)',
+      abrir = function() modules.game_livromagias.alternar() end },
     { id = 'skillsButton',    icone = 'habilidades', dica = 'Habilidades (Alt+S)',
       abrir = function() modules.game_skills.toggle() end },
-    { id = 'passivasButton',  icone = 'passivas',    dica = 'Passivas (Ctrl+Shift+P)',
-      abrir = function() modules.game_passivas.alternar() end },
     { id = 'healthMana',      icone = 'vida',        dica = 'Mostrar vida',
       abrir = function() modules.game_healthinfo.toggle() end },
 }
@@ -95,7 +93,7 @@ local function atualizarBarras()
     local ea, eaMax = player:getMana(), player:getMaxMana()
     local nivel, pct = player:getLevel(), player:getLevelPercent()
     ajustarBarra(hud:getChildById('vida'), vida, vidaMax, 'barra_vida', string.format('Vida  %d / %d', vida, vidaMax))
-    ajustarBarra(hud:getChildById('energia'), ea, eaMax, 'barra_energia', string.format('EA  %d / %d', ea, eaMax))
+    ajustarBarra(hud:getChildById('energia'), ea, eaMax, 'barra_energia', string.format('Mana  %d / %d', ea, eaMax))
     ajustarBarra(hud:getChildById('xp'), pct, 100, 'barra_xp', string.format('Nv. %d   %d%%', nivel, pct))
 end
 

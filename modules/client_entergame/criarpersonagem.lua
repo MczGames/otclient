@@ -13,43 +13,34 @@ CriarPersonagem = {}
 
 local PORTA_PADRAO = 8089
 
--- Classes escolhidas na criação (docs/classes-v2.md). Cada uma tem a sua outfit inicial exclusiva
--- (looktype = versão masculina, looktypeF = feminina): a arte da janela mostra a do sexo escolhido e o
--- personagem nasce com ela.
--- Arte: data/images/criar_personagem/<looktype>_<direcao>_<quadro>.png (tools/assets/gerar_arte_criacao.py). O Restringido não aparece aqui
--- (decisão do Robson em 26/11/2026). vocacao = id em datapack/xml/vocations.xml.
--- Textos neutros (valem nas duas peles).
+-- Classes do FUSIONTSU (docs/fusiontsu/classes-e-magias.md, 28/11/2026): Guerreiro, Feiticeiro, Arqueiro e Guardião.
+-- vocacao = id em datapack/xml/vocations.xml (1 a 4). looktype = versão masculina, looktypeF = feminina: looks
+-- provisórios do lote 1 da Fundação (docs/pendencias.md) até a arte final das classes.
+-- Arte: data/images/criar_personagem/<looktype>_<direcao>_<quadro>.png (tools/assets/gerar_arte_criacao.py).
 local CLASSES = {
     {
-        id = 'lutador', vocacao = 1, nome = 'Lutador', looktype = 136, looktypeF = 151, outfit = 'Lutador',
-        descricao = 'Linha de frente. Luta com os punhos envoltos em energia, aguenta muito castigo e '
-            .. 'encadeia combos até acertar o golpe crítico no tempo certo.',
-        atributos = 'Vida: muito alta  |  Energia: média  |  Alcance: curto'
+        id = 'guerreiro', vocacao = 1, nome = 'Guerreiro', looktype = 141, looktypeF = 152, outfit = 'Guerreiro',
+        descricao = 'Linha de frente. Com arma de duas mãos causa mais dano; com arma de uma mão e escudo '
+            .. 'aguenta muito castigo e protege o grupo.',
+        atributos = 'Vida: muito alta  |  Mana: baixa  |  Skills: armas e escudo'
     },
     {
-        id = 'combate', vocacao = 2, nome = 'Mestre das Armas', looktype = 141, looktypeF = 152, outfit = 'Mestre das Armas',
-        descricao = 'O atirador moderno. Usa armas de fogo de curta, média e longa distância com munição '
-            .. 'amaldiçoada, e armas de haste que alcançam 2 quadros.',
-        atributos = 'Vida: alta  |  Energia: média  |  Alcance: longo'
+        id = 'feiticeiro', vocacao = 2, nome = 'Feiticeiro', looktype = 128, looktypeF = 153, outfit = 'Feiticeiro',
+        descricao = 'Mestre dos elementos e da Ruptura. Com cajado de duas mãos tem o maior dano em área; '
+            .. 'com cajado e livro defensivo fica mais resistente.',
+        atributos = 'Vida: baixa  |  Mana: muito alta  |  Skills: nível mágico e escudo'
     },
     {
-        id = 'tecnica', vocacao = 6, nome = 'Mestre das Técnicas', looktype = 128, looktypeF = 153,
-        outfit = 'Mestre das Técnicas',
-        descricao = 'Conjurador. Tem a maior reserva de energia e o maior dano de técnica do jogo, '
-            .. 'mas pouca vida: precisa manter o inimigo longe.',
-        atributos = 'Vida: baixa  |  Energia: muito alta  |  Alcance: longo'
+        id = 'arqueiro', vocacao = 3, nome = 'Arqueiro', looktype = 140, looktypeF = 154, outfit = 'Arqueiro',
+        descricao = 'Ataca de longe com arco ou besta, com flechas infinitas. Para se defender, troca '
+            .. 'para lança e escudo.',
+        atributos = 'Vida: média  |  Mana: média  |  Skills: distância e escudo'
     },
     {
-        id = 'controlador', vocacao = 3, nome = 'Controlador', looktype = 140, looktypeF = 154, outfit = 'Controlador',
-        descricao = 'Invocador. Cria e comanda entidades que lutam por ele e domina o campo de batalha '
-            .. 'enquanto fica na retaguarda.',
-        atributos = 'Vida: baixa  |  Energia: alta  |  Alcance: médio'
-    },
-    {
-        id = 'suporte', vocacao = 4, nome = 'Suporte', looktype = 145, looktypeF = 155, outfit = 'Suporte',
-        descricao = 'O pilar do grupo. Cura os aliados, ergue barreiras, fortalece o time e enfraquece '
-            .. 'as maldições inimigas.',
-        atributos = 'Vida: baixa  |  Energia: alta  |  Alcance: médio'
+        id = 'guardiao', vocacao = 4, nome = 'Guardião', looktype = 145, looktypeF = 155, outfit = 'Guardião',
+        descricao = 'Sacerdote de magia branca que luta na linha de frente. Cura e protege o grupo e '
+            .. 'ataca com o cajado de luz.',
+        atributos = 'Vida: alta  |  Mana: alta  |  Skills: nível mágico e escudo'
     }
 }
 

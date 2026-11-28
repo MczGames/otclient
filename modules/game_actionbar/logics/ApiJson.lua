@@ -937,10 +937,12 @@ end
 -- Projeto: perfil de atalhos por classe. Na primeira entrada com uma classe, cria o perfil dela com
 -- F1 a F12 nos 12 slots da barra 1, pocoes em F1 (vida) e F2 (energia) e as tecnicas padrao da classe
 -- de F3 em diante. Depois disso o perfil e do jogador: o que ele mudar fica salvo e nao e refeito.
+-- FUSIONTSU (28/11/2026): 4 classes. As magias ficam na barra de 6 do livro de magias (game_livromagias, F3 a F8);
+-- a barra de acoes usa F1 (pocao de vida), F2 (pocao de mana) e F9 a F12.
 local PERFIL_POR_VOCACAO = {
-    [1] = "lutador", [2] = "combate", [3] = "controlador", [4] = "suporte",
-    [5] = "suporte", [6] = "tecnica", [7] = "restringido"
+    [1] = "guerreiro", [2] = "feiticeiro", [3] = "arqueiro", [4] = "guardiao"
 }
+local TECLAS_DO_LIVRO = { [3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true }
 local POCAO_CURA, POCAO_ENERGIA = 10040, 10041
 -- palavras das magias (modules/gamelib/spells.lua); slots 3 a 12, na ordem
 local TECNICAS_PADRAO = { "t1", "t2", "t3", "t4", "ep", "ckt", "ds", "t5", "t6", "t7" }
@@ -951,7 +953,7 @@ local function montarPerfilDaClasse(nome)
         { actionBar = 1, actionButton = 1, actionsetting = { useObject = POCAO_CURA, useType = "UseOnYourself" } },
         { actionBar = 1, actionButton = 2, actionsetting = { useObject = POCAO_ENERGIA, useType = "UseOnYourself" } },
     }
-    local tecnicas = nome == "restringido" and TECNICAS_RESTRINGIDO or TECNICAS_PADRAO
+    local tecnicas = {}
     for i, palavras in ipairs(tecnicas) do
         mapeamentos[#mapeamentos + 1] = {
             actionBar = 1, actionButton = i + 2,
@@ -962,7 +964,9 @@ local function montarPerfilDaClasse(nome)
     local teclas = function()
         local lista = {}
         for i = 1, 12 do
-            lista[#lista + 1] = { keysequence = "F" .. i, actionsetting = { action = "TriggerActionButton_1." .. i } }
+            if not TECLAS_DO_LIVRO[i] then
+                lista[#lista + 1] = { keysequence = "F" .. i, actionsetting = { action = "TriggerActionButton_1." .. i } }
+            end
         end
         return lista
     end
