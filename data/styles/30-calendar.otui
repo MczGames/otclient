@@ -51,14 +51,14 @@ CalendarDay < UICalendar
   UIWidget
     id: fill
     anchors.fill: parent
-    background-color: #484848ff
+    background-color: #1c2146ff
     phantom: true
 
     $on:
-      background-color: #484848ff
+      background-color: #1c2146ff
 
     $!on:
-      background-color: #414141ff
+      background-color: #171b3aff
 
   UIWidget
     height: 2
@@ -159,7 +159,7 @@ CalendarTopMark < UICalendar
   height: 14
   text-align: top
   text-offset: 0 -2
-  background-color: #363636ff
+  background-color: #12162fff
 
   UIWidget
     height: 1

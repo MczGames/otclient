@@ -227,7 +227,7 @@ RulesWindow < NewHeadlessWindow
       text-align: center
       padding: 1
       focusable: false
-      background-color: #484848
+      background-color: #1c2146
     
     HorizontalSeparator
       id: separator
