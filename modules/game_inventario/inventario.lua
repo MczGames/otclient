@@ -7,11 +7,12 @@ local OPCODE = 127
 local ID_INVENTARIO, ID_MISSAO = 14, 15
 local FOLGA = 5 -- espacos vazios mostrados depois do ultimo item
 local FILTROS = {
-    { 'todos', 'Todos' }, { 'arma', 'Armas' }, { 'armadura', 'Armaduras' }, { 'acessorio', 'Acessorios' },
-    { 'consumivel', 'Consumiveis' }, { 'outro', 'Outros' },
+    { 'todos', 'Todos' }, { 'arma', 'Armas' }, { 'armadura', 'Armaduras' }, { 'acessorio', 'Acessórios' },
+    { 'consumivel', 'Consumíveis' }, { 'outro', 'Outros' },
 }
 
 local filtro = 'todos'
+local ajustada = false
 local carga = nil -- { peso, cap, velocidade }
 
 local function enviar(texto)
@@ -123,6 +124,11 @@ local function aoAbrir(container)
     porFiltro(container)
     aplicarFiltro(container)
     pintarCarga()
+    -- primeira abertura: mostra algumas linhas, em vez de uma so
+    if container:getId() == ID_INVENTARIO and not ajustada then
+        ajustada = true
+        container.window:setHeight(math.max(container.window:getHeight(), 215))
+    end
 end
 
 local function aoMudar(container)
@@ -142,6 +148,7 @@ end
 
 local function aoEntrar()
     carga = nil
+    ajustada = false
     scheduleEvent(function()
         enviar('pedir')
     end, 900)
