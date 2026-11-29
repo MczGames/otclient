@@ -1,7 +1,7 @@
 
 MainWindow
   size: 910 728
-  !text: tr('Arquivo da Escola')
+  !text: tr('Enciclopédia de Eryndor')
   visible: false
   @onEscape: toggle()
 
