@@ -1,0 +1,204 @@
+// Cacadas do dia (game_cacadas): cartao da Presa do Dia e as tres tarefas.
+
+CacadaCriatura < UIWidget
+  size: 72 72
+  background-color: #00000060
+  border-width: 1
+  border-color: #6a5cff60
+  phantom: true
+
+  UICreature
+    id: bicho
+    anchors.centerIn: parent
+    size: 64 64
+    phantom: true
+
+TarefaLinha < UIWidget
+  height: 84
+  background-color: #ffffff08
+  border-width: 1
+  border-color: #ffffff14
+
+  CacadaCriatura
+    id: quadro
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+
+  Button
+    id: resgatar
+    !text: tr('Resgatar')
+    width: 84
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+
+  Label
+    id: nome
+    anchors.left: quadro.right
+    anchors.top: parent.top
+    margin-left: 10
+    margin-top: 8
+    text-auto-resize: true
+    color: #ffffff
+
+  Label
+    id: area
+    anchors.left: nome.right
+    anchors.verticalCenter: nome.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    color: #9fa6b2
+
+  UIWidget
+    id: trilho
+    anchors.left: quadro.right
+    anchors.top: nome.bottom
+    anchors.right: resgatar.left
+    margin-left: 10
+    margin-top: 8
+    margin-right: 12
+    height: 16
+    background-color: #00000090
+    border-width: 1
+    border-color: #ffffff20
+
+    UIWidget
+      id: cheio
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      margin: 1
+      width: 1
+      background-color: #3a9a5e
+      phantom: true
+
+    Label
+      id: conta
+      anchors.fill: parent
+      text-align: center
+      color: #ffffff
+      phantom: true
+
+  Label
+    id: premio
+    anchors.left: quadro.right
+    anchors.top: trilho.bottom
+    margin-left: 10
+    margin-top: 7
+    text-auto-resize: true
+    color: #f2c14e
+
+CacadasJanela < MainWindow
+  id: cacadasWindow
+  !text: tr('Caçadas do dia')
+  size: 620 500
+  @onEscape: modules.game_cacadas.fechar()
+
+  UIWidget
+    id: presa
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 104
+    background-color: #ffffff0a
+    border-width: 2
+    border-color: #9fa6b2
+
+    CacadaCriatura
+      id: quadro
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 14
+
+    Label
+      id: categoria
+      anchors.left: quadro.right
+      anchors.top: parent.top
+      margin-left: 14
+      margin-top: 12
+      text-auto-resize: true
+      color: #9fa6b2
+
+    Label
+      id: nome
+      anchors.left: categoria.left
+      anchors.top: categoria.bottom
+      margin-top: 4
+      text-auto-resize: true
+      color: #ffffff
+
+    Label
+      id: area
+      anchors.left: categoria.left
+      anchors.top: nome.bottom
+      margin-top: 4
+      text-auto-resize: true
+      color: #c8ccd4
+
+    Label
+      id: bonus
+      anchors.left: categoria.left
+      anchors.top: area.bottom
+      margin-top: 4
+      text-auto-resize: true
+      color: #7fd18a
+
+    Button
+      id: trocar
+      !text: tr('Trocar presa')
+      width: 120
+      anchors.right: parent.right
+      anchors.top: parent.top
+      margin-right: 44
+      margin-top: 24
+
+    Label
+      id: custo
+      anchors.horizontalCenter: trocar.horizontalCenter
+      anchors.top: trocar.bottom
+      margin-top: 6
+      text-auto-resize: true
+      color: #9fa6b2
+
+  Label
+    id: subtitulo
+    anchors.top: presa.bottom
+    anchors.left: parent.left
+    margin-top: 12
+    text-auto-resize: true
+    !text: tr('Tarefas de hoje')
+    color: #f2c14e
+
+  Label
+    id: relogio
+    anchors.right: parent.right
+    anchors.verticalCenter: subtitulo.verticalCenter
+    text-auto-resize: true
+    color: #9fa6b2
+
+  Panel
+    id: lista
+    anchors.top: subtitulo.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 264
+    margin-top: 6
+    layout:
+      type: verticalBox
+      spacing: 6
+
+  Button
+    id: fecharBotao
+    !text: tr('Fechar')
+    width: 80
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_cacadas.fechar()
+
+  Label
+    id: pontos
+    anchors.left: parent.left
+    anchors.verticalCenter: fecharBotao.verticalCenter
+    text-auto-resize: true
+    color: #9fa6b2

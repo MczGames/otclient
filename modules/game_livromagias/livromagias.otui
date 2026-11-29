@@ -139,10 +139,20 @@ MagiaLinha < UIWidget
   Button
     id: equipar
     !text: tr('Equipar')
-    width: 70
+    width: 84
     anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
+    anchors.top: parent.top
     margin-right: 6
+    margin-top: 10
+
+  Button
+    id: aprimorar
+    !text: tr('Aprimorar')
+    width: 84
+    anchors.right: parent.right
+    anchors.top: equipar.bottom
+    margin-right: 6
+    margin-top: 6
 
   Label
     id: info

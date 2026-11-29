@@ -1,0 +1,7 @@
+Module
+  name: game_cacadas
+  description: Presa do Dia e tarefas diarias. Servidor: opcode 128 v1.
+  sandboxed: true
+  scripts: [ cacadas ]
+  @onLoad: init()
+  @onUnload: terminate()

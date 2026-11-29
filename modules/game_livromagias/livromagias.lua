@@ -5,6 +5,7 @@
 --   "1 pedir"                   sincroniza livro, barra e builds
 --   "1 barra a b c d e f"       pede a barra inteira (6 posicoes, "-" = vazio)
 --   "1 salvar n" / "1 aplicar n" grava a barra na build n (1 a 3) / troca a barra pela build n
+--   "1 aprimorar id"            sobe um nivel da magia (o servidor cobra fragmentos e ouro)
 --   "1 conjurar id"             conjura a magia (o servidor valida barra, equipamento, mana e recarga)
 -- Servidor -> cliente (JSON Latin-1): acao "estado" (retrato completo), "pendente" (troca com espera),
 -- "conjurada" (inicia a recarga) e "recusa" (motivo + mensagem).
@@ -358,6 +359,23 @@ local function atualizarLista()
         end
         linha:getChildById('info'):setText(info)
         linha:getChildById('desc'):setText(m.descricao or '')
+
+        -- nivel da magia: cada nivel da mais poder (ou recarga menor nas magias sem poder)
+        local ap = linha:getChildById('aprimorar')
+        local nivel, maximo = m.nivel or 1, dados.nivel_max or 10
+        local custoF, custoO = m.custo_fragmentos or 0, m.custo_ouro or 0
+        local pode = (dados.fragmentos or 0) >= custoF and (dados.ouro or 0) >= custoO
+        ap:setText(tr('Nível %d', nivel) .. (nivel < maximo and ' +' or ''))
+        ap:setEnabled(m.liberada and nivel < maximo and pode)
+        if nivel >= maximo then
+            ap:setTooltip(tr('Nível máximo.'))
+        else
+            ap:setTooltip(tr('Aprimorar para o nível %d\nCusto: %d Fragmentos do Núcleo (você tem %d) e %d de ouro (você tem %d)',
+                nivel + 1, custoF, dados.fragmentos or 0, custoO, dados.ouro or 0))
+        end
+        ap.onClick = function()
+            enviar('aprimorar ' .. m.id)
+        end
 
         local eq = linha:getChildById('equipar')
         eq:setEnabled(m.liberada and naBarra[m.id] == nil)

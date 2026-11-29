@@ -452,6 +452,9 @@ function Cyclopedia.loadMap()
     minimapWidget:load()
     minimapWidget:setZoom(initialZoom)
     minimapWidget:setUseStaticMinimap(true)
+    if modules.game_zonas and modules.game_zonas.camadaZonas then
+        modules.game_zonas.camadaZonas(minimapWidget)
+    end
 
     -- Load satellite chunks for the floors needed by the current view only.
     -- Additional floors are indexed on demand when the user navigates deeper.

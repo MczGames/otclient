@@ -2,7 +2,7 @@
  "_aviso": "GERADO por tools/mundo/gerar_minimapa.py. Nao edite a mao.",
  "lugares": [
   {
-   "nome": "Toquio",
+   "nome": "Valdorne",
    "x": 1600,
    "y": 1600,
    "z": 7,
@@ -11,7 +11,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Shinjuku",
+   "nome": "Bairro dos Mercadores",
    "x": 1472,
    "y": 1434,
    "z": 7,
@@ -20,7 +20,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Kabukicho",
+   "nome": "Rua das Tavernas",
    "x": 1548,
    "y": 1434,
    "z": 7,
@@ -29,7 +29,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Floresta Meiji",
+   "nome": "Floresta do Santuario",
    "x": 1472,
    "y": 1624,
    "z": 7,
@@ -38,7 +38,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Shibuya",
+   "nome": "Bairro da Encruzilhada",
    "x": 1488,
    "y": 1758,
    "z": 7,
@@ -47,7 +47,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Parque de Ueno",
+   "nome": "Parque do Lago",
    "x": 1608,
    "y": 1432,
    "z": 7,
@@ -56,7 +56,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Yanaka",
+   "nome": "Bairro Velho",
    "x": 1698,
    "y": 1432,
    "z": 7,
@@ -65,7 +65,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Bairro residencial",
+   "nome": "Bairro dos Lares",
    "x": 1686,
    "y": 1758,
    "z": 7,
@@ -74,7 +74,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Asakusa (Senso-ji)",
+   "nome": "Bairro do Templo",
    "x": 1788,
    "y": 1432,
    "z": 7,
@@ -83,7 +83,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Akihabara",
+   "nome": "Bairro dos Artifices",
    "x": 1788,
    "y": 1608,
    "z": 7,
@@ -92,7 +92,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Minato (Tokyo Tower)",
+   "nome": "Bairro da Torre",
    "x": 1788,
    "y": 1724,
    "z": 7,
@@ -101,7 +101,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Sumida (Skytree)",
+   "nome": "Bairro do Farol",
    "x": 1878,
    "y": 1432,
    "z": 7,
@@ -119,7 +119,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Estacao Ueno",
+   "nome": "Portao do Lago",
    "x": 1680,
    "y": 1523,
    "z": 7,
@@ -128,7 +128,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Estacao Shinjuku",
+   "nome": "Portao dos Mercadores",
    "x": 1523,
    "y": 1570,
    "z": 7,
@@ -137,7 +137,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Estacao Shibuya",
+   "nome": "Portao da Encruzilhada",
    "x": 1550,
    "y": 1739,
    "z": 7,
@@ -146,7 +146,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Estacao Toquio",
+   "nome": "Portao de Valdorne",
    "x": 1680,
    "y": 1739,
    "z": 7,
@@ -155,7 +155,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Estacao Akihabara",
+   "nome": "Portao dos Artifices",
    "x": 1739,
    "y": 1660,
    "z": 7,
@@ -164,7 +164,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Templo Senso-ji",
+   "nome": "Templo Maior",
    "x": 1788,
    "y": 1455,
    "z": 7,
@@ -173,7 +173,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Kaminarimon",
+   "nome": "Portal do Trovao",
    "x": 1788,
    "y": 1581,
    "z": 7,
@@ -182,7 +182,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Pagode de 5 andares",
+   "nome": "Torre de Cinco Andares",
    "x": 1762,
    "y": 1481,
    "z": 7,
@@ -191,7 +191,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Tokyo Tower",
+   "nome": "Torre Rubra",
    "x": 1784,
    "y": 1744,
    "z": 7,
@@ -200,7 +200,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Templo Zojo-ji",
+   "nome": "Templo da Torre",
    "x": 1788,
    "y": 1795,
    "z": 7,
@@ -209,7 +209,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Tokyo Skytree",
+   "nome": "Farol de Valdorne",
    "x": 1875,
    "y": 1502,
    "z": 7,
@@ -218,7 +218,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Rio Sumida",
+   "nome": "Rio de Valdorne",
    "x": 1847,
    "y": 1599,
    "z": 7,
@@ -227,7 +227,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Lago Shinobazu",
+   "nome": "Lago do Parque",
    "x": 1604,
    "y": 1486,
    "z": 7,
@@ -236,7 +236,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Santuario Meiji",
+   "nome": "Santuario da Floresta",
    "x": 1471,
    "y": 1641,
    "z": 7,
@@ -245,7 +245,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Cruzamento de Shibuya",
+   "nome": "Encruzilhada Real",
    "x": 1508,
    "y": 1778,
    "z": 7,
@@ -254,7 +254,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Santuario de Asakusa",
+   "nome": "Santuario do Templo",
    "x": 1816,
    "y": 1447,
    "z": 7,
@@ -263,7 +263,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Nakamise-dori",
+   "nome": "Rua dos Peregrinos",
    "x": 1788,
    "y": 1538,
    "z": 7,
@@ -272,7 +272,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Hozomon",
+   "nome": "Portal dos Tesouros",
    "x": 1788,
    "y": 1496,
    "z": 7,
@@ -281,7 +281,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Jardim Denbo-in",
+   "nome": "Jardim dos Monges",
    "x": 1761,
    "y": 1445,
    "z": 7,
@@ -290,7 +290,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Rua Denbo-in",
+   "nome": "Rua dos Monges",
    "x": 1758,
    "y": 1498,
    "z": 7,
@@ -299,7 +299,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Rua dos Izakaya",
+   "nome": "Rua das Estalagens",
    "x": 1765,
    "y": 1518,
    "z": 7,
@@ -308,7 +308,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Parque Sumida",
+   "nome": "Parque do Rio",
    "x": 1821,
    "y": 1528,
    "z": 7,
@@ -317,7 +317,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Cais de Asakusa (barcos do Sumida)",
+   "nome": "Cais do Templo",
    "x": 1834,
    "y": 1525,
    "z": 7,
@@ -326,7 +326,7 @@
    "ir": "toquio"
   },
   {
-   "nome": "Grande Incensario do Senso-ji",
+   "nome": "Grande Incensario",
    "x": 1788,
    "y": 1475,
    "z": 7,
@@ -452,7 +452,7 @@
    "ir": "santuario_b"
   },
   {
-   "nome": "Shikoku (100-160)",
+   "nome": "Trilha dos Peregrinos (100-160)",
    "x": 2139,
    "y": 1976,
    "z": 7,
@@ -478,14 +478,14 @@
      "forte": false
     },
     {
-     "nome": "Tanuki Sombrio",
+     "nome": "Texugo Sombrio",
      "outfit": 71,
      "forte": true
     }
    ]
   },
   {
-   "nome": "Monte Fuji (120-180)",
+   "nome": "Monte das Cinzas (120-180)",
    "x": 2307,
    "y": 1880,
    "z": 7,
@@ -506,7 +506,7 @@
    ],
    "monstros": [
     {
-     "nome": "Maldicao de Magma",
+     "nome": "Elemental de Magma",
      "outfit": 72,
      "forte": false
     },
@@ -518,7 +518,7 @@
    ]
   },
   {
-   "nome": "Miyajima (120-180)",
+   "nome": "Santuario das Mares (120-180)",
    "x": 2079,
    "y": 2408,
    "z": 7,
@@ -539,7 +539,7 @@
    ],
    "monstros": [
     {
-     "nome": "Torii do Mar",
+     "nome": "Portal do Mar",
      "outfit": 74,
      "forte": false
     },
@@ -551,7 +551,7 @@
    ]
   },
   {
-   "nome": "Neve de Sapporo (150-220)",
+   "nome": "Territorios Congelados (150-220)",
    "x": 2307,
    "y": 2072,
    "z": 7,
@@ -584,7 +584,7 @@
    ]
   },
   {
-   "nome": "Kyushu (150-230)",
+   "nome": "Pantanos Verdes (150-230)",
    "x": 2489,
    "y": 1942,
    "z": 7,
@@ -605,19 +605,19 @@
    ],
    "monstros": [
     {
-     "nome": "Bambu Gigante",
+     "nome": "Junco Gigante",
      "outfit": 76,
      "forte": false
     },
     {
-     "nome": "Kappa Sombrio",
+     "nome": "Reptil do Pantano",
      "outfit": 77,
      "forte": true
     }
    ]
   },
   {
-   "nome": "Vulcoes de Hokkaido (180-240)",
+   "nome": "Territorios Vulcanicos (180-240)",
    "x": 2294,
    "y": 2268,
    "z": 7,
@@ -650,7 +650,7 @@
    ]
   },
   {
-   "nome": "Recifes de Okinawa (180-250)",
+   "nome": "Recifes Coralinos (180-250)",
    "x": 2259,
    "y": 2492,
    "z": 7,
@@ -671,7 +671,7 @@
    ],
    "monstros": [
     {
-     "nome": "Maldicao de Coral",
+     "nome": "Elemental de Coral",
      "outfit": 80,
      "forte": false
     },
@@ -683,7 +683,7 @@
    ]
   },
   {
-   "nome": "Ilha distante (250-300)",
+   "nome": "Ilha Distante (250-300)",
    "x": 2643,
    "y": 2108,
    "z": 7,
@@ -716,7 +716,7 @@
    ]
   },
   {
-   "nome": "Ilha vulcanica (250-300)",
+   "nome": "Ilha Vulcanica (250-300)",
    "x": 2453,
    "y": 2458,
    "z": 7,
@@ -742,14 +742,14 @@
      "forte": false
     },
     {
-     "nome": "Maldicao Primordial",
+     "nome": "Aberracao Primordial",
      "outfit": 87,
      "forte": true
     }
    ]
   },
   {
-   "nome": "Planicie de Kanto (1-30)",
+   "nome": "Campos Esquecidos (1-30)",
    "x": 1227,
    "y": 1976,
    "z": 7,
@@ -770,7 +770,7 @@
    ],
    "monstros": [
     {
-     "nome": "Espantalho Amaldicoado",
+     "nome": "Espantalho Corrompido",
      "outfit": 50,
      "forte": false
     },
@@ -782,7 +782,7 @@
    ]
   },
   {
-   "nome": "Baia de Yokohama (15-40)",
+   "nome": "Baia Brumal (15-40)",
    "x": 1299,
    "y": 2408,
    "z": 7,
@@ -815,7 +815,7 @@
    ]
   },
   {
-   "nome": "Distrito industrial (30-60)",
+   "nome": "Minas Abandonadas (30-60)",
    "x": 1059,
    "y": 1880,
    "z": 7,
@@ -836,19 +836,19 @@
    ],
    "monstros": [
     {
-     "nome": "Maldicao Engrenagem",
+     "nome": "Automato Partido",
      "outfit": 54,
      "forte": false
     },
     {
-     "nome": "Fumaca de Chamine",
+     "nome": "Fumaca da Fornalha",
      "outfit": 55,
      "forte": true
     }
    ]
   },
   {
-   "nome": "Osaka urbano (40-80)",
+   "nome": "Ruinas Antigas (40-80)",
    "x": 1059,
    "y": 2072,
    "z": 7,
@@ -869,19 +869,19 @@
    ],
    "monstros": [
     {
-     "nome": "Maquina de Venda Viva",
+     "nome": "Relicario Vivo",
      "outfit": 56,
      "forte": false
     },
     {
-     "nome": "Letreiro de Neon Vivo",
+     "nome": "Runa Viva",
      "outfit": 57,
      "forte": true
     }
    ]
   },
   {
-   "nome": "Florestas de Chichibu (50-90)",
+   "nome": "Bosque das Raizes (50-90)",
    "x": 891,
    "y": 1976,
    "z": 7,
@@ -902,7 +902,7 @@
    ],
    "monstros": [
     {
-     "nome": "Cogumelo Amaldicoado",
+     "nome": "Cogumelo Corrompido",
      "outfit": 58,
      "forte": false
     },
@@ -914,7 +914,7 @@
    ]
   },
   {
-   "nome": "Biwa e templos (55-100)",
+   "nome": "Templos do Lago (55-100)",
    "x": 1071,
    "y": 2264,
    "z": 7,
@@ -947,7 +947,7 @@
    ]
   },
   {
-   "nome": "Florestas de Nara (55-100)",
+   "nome": "Florestas Antigas (55-100)",
    "x": 723,
    "y": 2072,
    "z": 7,
@@ -980,7 +980,7 @@
    ]
   },
   {
-   "nome": "Florestas de Tohoku (100-150)",
+   "nome": "Mata dos Corvos (100-150)",
    "x": 1025,
    "y": 2458,
    "z": 7,
@@ -1001,7 +1001,7 @@
    ],
    "monstros": [
     {
-     "nome": "Urso Negro Amaldicoado",
+     "nome": "Urso Negro Corrompido",
      "outfit": 66,
      "forte": false
     },
@@ -1013,7 +1013,7 @@
    ]
   },
   {
-   "nome": "Arredores de Sendai (100-150)",
+   "nome": "Vale da Nevoa (100-150)",
    "x": 735,
    "y": 2264,
    "z": 7,
@@ -1034,7 +1034,7 @@
    ],
    "monstros": [
     {
-     "nome": "Samurai Caido",
+     "nome": "Cavaleiro Caido",
      "outfit": 68,
      "forte": false
     },
@@ -1046,7 +1046,7 @@
    ]
   },
   {
-   "nome": "Alpes Japoneses (100-160)",
+   "nome": "Montanhas do Norte (100-160)",
    "x": 591,
    "y": 1928,
    "z": 7,
@@ -1123,7 +1123,7 @@
      "forte": true
     },
     {
-     "nome": "Torii do Mar",
+     "nome": "Portal do Mar",
      "outfit": 74,
      "forte": false
     }
@@ -1147,7 +1147,7 @@
      "forte": true
     },
     {
-     "nome": "Torii do Mar",
+     "nome": "Portal do Mar",
      "outfit": 74,
      "forte": false
     }
@@ -1237,7 +1237,7 @@
      "forte": true
     },
     {
-     "nome": "Maldicao de Coral",
+     "nome": "Elemental de Coral",
      "outfit": 80,
      "forte": false
     }
@@ -1261,7 +1261,7 @@
      "forte": true
     },
     {
-     "nome": "Maldicao de Coral",
+     "nome": "Elemental de Coral",
      "outfit": 80,
      "forte": false
     }
@@ -1351,7 +1351,7 @@
      "forte": true
     },
     {
-     "nome": "Maldicao de Magma",
+     "nome": "Elemental de Magma",
      "outfit": 72,
      "forte": false
     }
@@ -1375,7 +1375,7 @@
      "forte": true
     },
     {
-     "nome": "Maldicao de Magma",
+     "nome": "Elemental de Magma",
      "outfit": 72,
      "forte": false
     }
@@ -1403,12 +1403,12 @@
    ],
    "monstros": [
     {
-     "nome": "Kappa Sombrio",
+     "nome": "Reptil do Pantano",
      "outfit": 77,
      "forte": true
     },
     {
-     "nome": "Bambu Gigante",
+     "nome": "Junco Gigante",
      "outfit": 76,
      "forte": false
     }
@@ -1427,12 +1427,12 @@
    ],
    "monstros": [
     {
-     "nome": "Kappa Sombrio",
+     "nome": "Reptil do Pantano",
      "outfit": 77,
      "forte": true
     },
     {
-     "nome": "Bambu Gigante",
+     "nome": "Junco Gigante",
      "outfit": 76,
      "forte": false
     }
@@ -1460,7 +1460,7 @@
    ],
    "monstros": [
     {
-     "nome": "Maldicao Primordial",
+     "nome": "Aberracao Primordial",
      "outfit": 87,
      "forte": true
     },
@@ -1484,7 +1484,7 @@
    ],
    "monstros": [
     {
-     "nome": "Maldicao Primordial",
+     "nome": "Aberracao Primordial",
      "outfit": 87,
      "forte": true
     },
@@ -1522,7 +1522,7 @@
      "forte": true
     },
     {
-     "nome": "Cogumelo Amaldicoado",
+     "nome": "Cogumelo Corrompido",
      "outfit": 58,
      "forte": false
     }
@@ -1546,7 +1546,7 @@
      "forte": true
     },
     {
-     "nome": "Cogumelo Amaldicoado",
+     "nome": "Cogumelo Corrompido",
      "outfit": 58,
      "forte": false
     }
@@ -1693,7 +1693,7 @@
      "forte": true
     },
     {
-     "nome": "Samurai Caido",
+     "nome": "Cavaleiro Caido",
      "outfit": 68,
      "forte": false
     }
@@ -1717,7 +1717,7 @@
      "forte": true
     },
     {
-     "nome": "Samurai Caido",
+     "nome": "Cavaleiro Caido",
      "outfit": 68,
      "forte": false
     }
@@ -1750,7 +1750,7 @@
      "forte": true
     },
     {
-     "nome": "Urso Negro Amaldicoado",
+     "nome": "Urso Negro Corrompido",
      "outfit": 66,
      "forte": false
     }
@@ -1774,7 +1774,7 @@
      "forte": true
     },
     {
-     "nome": "Urso Negro Amaldicoado",
+     "nome": "Urso Negro Corrompido",
      "outfit": 66,
      "forte": false
     }
@@ -1802,12 +1802,12 @@
    ],
    "monstros": [
     {
-     "nome": "Fumaca de Chamine",
+     "nome": "Fumaca da Fornalha",
      "outfit": 55,
      "forte": true
     },
     {
-     "nome": "Maldicao Engrenagem",
+     "nome": "Automato Partido",
      "outfit": 54,
      "forte": false
     }
@@ -1826,12 +1826,12 @@
    ],
    "monstros": [
     {
-     "nome": "Fumaca de Chamine",
+     "nome": "Fumaca da Fornalha",
      "outfit": 55,
      "forte": true
     },
     {
-     "nome": "Maldicao Engrenagem",
+     "nome": "Automato Partido",
      "outfit": 54,
      "forte": false
     }
@@ -1859,12 +1859,12 @@
    ],
    "monstros": [
     {
-     "nome": "Letreiro de Neon Vivo",
+     "nome": "Runa Viva",
      "outfit": 57,
      "forte": true
     },
     {
-     "nome": "Maquina de Venda Viva",
+     "nome": "Relicario Vivo",
      "outfit": 56,
      "forte": false
     }
@@ -1883,12 +1883,12 @@
    ],
    "monstros": [
     {
-     "nome": "Letreiro de Neon Vivo",
+     "nome": "Runa Viva",
      "outfit": 57,
      "forte": true
     },
     {
-     "nome": "Maquina de Venda Viva",
+     "nome": "Relicario Vivo",
      "outfit": 56,
      "forte": false
     }
@@ -1984,7 +1984,7 @@
    "zoom": -5
   },
   {
-   "nome": "Forja das Maldicoes (raid, 100+)",
+   "nome": "Forja da Ruptura (raid, 100+)",
    "x": 498,
    "y": 1973,
    "z": 7,
