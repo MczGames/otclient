@@ -1,0 +1,53 @@
+// Indicador da zona de risco (game_zonas): icone de espadas cruzadas e nome, no alto da tela,
+// e o aviso colorido que aparece ao entrar numa zona.
+
+IndicadorZona < UIWidget
+  size: 170 40
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 54
+  background-color: #000000a0
+  border-width: 1
+  border-color: #f2c14e
+  visible: false
+
+  UIWidget
+    id: icone
+    size: 32 32
+    image-smooth: false
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: icone.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    margin-right: 4
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+AvisoZona < UIWidget
+  size: 560 46
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 130
+  background-color: #000000b0
+  border-width: 1
+  border-color: #f2c14e
+  visible: false
+  phantom: true
+
+  Label
+    id: texto
+    anchors.fill: parent
+    margin: 4 8 4 8
+    text-wrap: true
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true

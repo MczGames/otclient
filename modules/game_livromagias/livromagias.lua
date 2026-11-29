@@ -112,13 +112,13 @@ local function equipar(id)
         return
     end
     if not m.liberada then
-        mensagem(tr('Essa magia ainda nao foi liberada (%s).', m.liberacao_nome or ''), '#e05a4a')
+        mensagem(tr('Essa magia ainda não foi liberada (%s).', m.liberacao_nome or ''), '#e05a4a')
         return
     end
     local b = barraAtual()
     for i = 1, ESPACOS do
         if b[i] == id then
-            mensagem(tr('Essa magia ja esta no espaco %d.', i), '#e0a040')
+            mensagem(tr('Essa magia já está no espaço %d.', i), '#e0a040')
             return
         end
     end
@@ -141,7 +141,7 @@ local function equipar(id)
         end
     end
     if not alvo then
-        mensagem(tr('A barra esta cheia: clique num espaco da barra para escolher qual trocar.'), '#e0a040')
+        mensagem(tr('A barra está cheia: clique num espaço da barra para escolher qual trocar.'), '#e0a040')
         return
     end
     b[alvo] = id
@@ -185,7 +185,7 @@ end
 
 function aplicarBuild(n)
     if not dados or not dados.builds or type(dados.builds[n]) ~= 'table' then
-        mensagem(tr('A build %d ainda esta vazia: monte a barra e clique em Salvar.', n), '#e0a040')
+        mensagem(tr('A build %d ainda está vazia: monte a barra e clique em Salvar.', n), '#e0a040')
         return
     end
     mensagem(tr('Pedindo a build %d...', n))
@@ -202,6 +202,11 @@ local function textoTempo(ms)
     return string.format('%.1f', ms / 1000)
 end
 
+-- Recarga cheia de uma magia: sem casa decimal quando e um numero redondo de segundos.
+local function textoRecarga(ms)
+    return ms % 1000 == 0 and tostring(math.floor(ms / 1000)) or string.format('%.1f', ms / 1000)
+end
+
 local function pintarEspaco(w, i, m, comTecla)
     local nome = w:getChildById('nome')
     local tempo = w:getChildById('tempo')
@@ -211,11 +216,12 @@ local function pintarEspaco(w, i, m, comTecla)
         w:getChildById('tecla'):setText(tostring(i))
     end
     if m then
-        nome:setText(m.nome)
+        -- A quebra automatica corta palavra no meio: nome comprido quebra no ultimo espaco.
+        nome:setText(#m.nome > 12 and (m.nome:gsub('^(.+) (%S+)$', '%1'..string.char(10)..'%2')) or m.nome)
         nome:setColor(m.suprema and COR_SUPREMA or '#ffffff')
         w:setBorderColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
         w:setTooltip(string.format('%s\n%s  |  %d de mana  |  recarga %s s\n%s', m.nome, m.tipo_nome or '',
-            m.mana or 0, textoTempo(m.recarga_ms or 0), m.descricao or ''))
+            m.mana or 0, textoRecarga(m.recarga_ms or 0), m.descricao or ''))
         local falta = restanteMs(m.id)
         tempo:setVisible(falta > 0)
         tempo:setText(falta > 0 and textoTempo(falta) or '')
@@ -250,10 +256,10 @@ local function atualizarTroca()
     local rotulo = janela:getChildById('troca')
     local falta = trocaAte - agora()
     if falta > 0 then
-        rotulo:setText(tr('Trocando a barra em %.1f s (nao entre em combate).', falta / 1000))
+        rotulo:setText(tr('Trocando a barra em %.1f s (não entre em combate).', falta / 1000))
         rotulo:setColor('#e0a040')
     else
-        rotulo:setText(tr('Troque a barra fora de combate e sem marca de PvP. Maximo de 1 Suprema.'))
+        rotulo:setText(tr('Troque a barra fora de combate e sem marca de PvP. Máximo de 1 Suprema.'))
         rotulo:setColor('#9fa6b2')
     end
 end
@@ -306,19 +312,19 @@ local function atualizarLista()
 
         local estado
         if naBarra[m.id] then
-            estado = tr('(espaco %d)', naBarra[m.id])
+            estado = tr('(espaço %d)', naBarra[m.id])
         elseif not m.liberada then
             estado = '(' .. (m.liberacao_nome or tr('bloqueada')) .. ')'
         else
             estado = '(' .. (m.liberacao_nome or '') .. ')'
         end
         if m.efeito_pronto == false then
-            estado = estado .. '  ' .. tr('[efeito em construcao]')
+            estado = estado .. '  ' .. tr('[efeito em construção]')
         end
         linha:getChildById('estado'):setText(estado)
 
         local info = string.format('%s  |  %d de mana  |  recarga %s s', m.area or '', m.mana or 0,
-            textoTempo(m.recarga_ms or 0))
+            textoRecarga(m.recarga_ms or 0))
         if m.requisito_nome and m.requisito_nome ~= '' then
             info = info .. '  |  ' .. tr('exige') .. ' ' .. m.requisito_nome
         end
@@ -352,7 +358,7 @@ local function atualizarJanela()
             espacoEscolhido = (espacoEscolhido ~= i) and i or nil
             atualizarJanela()
             if espacoEscolhido then
-                mensagem(tr('Espaco %d escolhido: clique em Equipar numa magia para colocar aqui.', i))
+                mensagem(tr('Espaço %d escolhido: clique em Equipar numa magia para colocar aqui.', i))
             else
                 mensagem('')
             end
@@ -435,7 +441,7 @@ local function aoReceber(protocolo, opcode, d)
         end
     elseif d.acao == 'pendente' then
         trocaAte = agora() + (tonumber(d.troca_ms) or 5000)
-        mensagem(tr('Troca agendada: fique fora de combate ate terminar.'), '#e0a040')
+        mensagem(tr('Troca agendada: fique fora de combate até terminar.'), '#e0a040')
         atualizarTroca()
         iniciarRelogio()
     elseif d.acao == 'conjurada' then
