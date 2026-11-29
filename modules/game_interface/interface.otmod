@@ -38,6 +38,7 @@ Module
     - game_devitens
     - game_livromagias
     - game_zonas
+    - game_inventario
     - game_instancias
     - game_dialogonpc
     - game_cooldown
