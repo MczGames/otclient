@@ -619,7 +619,7 @@ PreyCreatureListItem < UICheckBox
 
 SlotPanel < Panel
   size: 210 320
-  image-source: /images/ui/window
+  image-source: /images/ui/window_lisa
   image-border: 25
   padding-top: 2
   padding-bottom: 6

@@ -39,7 +39,7 @@ EspacoMagia < UIWidget
     text-align: center
     font: verdana-11px-rounded
     color: #ffd27a
-    background-color: #000000a0
+    background-color: #000000d8
     visible: false
     phantom: true
 
@@ -57,10 +57,11 @@ EspacoJanela < EspacoMagia
     visible: false
 
 EspacoHud < EspacoMagia
-  size: 92 46
+  size: 100 46
+  background-color: #000000b0
 
 BarraMagiasHud < UIWidget
-  size: 572 46
+  size: 620 46
   anchors.horizontalCenter: parent.horizontalCenter
   anchors.bottom: parent.bottom
   margin-bottom: 150

@@ -187,7 +187,7 @@ ActionAssignWindow < MainWindow
     text: Ok
 
 WindowPanel < Panel
-  image-source: /images/ui/window
+  image-source: /images/ui/popupwindow
   padding-top: 3
   padding-left: 7
   padding-bottom: 7

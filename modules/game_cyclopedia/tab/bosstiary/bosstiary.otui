@@ -96,7 +96,7 @@ UIWidget
     anchors.top: parent.top
     margin-top: 10
     margin-left: 10
-    image-source: /images/ui/window_new
+    image-source: /images/ui/window_lisa
     image-border: 10
     height: 70
     !text: tr('Filter')
