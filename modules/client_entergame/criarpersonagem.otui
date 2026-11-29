@@ -21,7 +21,7 @@ CriarPersonagemWindow < MainWindow
 
     UIWidget
       id: arte
-      size: 160 160
+      size: 168 168
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 14

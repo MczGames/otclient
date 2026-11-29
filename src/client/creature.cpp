@@ -207,7 +207,8 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
     // calculate main rects
 
     const auto& nameSize = m_name.getTextSize();
-    const int cropSizeText = g_gameConfig.isAdjustCreatureInformationBasedCropSize() ? getExactSize() : 12;
+    // A altura do sprite dobra no HD (tile de 64), mas o tile na tela continua do mesmo tamanho: volta para a medida de 32.
+    const int cropSizeText = g_gameConfig.isAdjustCreatureInformationBasedCropSize() ? getExactSize() * 32 / spriteSize : 12;
     const int cropSizeBackGround = g_gameConfig.isAdjustCreatureInformationBasedCropSize() ? cropSizeText - nameSize.height() : 0;
 
     const bool isScaled = g_app.getCreatureInformationScale() != DEFAULT_DISPLAY_DENSITY;
