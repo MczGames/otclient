@@ -336,8 +336,8 @@
   },
   {
    "nome": "Vila da Ilha",
-   "x": 494,
-   "y": 4792,
+   "x": 434,
+   "y": 4788,
    "z": 7,
    "tipo": "cidade",
    "zoom": -3,
@@ -345,8 +345,8 @@
   },
   {
    "nome": "Praca do Nucleo",
-   "x": 494,
-   "y": 4779,
+   "x": 434,
+   "y": 4776,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -354,8 +354,8 @@
   },
   {
    "nome": "Cais da Ilha",
-   "x": 568,
-   "y": 4788,
+   "x": 470,
+   "y": 4785,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -1080,8 +1080,8 @@
   },
   {
    "nome": "Trilha do Cais (1-12)",
-   "x": 450,
-   "y": 4862,
+   "x": 416,
+   "y": 4824,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -1089,8 +1089,8 @@
   },
   {
    "nome": "Mata da Ilha (25-50)",
-   "x": 290,
-   "y": 4758,
+   "x": 316,
+   "y": 4749,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -1098,8 +1098,8 @@
   },
   {
    "nome": "Campos da Ilha (8-22)",
-   "x": 382,
-   "y": 4746,
+   "x": 379,
+   "y": 4765,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -1107,8 +1107,8 @@
   },
   {
    "nome": "Ruinas da Ilha (18-32)",
-   "x": 425,
-   "y": 4642,
+   "x": 398,
+   "y": 4711,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -1970,13 +1970,31 @@
    ]
   },
   {
-   "nome": "Caverna (Ilha Inicial)",
-   "x": 406,
-   "y": 4681,
+   "nome": "Caverna das Ruinas (18-32)",
+   "x": 390,
+   "y": 4730,
    "z": 7,
    "tipo": "caverna",
    "zoom": 0,
    "ir": "caverna_cidade_inicial_1"
+  },
+  {
+   "nome": "Toca da Trilha (1-12)",
+   "x": 406,
+   "y": 4834,
+   "z": 7,
+   "tipo": "caverna",
+   "zoom": 0,
+   "ir": "caverna_cidade_inicial_2"
+  },
+  {
+   "nome": "Gruta da Mata (25-50)",
+   "x": 310,
+   "y": 4782,
+   "z": 7,
+   "tipo": "caverna",
+   "zoom": 0,
+   "ir": "caverna_cidade_inicial_3"
   },
   {
    "x": 810,
@@ -2379,7 +2397,7 @@
   },
   {
    "nome": "Verde 1: Campos Esquecidos",
-   "x": 2018,
+   "x": 2020,
    "y": 4508,
    "z": 7,
    "tipo": "zona_verde",
@@ -2388,8 +2406,8 @@
   },
   {
    "nome": "Verde 2: Minas Abandonadas",
-   "x": 2367,
-   "y": 4134,
+   "x": 2369,
+   "y": 4132,
    "z": 7,
    "tipo": "zona_verde",
    "zoom": -4,
@@ -2398,7 +2416,7 @@
   {
    "nome": "Verde 3: Ruinas Antigas",
    "x": 2820,
-   "y": 3901,
+   "y": 3903,
    "z": 7,
    "tipo": "zona_verde",
    "zoom": -4,
@@ -2406,8 +2424,8 @@
   },
   {
    "nome": "Amarela 1: Desertos",
-   "x": 2382,
-   "y": 4460,
+   "x": 2383,
+   "y": 4458,
    "z": 7,
    "tipo": "zona_amarela",
    "zoom": -4,
@@ -2415,8 +2433,8 @@
   },
   {
    "nome": "Amarela 2: Territorios Congelados",
-   "x": 2790,
-   "y": 4145,
+   "x": 2789,
+   "y": 4143,
    "z": 7,
    "tipo": "zona_amarela",
    "zoom": -4,

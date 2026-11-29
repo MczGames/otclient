@@ -11,7 +11,6 @@ local mostrarCoordenada -- definida mais abaixo (coordenada exata do mapa)
 -- FusionTsu: nomes do mapa-mundi (cidades, bairros, areas de caca, cavernas) e o marcador seguindo o personagem.
 -- Os nomes vem de /data/mundo_lugares.json (gerado por tools/mundo/gerar_minimapa.py no repositorio do jogo).
 local LUGARES_ARQ = '/data/mundo_lugares.json'
-local DISTANCIA_ANDAR = 250 -- igual ao limite do UIMinimap para o "andar ate la"
 local CORES_LUGAR = { cidade = '#ffffff', bairro = '#d6d6e6', caca = '#ffd85a', caverna = '#e6b47a', estacao = '#8fd3ff',
     -- mapa do Cisma dos Clas: nome de cada regiao na cor da zona (verde, amarela e vermelha) ou branco (cidades e santuarios)
     regiao = '#ffffff', zona_verde = '#6fe27f', zona_amarela = '#ffd23c', zona_vermelha = '#ff6a5a' }
@@ -19,25 +18,10 @@ local FONTE_GRANDE = { cidade = true, regiao = true, zona_verde = true, zona_ama
 local seguirEvento = nil
 local ultimaPos = nil
 
--- Clique num nome ou nos monstros: o personagem vai ANDANDO ate la (nunca teleporta). Se o lugar fica em outro andar
--- ou longe demais para o caminho automatico (limite de 250 tiles do cliente), so avisa: o jogador segue pela estrada.
+-- Clique num nome ou nos monstros: o personagem vai ANDANDO ate la, perto ou longe (nunca teleporta): IrAndando, em
+-- gamelib/ui/irandando.lua, acha a rota pelos pontos de passagem do mapa. Em outro andar, so avisa.
 local function irParaLugar(lugar)
-    local player = g_game.getLocalPlayer()
-    if not player then
-        return
-    end
-    local alvo = { x = lugar.x, y = lugar.y, z = lugar.z }
-    local pos = player:getPosition()
-    if not pos then
-        return
-    end
-    if pos.z ~= alvo.z then
-        modules.game_textmessage.displayFailureMessage('Esse lugar fica em outro andar: va ate a entrada e desca.')
-    elseif Position.distance(pos, alvo) > DISTANCIA_ANDAR then
-        modules.game_textmessage.displayFailureMessage('Fica longe demais para ir direto: siga pela estrada e clique de novo mais perto.')
-    else
-        player:autoWalk(alvo)
-    end
+    IrAndando.ir({ x = lugar.x, y = lugar.y, z = lugar.z })
 end
 
 -- Monstros de uma area de caca ou caverna: um icone so, com os bichos da area juntos (o principal na frente e o outro
@@ -108,12 +92,14 @@ local function criarNomesDoMundo(minimapWidget)
         elseif lugar.tipo == 'monstros' and type(lugar.monstros) == 'table' then
             local caixa = criarMonstros(lugar)
             caixa.andar = lugar.z
+            -- so o clique que comeca e termina no icone (IrAndando.cliqueValido, gamelib/ui/irandando.lua)
+            IrAndando.prepararClique(caixa)
             caixa.onMouseRelease = function(widget, mousePos, button)
-                if button == MouseLeftButton then
+                if IrAndando.cliqueValido(widget, mousePos, button) then
                     irParaLugar(lugar)
                     return true
                 end
-                return false
+                return button == MouseLeftButton
             end
             minimapWidget:addAlternativeWidget(caixa, { x = lugar.x, y = lugar.y, z = lugar.z }, lugar.zoom)
         else
@@ -125,12 +111,14 @@ local function criarNomesDoMundo(minimapWidget)
         rotulo:setTextAutoResize(true)
         rotulo:setPhantom(false)
         rotulo:setTooltip(lugar.nome .. ' (clique para ir andando)')
+        -- so o clique que comeca e termina no nome (IrAndando.cliqueValido, gamelib/ui/irandando.lua)
+        IrAndando.prepararClique(rotulo)
         rotulo.onMouseRelease = function(widget, mousePos, button)
-            if button == MouseLeftButton then
+            if IrAndando.cliqueValido(widget, mousePos, button) then
                 irParaLugar(lugar)
                 return true
             end
-            return false
+            return button == MouseLeftButton
         end
         minimapWidget:addAlternativeWidget(rotulo, { x = lugar.x, y = lugar.y, z = lugar.z }, lugar.zoom)
         end
@@ -169,9 +157,13 @@ local function seguirJogador()
     if ultimaPos and ultimaPos.x == pos.x and ultimaPos.y == pos.y and ultimaPos.z == pos.z then
         return
     end
-    ultimaPos = { x = pos.x, y = pos.y, z = pos.z }
     local minimapWidget = UI.MapBase.minimap
-    if not minimapWidget:isDragging() then
+    -- a vista so acompanha o personagem se ainda estava nele: quem arrastou o mapa para olhar outro lugar (por exemplo
+    -- enquanto o personagem vai andando ate longe) continua olhando la; o botao de centralizar volta a acompanhar
+    local cam = minimapWidget:getCameraPosition()
+    local seguindo = not ultimaPos or not cam or (cam.x == ultimaPos.x and cam.y == ultimaPos.y and cam.z == ultimaPos.z)
+    ultimaPos = { x = pos.x, y = pos.y, z = pos.z }
+    if seguindo and not minimapWidget:isDragging() then
         minimapWidget:setCameraPosition({ x = pos.x, y = pos.y, z = pos.z })
     end
     minimapWidget:setCrossPosition({ x = pos.x, y = pos.y, z = pos.z })
@@ -314,6 +306,7 @@ function Cyclopedia.centralizarNoJogador()
     local minimapWidget = UI.MapBase.minimap
     minimapWidget:setCameraPosition({ x = pos.x, y = pos.y, z = pos.z })
     minimapWidget:setCrossPosition({ x = pos.x, y = pos.y, z = pos.z })
+    ultimaPos = { x = pos.x, y = pos.y, z = pos.z }       -- a vista volta a acompanhar o personagem
     trocarAndar(pos.z)
 end
 
