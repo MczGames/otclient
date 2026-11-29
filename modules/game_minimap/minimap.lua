@@ -191,6 +191,9 @@ function mapController:onGameStart()
 
     self.ui.minimapBorder.minimap:load()
     pontosDeBoss(self.ui.minimapBorder.minimap)
+    if modules.game_zonas and modules.game_zonas.camadaZonas then
+        modules.game_zonas.camadaZonas(self.ui.minimapBorder.minimap)
+    end
 end
 
 function mapController:onGameEnd()
