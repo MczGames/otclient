@@ -1,7 +1,8 @@
 // Livro de magias (game_livromagias): janela, linha do livro, espaco da barra e a barra de 6 da tela.
 
+// O icone da magia tem 64x64 e aparece no tamanho real (1 pixel = 1 pixel), para nao borrar.
 EspacoMagia < UIWidget
-  size: 84 54
+  size: 68 68
   background-color: #00000070
   border-width: 1
   border-color: #6a5cff60
@@ -11,40 +12,49 @@ EspacoMagia < UIWidget
   $on:
     background-color: #6a5cff50
 
+  UIWidget
+    id: icone
+    size: 64 64
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 2
+    visible: false
+    phantom: true
+
+  Label
+    id: tempo
+    anchors.fill: icone
+    text-align: center
+    font: Verdana Bold-11px-outline
+    color: #ffe9a0
+    background-color: #000000a8
+    visible: false
+    phantom: true
+
   Label
     id: tecla
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 2
-    margin-left: 3
+    anchors.top: icone.top
+    anchors.left: icone.left
     text-auto-resize: true
-    color: #9fa6b2
+    padding: 1 3 1 3
+    font: verdana-11px-rounded
+    background-color: #000000b0
+    color: #ffffff
     phantom: true
 
   Label
     id: nome
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: tecla.bottom
-    anchors.bottom: parent.bottom
-    margin: 0 3 2 3
+    anchors.top: icone.top
+    anchors.bottom: icone.bottom
     text-wrap: true
     text-align: center
     color: #ffffff
     phantom: true
 
-  Label
-    id: tempo
-    anchors.fill: parent
-    text-align: center
-    font: verdana-11px-rounded
-    color: #ffd27a
-    background-color: #000000d8
-    visible: false
-    phantom: true
-
 EspacoJanela < EspacoMagia
-  size: 112 58
+  size: 112 102
 
   Button
     id: tirar
@@ -57,11 +67,10 @@ EspacoJanela < EspacoMagia
     visible: false
 
 EspacoHud < EspacoMagia
-  size: 100 46
   background-color: #000000b0
 
 BarraMagiasHud < UIWidget
-  size: 620 46
+  size: 428 68
   anchors.horizontalCenter: parent.horizontalCenter
   anchors.bottom: parent.bottom
   margin-bottom: 150
@@ -84,7 +93,7 @@ BarraMagiasHud < UIWidget
     id: espaco6
 
 MagiaLinha < UIWidget
-  height: 66
+  height: 72
   background-color: alpha
   focusable: false
   $hover:
@@ -92,13 +101,21 @@ MagiaLinha < UIWidget
   $on:
     background-color: #f2c14e22
 
+  UIWidget
+    id: icone
+    size: 64 64
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    phantom: true
+
   Label
     id: tipo
     width: 64
     height: 16
-    anchors.left: parent.left
+    anchors.left: icone.right
     anchors.top: parent.top
-    margin-left: 4
+    margin-left: 8
     margin-top: 6
     text-align: center
     color: #ffffff
@@ -129,10 +146,9 @@ MagiaLinha < UIWidget
 
   Label
     id: info
-    anchors.left: parent.left
+    anchors.left: tipo.left
     anchors.top: tipo.bottom
     anchors.right: equipar.left
-    margin-left: 4
     margin-top: 3
     margin-right: 6
     height: 14
@@ -140,10 +156,9 @@ MagiaLinha < UIWidget
 
   Label
     id: desc
-    anchors.left: parent.left
+    anchors.left: tipo.left
     anchors.top: info.bottom
     anchors.right: equipar.left
-    margin-left: 4
     margin-top: 1
     margin-right: 6
     height: 30
@@ -187,7 +202,7 @@ BuildLinha < UIWidget
 LivroMagiasJanela < MainWindow
   id: livroMagiasWindow
   !text: tr('Livro de magias')
-  size: 740 660
+  size: 740 720
   @onEscape: modules.game_livromagias.fechar()
 
   Label
@@ -204,7 +219,7 @@ LivroMagiasJanela < MainWindow
     id: barra
     anchors.top: titulo.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    size: 702 58
+    size: 702 102
     margin-top: 8
     layout:
       type: horizontalBox
@@ -284,7 +299,7 @@ LivroMagiasJanela < MainWindow
     anchors.right: parent.right
     margin-top: 6
     margin-bottom: 6
-    step: 68
+    step: 74
     pixels-scroll: true
 
   ScrollablePanel
