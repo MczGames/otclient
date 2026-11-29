@@ -100,7 +100,7 @@ if ENABLE_SERVERS then
     }
 end
 
-g_app.setName("MMO Dev");
+g_app.setName("Fusion Legacy");
 g_app.setCompactName("otclient");
 g_app.setOrganizationName("otcr");
 
