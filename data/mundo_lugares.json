@@ -2133,6 +2133,537 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "toquio"
+  },
+  {
+   "nome": "Lago do Despertar",
+   "x": 1054,
+   "y": 4516,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "lago_despertar"
+  },
+  {
+   "nome": "Lagoa dos Pescadores",
+   "x": 1079,
+   "y": 4896,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "lagoa_pescadores"
+  },
+  {
+   "nome": "Floresta do Norte",
+   "x": 1199,
+   "y": 4377,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "floresta_norte"
+  },
+  {
+   "nome": "Colinas de Pedra",
+   "x": 1474,
+   "y": 4542,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "colinas"
+  },
+  {
+   "nome": "Ruinas da Primeira Era",
+   "x": 1014,
+   "y": 5192,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "ruinas"
+  },
+  {
+   "nome": "Mata do Sul",
+   "x": 1439,
+   "y": 5177,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "mata_sul"
+  },
+  {
+   "nome": "Campos de Valdorne",
+   "x": 1234,
+   "y": 5027,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "campos"
+  },
+  {
+   "nome": "Bosque dos Carvalhos",
+   "x": 974,
+   "y": 4837,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "bosque_carvalhos"
+  },
+  {
+   "nome": "Bosque do Leste",
+   "x": 1499,
+   "y": 4922,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "bosque_leste"
+  },
+  {
+   "nome": "Valdorne (Ilha Principal Oeste)",
+   "x": 1249,
+   "y": 4751,
+   "z": 7,
+   "tipo": "cidade",
+   "zoom": -3,
+   "ir": "valdorne"
+  },
+  {
+   "nome": "Praca do Nucleo",
+   "x": 1249,
+   "y": 4727,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "valdorne"
+  },
+  {
+   "nome": "Bairro do Templo",
+   "x": 1208,
+   "y": 4717,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "valdorne"
+  },
+  {
+   "nome": "Bairro dos Mercadores",
+   "x": 1289,
+   "y": 4717,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "valdorne"
+  },
+  {
+   "nome": "Bairro dos Artesaos",
+   "x": 1208,
+   "y": 4778,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "valdorne"
+  },
+  {
+   "nome": "Bairro das Tavernas",
+   "x": 1289,
+   "y": 4778,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "valdorne"
+  },
+  {
+   "nome": "Porto de Valdorne",
+   "x": 846,
+   "y": 4751,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "valdorne_porto"
+  },
+  {
+   "nome": "Ponte para o Cla das Cinzas",
+   "x": 1607,
+   "y": 4570,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "ponte_cinzas"
+  },
+  {
+   "nome": "Ponte para o Cla do Nucleo (em obras)",
+   "x": 1620,
+   "y": 5006,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "ponte_nucleo"
+  },
+  {
+   "nome": "Circulo de Cristais",
+   "x": 1269,
+   "y": 4335,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "floresta_norte"
+  },
+  {
+   "nome": "Torre de Vigia Caida",
+   "x": 1494,
+   "y": 4507,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "colinas"
+  },
+  {
+   "nome": "Templo Arruinado",
+   "x": 1014,
+   "y": 5178,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "ruinas"
+  },
+  {
+   "nome": "Sitio",
+   "x": 1089,
+   "y": 4975,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "campos"
+  },
+  {
+   "nome": "Sitio",
+   "x": 1349,
+   "y": 4960,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "campos"
+  },
+  {
+   "nome": "Sitio",
+   "x": 1179,
+   "y": 5085,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "campos"
+  },
+  {
+   "nome": "Acampamento dos Lenhadores",
+   "x": 1439,
+   "y": 5166,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "mata_sul"
+  },
+  {
+   "nome": "Santuario do Cla das Cinzas",
+   "x": 1972,
+   "y": 3812,
+   "z": 7,
+   "tipo": "cidade",
+   "zoom": -3,
+   "ir": "cinzas_santuario"
+  },
+  {
+   "nome": "Ponte da Ilha Principal Oeste",
+   "x": 1785,
+   "y": 4570,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_ponte_ilha"
+  },
+  {
+   "nome": "Verde 1: Campos Esquecidos",
+   "x": 2018,
+   "y": 4508,
+   "z": 7,
+   "tipo": "zona_verde",
+   "zoom": -4,
+   "ir": "cinzas_verde1"
+  },
+  {
+   "nome": "Verde 2: Minas Abandonadas",
+   "x": 2367,
+   "y": 4134,
+   "z": 7,
+   "tipo": "zona_verde",
+   "zoom": -4,
+   "ir": "cinzas_verde2"
+  },
+  {
+   "nome": "Verde 3: Ruinas Antigas",
+   "x": 2820,
+   "y": 3901,
+   "z": 7,
+   "tipo": "zona_verde",
+   "zoom": -4,
+   "ir": "cinzas_verde3"
+  },
+  {
+   "nome": "Amarela 1: Desertos",
+   "x": 2382,
+   "y": 4460,
+   "z": 7,
+   "tipo": "zona_amarela",
+   "zoom": -4,
+   "ir": "cinzas_amarela1"
+  },
+  {
+   "nome": "Amarela 2: Territorios Congelados",
+   "x": 2790,
+   "y": 4145,
+   "z": 7,
+   "tipo": "zona_amarela",
+   "zoom": -4,
+   "ir": "cinzas_amarela2"
+  },
+  {
+   "nome": "Vermelha 1: Territorios Vulcanicos",
+   "x": 3026,
+   "y": 4448,
+   "z": 7,
+   "tipo": "zona_vermelha",
+   "zoom": -4,
+   "ir": "vermelha1"
+  },
+  {
+   "nome": "Vermelha 8: Dimensoes Corrompidas",
+   "x": 2801,
+   "y": 4671,
+   "z": 7,
+   "tipo": "zona_vermelha",
+   "zoom": -4,
+   "ir": "vermelha8"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 1957,
+   "y": 4684,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2047,
+   "y": 4405,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2055,
+   "y": 4551,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2190,
+   "y": 4234,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2448,
+   "y": 3996,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2369,
+   "y": 4155,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2671,
+   "y": 3926,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 3075,
+   "y": 3812,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2890,
+   "y": 3924,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2328,
+   "y": 4702,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2465,
+   "y": 4370,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2285,
+   "y": 4508,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2674,
+   "y": 4235,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 3077,
+   "y": 4095,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2824,
+   "y": 4115,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2831,
+   "y": 4433,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 3099,
+   "y": 4331,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 3026,
+   "y": 4463,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2622,
+   "y": 4725,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2710,
+   "y": 4536,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 2801,
+   "y": 4686,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_acampamento"
+  },
+  {
+   "nome": "Zona Preta: Territorios Lendarios",
+   "x": 3200,
+   "y": 4767,
+   "z": 7,
+   "tipo": "regiao",
+   "zoom": -2,
+   "ir": "zona_preta"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 3045,
+   "y": 4875,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "zona_preta"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 3355,
+   "y": 4875,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "zona_preta"
+  },
+  {
+   "nome": "Acampamento",
+   "x": 3200,
+   "y": 4689,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "zona_preta"
   }
  ]
 }
