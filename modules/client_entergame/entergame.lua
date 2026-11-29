@@ -754,7 +754,7 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
         ['Knight'] = 'Guardião',
     }
     local characters = {}
-    for index, character in ipairs(json.decode(jsonCharacters)) do
+    for index, character in ipairs(json.decode(jsonCharacters) or {}) do
         local world = worlds[character.worldid]
         characters[index] = {
             name = character.name,
