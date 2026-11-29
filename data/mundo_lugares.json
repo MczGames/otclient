@@ -336,17 +336,17 @@
   },
   {
    "nome": "Vila da Ilha",
-   "x": 1661,
-   "y": 1161,
+   "x": 494,
+   "y": 4792,
    "z": 7,
    "tipo": "cidade",
    "zoom": -3,
    "ir": "inicial"
   },
   {
-   "nome": "Santuario da Vila",
-   "x": 1661,
-   "y": 1155,
+   "nome": "Praca do Nucleo",
+   "x": 494,
+   "y": 4779,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -354,8 +354,8 @@
   },
   {
    "nome": "Cais da Ilha",
-   "x": 1645,
-   "y": 1194,
+   "x": 568,
+   "y": 4788,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -1079,9 +1079,9 @@
    ]
   },
   {
-   "nome": "Trilha do Cais (1-25)",
-   "x": 1455,
-   "y": 944,
+   "nome": "Trilha do Cais (1-12)",
+   "x": 450,
+   "y": 4862,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -1089,12 +1089,30 @@
   },
   {
    "nome": "Mata da Ilha (25-50)",
-   "x": 1911,
-   "y": 944,
+   "x": 290,
+   "y": 4758,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
    "ir": "mata_ilha"
+  },
+  {
+   "nome": "Campos da Ilha (8-22)",
+   "x": 382,
+   "y": 4746,
+   "z": 7,
+   "tipo": "caca",
+   "zoom": -1,
+   "ir": "campos_ilha"
+  },
+  {
+   "nome": "Ruinas da Ilha (18-32)",
+   "x": 425,
+   "y": 4642,
+   "z": 7,
+   "tipo": "caca",
+   "zoom": -1,
+   "ir": "ruinas_ilha"
   },
   {
    "nome": "Caverna (Zona Amarela Leste)",
@@ -1953,8 +1971,8 @@
   },
   {
    "nome": "Caverna (Ilha Inicial)",
-   "x": 1662,
-   "y": 908,
+   "x": 406,
+   "y": 4681,
    "z": 7,
    "tipo": "caverna",
    "zoom": 0,
@@ -2001,8 +2019,8 @@
   },
   {
    "nome": "Ilha Inicial (1-50)",
-   "x": 1674,
-   "y": 962,
+   "x": 374,
+   "y": 4743,
    "z": 7,
    "tipo": "regiao",
    "zoom": -4,
