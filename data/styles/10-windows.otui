@@ -187,7 +187,7 @@ ActionAssignWindow < MainWindow
     text: Ok
 
 WindowPanel < Panel
-  image-source: /images/ui/window
+  image-source: /images/ui/popupwindow
   padding-top: 3
   padding-left: 7
   padding-bottom: 7
@@ -227,7 +227,7 @@ RulesWindow < NewHeadlessWindow
       text-align: center
       padding: 1
       focusable: false
-      background-color: #484848
+      background-color: #1c2146
     
     HorizontalSeparator
       id: separator

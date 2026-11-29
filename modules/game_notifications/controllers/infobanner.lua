@@ -86,13 +86,13 @@ local SkillId = {
 }
 
 local skillNames = {
-    [SkillId.Magic]     = { name = "Controle de Energia", icon = "magic" },
+    [SkillId.Magic]     = { name = "Nível Mágico", icon = "magic" },
     [SkillId.Sword]     = { name = "Armas",              icon = "sword" },
-    [SkillId.Club]      = { name = "Barreira",           icon = "club" },
-    [SkillId.Axe]       = { name = "Cura",               icon = "axe" },
+    [SkillId.Club]      = { name = "Armas",              icon = "club" },
+    [SkillId.Axe]       = { name = "Armas",              icon = "axe" },
     [SkillId.Fist]      = { name = "Luta",               icon = "fist" },
-    [SkillId.Distance]  = { name = "Pontaria",           icon = "distance" },
-    [SkillId.Shielding] = { name = "Defesa",             icon = "shielding" },
+    [SkillId.Distance]  = { name = "Distância",           icon = "distance" },
+    [SkillId.Shielding] = { name = "Escudo",             icon = "shielding" },
     [SkillId.Fishing]   = { name = "Pesca",              icon = "fishing" }
 }
 
@@ -195,8 +195,8 @@ local infoPopUp = {
             img = "/game_notifications/assets/images/nodo/icon-infobanner-hint"
         },
         [eventType.CLIENT_EVENT_OUTOFSOULPOINTS] = {
-            title = "Energia insuficiente",
-            description = "Falta energia amaldiçoada para usar esta técnica.",
+            title = "Mana insuficiente",
+            description = "Falta mana para usar esta magia.",
             img = "/game_notifications/assets/images/nodo/icon-infobanner-hint"
         },
         [eventType.CLIENT_EVENT_TUTORIALCOMPLETE] = {

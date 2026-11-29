@@ -600,10 +600,10 @@ InventorySlotLast = 10
 
 vocationNamesByClientId = {
     [0] = "No Vocation",
-    [1] = "Knight",
-    [2] = "Paladin",
-    [3] = "Sorcerer",
-    [4] = "Druid",
+    [1] = "Guerreiro",
+    [2] = "Feiticeiro",
+    [3] = "Arqueiro",
+    [4] = "Guardião",
     [5] = "Monk",
     [11] = "Elite Knight",
     [12] = "Royal Paladin",

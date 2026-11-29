@@ -23,6 +23,8 @@ local COR_TIPO = {
     defesa = '#4c8de0', cura = '#4cc47a', mobilidade = '#38c0c8',
 }
 local COR_SUPREMA = '#f2c14e'
+local NOME_CLASSE = { guerreiro = 'Guerreiro', feiticeiro = 'Feiticeiro', arqueiro = 'Arqueiro', guardiao = 'Guardião' }
+local ALTURA_JANELA = 660
 
 local janela, lista, botao, barraHud = nil, nil, nil, nil
 local dados = nil            -- ultimo "estado" do servidor
@@ -240,13 +242,12 @@ local function atualizarHud()
     if not barraHud then
         return
     end
-    local temMagia = false
+    -- antes de pintar: mudar a visibilidade reaplica o estilo e apagaria as cores
+    barraHud:setVisible(g_game.isOnline() and dados ~= nil)
     for i = 1, ESPACOS do
         local id = idNoEspaco(dados and dados.barra, i)
-        temMagia = temMagia or id ~= nil
         pintarEspaco(barraHud:getChildById('espaco' .. i), i, magiaPorId(id), true)
     end
-    barraHud:setVisible(g_game.isOnline() and dados ~= nil)
 end
 
 local function atualizarTroca()
@@ -370,7 +371,7 @@ local function atualizarJanela()
         end
     end
     local classe = dados.classe or ''
-    janela:setText(tr('Livro de magias') .. (classe ~= '' and (' - ' .. classe:gsub('^%l', string.upper)) or ''))
+    janela:setText(tr('Livro de magias') .. (classe ~= '' and (' - ' .. (NOME_CLASSE[classe] or classe)) or ''))
     atualizarTroca()
     atualizarBuilds()
     atualizarLista()
@@ -498,6 +499,8 @@ function abrir()
     end
     mensagem('')
     atualizarJanela()
+    -- em janela baixa do cliente o livro encolhe em vez de cortar o titulo e o botao Fechar
+    janela:setHeight(math.min(ALTURA_JANELA, rootWidget:getHeight() - 20))
     janela:show()
     janela:raise()
     janela:focus()

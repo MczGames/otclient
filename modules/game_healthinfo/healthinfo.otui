@@ -68,7 +68,7 @@ PhantomMiniWindow
     UIWidget
       id: icon
       image-source: /images/healthmana/energia_symbol
-      !tooltip: tr('Energia amaldicoada')
+      !tooltip: tr('Mana')
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
       size: 12 11

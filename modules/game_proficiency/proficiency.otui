@@ -238,7 +238,7 @@ MainWindow
         size: 202 149
         anchors.left: parent.left
         anchors.top: parent.top
-        image-source: /images/ui/window
+        image-source: /images/ui/window_lisa
         image-border: 4
 
         Label

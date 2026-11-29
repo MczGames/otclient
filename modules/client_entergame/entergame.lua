@@ -750,9 +750,8 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
 
     -- MMO JJK: o login-server (opentibiabr, Go) manda o nome fixo do Tibia pelo id da vocacao; aqui vira a classe do projeto.
     local CLASSE_DO_LOGIN = {
-        ['None'] = 'Sem classe', ['Sorcerer'] = 'Lutador', ['Druid'] = 'Mestre das Armas', ['Paladin'] = 'Controlador',
-        ['Knight'] = 'Suporte', ['Master Sorcerer'] = 'Suporte', ['Elder Druid'] = 'Mestre das Tecnicas',
-        ['Royal Paladin'] = 'Restringido',
+        ['None'] = 'Sem classe', ['Sorcerer'] = 'Guerreiro', ['Druid'] = 'Feiticeiro', ['Paladin'] = 'Arqueiro',
+        ['Knight'] = 'Guardião',
     }
     local characters = {}
     for index, character in ipairs(json.decode(jsonCharacters)) do

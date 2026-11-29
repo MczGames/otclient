@@ -25,7 +25,7 @@ UIWidget
       UIWidget
         id: DisplayBase
         height: 280
-        image-source: /images/ui/window
+        image-source: /images/ui/window_lisa
         image-border: 20
         color: #929292
         text-offset: 0 3
@@ -231,7 +231,7 @@ UIWidget
       UIWidget
         id: NavigationBase
         height: 108
-        image-source: /images/ui/window
+        image-source: /images/ui/window_lisa
         image-border: 20
         color: #929292
         text-offset: 0 3

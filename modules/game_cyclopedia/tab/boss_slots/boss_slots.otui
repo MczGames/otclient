@@ -9,7 +9,7 @@ UIWidget
     anchors.right: parent.right
     margin-top: 10
     height: 50
-    image-source: /images/ui/window_new
+    image-source: /images/ui/window_lisa
     image-border: 10
     color: #929292
     text-offset: 0 3

@@ -112,6 +112,13 @@ local function aoEntrar()
     if zonaAtual then
         atualizar(zonaAtual, zonaNome)
     end
+    -- ao reconectar com o personagem ainda online o servidor nao manda a zona sozinho
+    scheduleEvent(function()
+        local protocolo = g_game.getProtocolGame()
+        if g_game.isOnline() and protocolo then
+            protocolo:sendExtendedOpcode(OPCODE, '1 pedir')
+        end
+    end, 800)
 end
 
 local function aoSair()
