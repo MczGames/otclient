@@ -24,7 +24,8 @@ local COR_TIPO = {
 }
 local COR_SUPREMA = '#f2c14e'
 local NOME_CLASSE = { guerreiro = 'Guerreiro', feiticeiro = 'Feiticeiro', arqueiro = 'Arqueiro', guardiao = 'Guardião' }
-local ALTURA_JANELA = 660
+local ALTURA_JANELA = 720
+local PASTA_ICONES = '/images/game/magias/'
 
 local janela, lista, botao, barraHud = nil, nil, nil, nil
 local dados = nil            -- ultimo "estado" do servidor
@@ -209,8 +210,23 @@ local function textoRecarga(ms)
     return ms % 1000 == 0 and tostring(math.floor(ms / 1000)) or string.format('%.1f', ms / 1000)
 end
 
+-- Icone de 64x64 da magia (tools/assets/gerar_icones_magias.py, no repositorio mmo-jjk). Devolve false se faltar o arquivo.
+local temIcone = {}
+local function pintarIcone(w, id)
+    if temIcone[id] == nil then
+        temIcone[id] = g_resources.fileExists(PASTA_ICONES .. id .. '.png')
+    end
+    if temIcone[id] then
+        w:setImageSource(PASTA_ICONES .. id)
+    end
+    w:setVisible(temIcone[id])
+    return temIcone[id]
+end
+
+-- comTecla: espaco da barra na tela (so o icone; o nome fica na dica). Sem ele: espaco da janela, com o nome embaixo.
 local function pintarEspaco(w, i, m, comTecla)
     local nome = w:getChildById('nome')
+    local icone = w:getChildById('icone')
     local tempo = w:getChildById('tempo')
     if comTecla then
         w:getChildById('tecla'):setText(TECLAS[i])
@@ -218,8 +234,14 @@ local function pintarEspaco(w, i, m, comTecla)
         w:getChildById('tecla'):setText(tostring(i))
     end
     if m then
+        local desenhado = pintarIcone(icone, m.id)
         -- A quebra automatica corta palavra no meio: nome comprido quebra no ultimo espaco.
         nome:setText(#m.nome > 12 and (m.nome:gsub('^(.+) (%S+)$', '%1'..string.char(10)..'%2')) or m.nome)
+        nome:setVisible(not comTecla or not desenhado)
+        if not comTecla then
+            nome:setMarginTop(66)
+            nome:setMarginBottom(-34)
+        end
         nome:setColor(m.suprema and COR_SUPREMA or '#ffffff')
         w:setBorderColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
         w:setTooltip(string.format('%s\n%s  |  %d de mana  |  recarga %s s\n%s', m.nome, m.tipo_nome or '',
@@ -227,14 +249,16 @@ local function pintarEspaco(w, i, m, comTecla)
         local falta = restanteMs(m.id)
         tempo:setVisible(falta > 0)
         tempo:setText(falta > 0 and textoTempo(falta) or '')
-        w:setOpacity(falta > 0 and 0.75 or 1)
     else
+        icone:setVisible(false)
+        nome:setVisible(true)
+        nome:setMarginTop(0)
+        nome:setMarginBottom(0)
         nome:setText(tr('vazio'))
         nome:setColor('#7a7f88')
         w:setBorderColor('#6a5cff60')
         w:setTooltip('')
         tempo:setVisible(false)
-        w:setOpacity(1)
     end
 end
 
@@ -302,6 +326,9 @@ local function atualizarLista()
     for _, m in ipairs(dados.magias or {}) do
         local linha = g_ui.createWidget('MagiaLinha', lista)
         linha:setOn(naBarra[m.id] ~= nil)
+        local icone = linha:getChildById('icone')
+        pintarIcone(icone, m.id)
+        icone:setOpacity(m.liberada and 1 or 0.45)
         local tipo = linha:getChildById('tipo')
         tipo:setText(m.suprema and tr('Suprema') or (m.tipo_nome or m.tipo or ''))
         tipo:setBackgroundColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
