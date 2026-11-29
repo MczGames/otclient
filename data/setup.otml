@@ -1,5 +1,5 @@
 game
-  sprite-size: 32
+  sprite-size: 64
   draw-typing: false
   typing-icon: /images/game/console/typing
   
@@ -12,7 +12,7 @@ game
     aware-underground-floor-range: 2
 
   tile
-    max-elevation: 24
+    max-elevation: 48
     max-things: 10
     transparent-floor-view-range: 2
 
