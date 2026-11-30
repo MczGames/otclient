@@ -679,6 +679,11 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         menu:addOption(tr('Look'), function()
             g_game.look(lookThing)
         end, shortcut)
+        if modules.game_olharitem and modules.game_olharitem.podeComparar(lookThing) then
+            menu:addOption(tr('Comparar'), function()
+                modules.game_olharitem.comparar(lookThing)
+            end)
+        end
         local clientVersion = g_game.getClientVersion()
         local canInspect = lookThing:isItem() and not lookThing:isNotMoveable() and lookThing:isPickupable()
         if clientVersion >= 1281 and modules.game_inspect and (lookThing:isCreature() or canInspect) then

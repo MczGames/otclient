@@ -1,7 +1,7 @@
 Module
   name: game_olharitem
-  description: Janela com a descricao do item aberta pelo Olhar. Servidor: opcode 129 v1.
+  description: Descricao do item (Olhar, opcode 129 v1) e comparacao de equipamentos (opcode 130 v1).
   sandboxed: true
-  scripts: [ olharitem ]
+  scripts: [ olharitem, comparar ]
   @onLoad: init()
   @onUnload: terminate()

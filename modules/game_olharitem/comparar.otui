@@ -1,0 +1,204 @@
+// Comparacao de equipamentos (game_olharitem): o item de base a esquerda, o escolhido a direita.
+
+CompararCartao < UIWidget
+  height: 72
+  phantom: true
+
+  UIWidget
+    id: quadro
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 72 72
+    background-color: #00000060
+    border-width: 1
+    border-color: #6a5cff60
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 64 64
+      virtual: true
+      phantom: true
+
+  Label
+    id: nome
+    anchors.top: parent.top
+    anchors.left: quadro.right
+    anchors.right: parent.right
+    margin-left: 10
+    margin-top: 6
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: usando
+    anchors.top: nome.bottom
+    anchors.left: nome.left
+    margin-top: 6
+    text-auto-resize: true
+    color: #7fd18a
+    phantom: true
+
+CompararLinha < UIWidget
+  height: 20
+  phantom: true
+
+  Label
+    id: a
+    anchors.left: parent.left
+    anchors.top: parent.top
+    width: 150
+    margin-top: 3
+    text-align: topLeft
+    text-wrap: true
+    text-vertical-auto-resize: true
+    phantom: true
+
+  Label
+    id: rotulo
+    anchors.left: a.right
+    anchors.right: b.left
+    anchors.top: parent.top
+    margin-top: 3
+    text-align: topCenter
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #9fa6b2
+    phantom: true
+
+  Label
+    id: b
+    anchors.right: parent.right
+    anchors.top: parent.top
+    width: 150
+    margin-top: 3
+    text-align: topRight
+    text-wrap: true
+    text-vertical-auto-resize: true
+    phantom: true
+
+CompararTextos < UIWidget
+  height: 20
+  margin-top: 6
+  phantom: true
+
+  Label
+    id: a
+    anchors.left: parent.left
+    anchors.right: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-right: 8
+    text-align: topLeft
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #d9cfa8
+    phantom: true
+
+  Label
+    id: b
+    anchors.left: parent.horizontalCenter
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 8
+    text-align: topRight
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #d9cfa8
+    phantom: true
+
+CompararOpcao < UIWidget
+  size: 38 38
+  background-color: #00000060
+  border-width: 1
+  border-color: #ffffff20
+  $hover:
+    border-color: #ffffff80
+  $on:
+    border-color: #f2c14e
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 34 34
+    virtual: true
+    phantom: true
+
+  UIWidget
+    id: emUso
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 2
+    size: 7 7
+    background-color: #7fd18a
+    phantom: true
+
+CompararJanela < Window
+  id: compararItensWindow
+  width: 520
+  height: 300
+  focusable: false
+
+  UIButton
+    id: fechar
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -30
+    margin-right: -8
+    size: 18 18
+    text: X
+    color: #9fa6b2
+    font: verdana-11px-rounded
+    $hover:
+      color: #ffffff
+
+  Label
+    id: escolha
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #9fa6b2
+    phantom: true
+
+  Panel
+    id: opcoes
+    anchors.top: escolha.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 38
+    layout:
+      type: grid
+      cell-size: 38 38
+      cell-spacing: 2
+      flow: true
+
+  CompararCartao
+    id: base
+    anchors.top: opcoes.bottom
+    anchors.left: parent.left
+    anchors.right: parent.horizontalCenter
+    margin-top: 10
+    margin-right: 8
+
+  CompararCartao
+    id: outro
+    anchors.top: base.top
+    anchors.left: parent.horizontalCenter
+    anchors.right: parent.right
+    margin-left: 8
+
+  UIWidget
+    id: linhas
+    anchors.top: base.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    phantom: true
+    layout:
+      type: verticalBox
+      fit-children: true
