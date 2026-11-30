@@ -194,6 +194,9 @@ function mapController:onGameStart()
     if modules.game_zonas and modules.game_zonas.camadaZonas then
         modules.game_zonas.camadaZonas(self.ui.minimapBorder.minimap)
     end
+    if modules.game_guiamissoes and modules.game_guiamissoes.camada then
+        modules.game_guiamissoes.camada(self.ui.minimapBorder.minimap)
+    end
     atualizarBotaoZonas()
 end
 
