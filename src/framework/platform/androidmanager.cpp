@@ -26,6 +26,8 @@
 #include <framework/core/unzipper.h>
 #include <framework/core/resourcemanager.h>
 #include <framework/sound/soundmanager.h>
+#include <filesystem>
+#include <fstream>
 
 AndroidManager g_androidManager;
 
@@ -117,10 +119,29 @@ void AndroidManager::setClipboardText(const std::string& text) {
 void AndroidManager::unZipAssetData() {
     std::string destFolder = getAppBaseDir() + "/game_data/";
 
+    // Versao dos dados do APK (hash gravado por tools/android/empacotar_dados.py). Extrai de novo quando o
+    // APK foi atualizado ou quando a extracao anterior nao terminou.
+    std::string apkVersion;
+    if (AAsset* versionAsset = AAssetManager_open(m_app->activity->assetManager, "data.version", AASSET_MODE_BUFFER)) {
+        apkVersion.resize(AAsset_getLength(versionAsset));
+        AAsset_read(versionAsset, apkVersion.data(), apkVersion.size());
+        AAsset_close(versionAsset);
+    }
+
     const std::filesystem::path initLua { destFolder + "init.lua" };
-    if (std::filesystem::exists(initLua)) {
+    const std::filesystem::path versionFile { getAppBaseDir() + "/game_data.version" };
+    std::string installedVersion;
+    if (std::ifstream in(versionFile); in) {
+        std::getline(in, installedVersion);
+    }
+    if (std::filesystem::exists(initLua) && installedVersion == apkVersion) {
         return;
     }
+
+    // As configuracoes do jogador ficam fora de game_data, entao a pasta pode ser refeita por inteiro.
+    std::error_code ec;
+    std::filesystem::remove(versionFile, ec);
+    std::filesystem::remove_all(destFolder, ec);
 
     AAsset* dataAsset = AAssetManager_open(
             m_app->activity->assetManager,
@@ -141,6 +162,8 @@ void AndroidManager::unZipAssetData() {
 
     AAsset_close(dataAsset);
     free(dataContent);
+
+    std::ofstream(versionFile, std::ios::trunc) << apkVersion;
 }
 
 std::string AndroidManager::getAppBaseDir() {

@@ -558,6 +558,10 @@ function init()
     g_ui.importStyle('guiamissoes')
     registrarEfeitos()
     painel = g_ui.createWidget('GuiaPainel', rootWidget)
+    -- no celular o painel aberto cobre boa parte do mapa: comeca recolhido
+    if g_platform.isMobile() and not g_settings.exists(CHAVE_FECHADO) then
+        g_settings.set(CHAVE_FECHADO, true)
+    end
     painel:getChildById('recolher').onClick = function()
         g_settings.set(CHAVE_FECHADO, not g_settings.getBoolean(CHAVE_FECHADO, false))
         atualizarPainel()

@@ -2518,7 +2518,9 @@ function extendedViewHide(bool)
         if extendedViewButtonShowAlphaChat then
             extendedViewButtonShowAlphaChat:setOn(false)
         end
-        destroyButtonChat()
+        if not g_platform.isMobile() then
+            destroyButtonChat()
+        end
     end
 end
 
@@ -2526,7 +2528,8 @@ function createButtonChat()
     if extendedViewButtonToggleChat then
         return
     end
-    local mapPanel = modules.game_interface.getMapPanel()
+    local mapPanel = g_platform.isMobile() and modules.game_interface.getRootPanel() or
+        modules.game_interface.getMapPanel()
     local stringNameMobileOrPc = g_platform.isMobile() and "GameAction" or "MainToggleButton"
     extendedViewButtonToggleChat = g_ui.createWidget(stringNameMobileOrPc, mapPanel)
     extendedViewButtonToggleChat:setId("test")
@@ -2534,10 +2537,10 @@ function createButtonChat()
     if g_platform.isMobile() then
         hightMobileWidget = modules.game_joystick.getPanel():getHeight()
         extendedViewButtonToggleChat.image:setImageSource("/images/game/mobile/chat")
-        extendedViewButtonToggleChat:addAnchor(AnchorRight, "parent", AnchorRight)
-        extendedViewButtonToggleChat:setMarginBottom(hightMobileWidget)
-        extendedViewButtonToggleChat:setMarginRight(15)
-        extendedViewButtonToggleChat:setMarginBottom(hightMobileWidget)
+        -- fixo acima do analogico, por cima dos paineis: abre e fecha o chat
+        extendedViewButtonToggleChat:addAnchor(AnchorLeft, "parent", AnchorLeft)
+        extendedViewButtonToggleChat:setMarginLeft(10)
+        extendedViewButtonToggleChat:setMarginBottom(hightMobileWidget + 8)
         extendedViewButtonToggleChat:setSize("60 60")
     else
         extendedViewButtonToggleChat:setIcon("/images/game/npcicons/icon_chat")
@@ -2547,6 +2550,10 @@ function createButtonChat()
     end
     extendedViewButtonToggleChat:addAnchor(AnchorBottom, "parent", AnchorBottom)
     extendedViewButtonToggleChat.onClick = function(a, b)
+        if g_platform.isMobile() then
+            extendedViewHide(gameBottomPanel:isVisible())
+            return
+        end
         extendedViewHide(modules.game_interface.currentViewMode ~= 2)
     end
     extendedViewButtonShowAlphaChat = g_ui.createWidget(stringNameMobileOrPc, mapPanel)
@@ -2555,7 +2562,8 @@ function createButtonChat()
     if g_platform.isMobile() then
         extendedViewButtonShowAlphaChat:setMarginBottom(hightMobileWidget)
         extendedViewButtonShowAlphaChat:setSize("60 60")
-        extendedViewButtonShowAlphaChat:addAnchor(AnchorRight, "test", AnchorLeft)
+        extendedViewButtonShowAlphaChat:addAnchor(AnchorLeft, "test", AnchorRight)
+        extendedViewButtonShowAlphaChat:setVisible(false)
     else
         extendedViewButtonShowAlphaChat:setSize("30 23")
         extendedViewButtonShowAlphaChat:addAnchor(AnchorLeft, "test", AnchorRight)
