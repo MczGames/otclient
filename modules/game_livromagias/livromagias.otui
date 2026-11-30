@@ -110,6 +110,7 @@ MagiaLinha < UIWidget
     phantom: true
 
   Label
+    phantom: true
     id: tipo
     width: 64
     height: 16
@@ -121,6 +122,7 @@ MagiaLinha < UIWidget
     color: #ffffff
 
   Label
+    phantom: true
     id: nome
     anchors.left: tipo.right
     anchors.verticalCenter: tipo.verticalCenter
@@ -129,6 +131,7 @@ MagiaLinha < UIWidget
     color: #ffffff
 
   Label
+    phantom: true
     id: estado
     anchors.left: prev.right
     anchors.verticalCenter: prev.verticalCenter
@@ -155,6 +158,7 @@ MagiaLinha < UIWidget
     margin-top: 6
 
   Label
+    phantom: true
     id: info
     anchors.left: tipo.left
     anchors.top: tipo.bottom
@@ -165,6 +169,7 @@ MagiaLinha < UIWidget
     color: #9fa6b2
 
   Label
+    phantom: true
     id: desc
     anchors.left: tipo.left
     anchors.top: info.bottom
@@ -222,7 +227,7 @@ LivroMagiasJanela < MainWindow
     anchors.right: parent.right
     text-auto-resize: true
     text-wrap: true
-    !text: tr('Equipe até 6 magias na barra (teclas F3 a F8). Só as magias da barra podem ser usadas. Clique num espaço para escolher onde a próxima magia entra.')
+    !text: tr('Arraste a magia para um dos 6 espaços da barra (teclas F3 a F8), aqui ou na tela do jogo. Só as magias da barra podem ser usadas.')
     color: #c8ccd4
 
   Panel

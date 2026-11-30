@@ -642,8 +642,8 @@ end
 
 -- ------------------------------------------------------------------ minimapa
 
--- No HUD o minimapa sai do painel da direita e fica no canto inferior direito da tela, 20% maior.
-local ESCALA_MINIMAPA = 1.2
+-- No HUD o minimapa sai do painel da direita e fica no canto inferior direito da tela, maior.
+local MINIMAPA_PADRAO = { width = 300, height = 280 }
 local minimapaOriginal = nil -- tamanhos e pai de antes de mover, para restaurar
 
 local function janelaDoMinimapa()
@@ -663,8 +663,8 @@ end
 
 -- Tamanho ajustavel: alca no canto superior esquerdo (a janela fica presa no canto inferior
 -- direito, entao arrastar para cima/esquerda aumenta). O tamanho fica salvo em g_settings.
-local MINIMAPA_MIN = { width = 150, height = 120 }
-local CHAVE_TAMANHO = 'hudMinimapaTamanho'
+local MINIMAPA_MIN = { width = 200, height = 220 }
+local CHAVE_TAMANHO = 'hudMinimapaTamanho2' -- 2: o minimapa novo tem outra proporcao
 
 local function limitarTamanhoMinimapa(tamanho)
     local raiz = modules.game_interface.getRootPanel()
@@ -701,12 +701,12 @@ local function criarAlcaDoMinimapa(janela)
     end
     alca = g_ui.createWidget('UIWidget', janela)
     alca:setId('hudAlcaMinimapa')
-    alca:setSize({ width = 12, height = 12 })
+    alca:setSize({ width = 14, height = 14 })
     alca:addAnchor(AnchorTop, 'parent', AnchorTop)
     alca:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    alca:setBackgroundColor('#ffffff55')
-    alca:setBorderColor('#000000')
-    alca:setBorderWidth(1)
+    alca:setMarginTop(4)
+    alca:setMarginLeft(4)
+    alca:setImageSource('/modules/game_minimap/images/alca')
     alca:setTooltip('Arraste para mudar o tamanho do mapa')
     alca:setPhantom(false)
     alca.onMousePress = function(w, pos, botao)
@@ -740,7 +740,7 @@ local function criarAlcaDoMinimapa(janela)
 end
 
 local function layoutMinimapa(estendido)
-    local janela, borda = janelaDoMinimapa()
+    local janela = janelaDoMinimapa()
     if not janela then
         return
     end
@@ -749,19 +749,14 @@ local function layoutMinimapa(estendido)
     local direito = gi.getRightPanel()
     if estendido then
         if not minimapaOriginal then
-            local b = borda:getSize()
             local largura = janela:getWidth()
             minimapaOriginal = {
                 pai = janela:getParent(),
                 largura = largura > 0 and largura or 176,
                 altura = janela:getHeight(),
-                borda = { width = b.width, height = b.height },
                 arrastavel = janela:isDraggable()
             }
         end
-        local o = minimapaOriginal
-        local bw = math.floor(o.borda.width * ESCALA_MINIMAPA)
-        local bh = math.floor(o.borda.height * ESCALA_MINIMAPA)
         if janela:getParent() ~= raiz then
             local pai = janela:getParent()
             if pai then
@@ -774,22 +769,8 @@ local function layoutMinimapa(estendido)
         janela:addAnchor(AnchorBottom, 'parent', AnchorBottom)
         janela:setMarginRight(MARGEM)
         janela:setMarginBottom(MARGEM)
-        janela:setSize(tamanhoSalvoDoMinimapa()
-            or { width = o.largura + bw - o.borda.width, height = o.altura + bh - o.borda.height })
+        janela:setSize(tamanhoSalvoDoMinimapa() or limitarTamanhoMinimapa(MINIMAPA_PADRAO))
         criarAlcaDoMinimapa(janela)
-        -- o mapa ocupa a janela toda, menos a coluna dos botoes (zoom, andares e rosa) a direita
-        borda:breakAnchors()
-        borda:addAnchor(AnchorTop, 'parent', AnchorTop)
-        borda:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        borda:addAnchor(AnchorBottom, 'parent', AnchorBottom)
-        -- Nao prender em zoomIn: zoomIn -> fullMap -> minimapBorder fecha um ciclo de ancoras, e o ciclo derrubava o
-        -- cliente no login (estouro de pilha em UIAnchorLayout::updateWidget). layersPanel so depende da janela.
-        borda:addAnchor(AnchorRight, 'layersPanel', AnchorLeft)
-        borda:setMarginTop(5)
-        borda:setMarginLeft(5)
-        borda:setMarginBottom(5)
-        local mapaCheio, zoom = janela:getChildById('fullMap'), janela:getChildById('zoomIn')
-        borda:setMarginRight(4 + mapaCheio:getMarginRight() + zoom:getMarginRight() + zoom:getWidth())
         janela:setDraggable(false)
         janela:show()
         janela:raise()
@@ -800,14 +781,6 @@ local function layoutMinimapa(estendido)
     elseif minimapaOriginal then
         local o = minimapaOriginal
         minimapaOriginal = nil
-        borda:breakAnchors()
-        borda:addAnchor(AnchorTop, 'parent', AnchorTop)
-        borda:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        borda:setMarginTop(5)
-        borda:setMarginLeft(8)
-        borda:setMarginBottom(0)
-        borda:setMarginRight(0)
-        borda:setSize(o.borda)
         janela:breakAnchors()
         janela:setMarginRight(0)
         janela:setMarginBottom(0)

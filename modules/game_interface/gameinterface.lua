@@ -527,7 +527,11 @@ function onMouseGrabberRelease(self, mousePosition, mouseButton)
     if selectedThing == nil then
         return false
     end
-    if mouseButton == MouseLeftButton then
+    if selectedType == 'mira' then
+        if mouseButton == MouseLeftButton then
+            lancarNaMira(mousePosition)
+        end
+    elseif mouseButton == MouseLeftButton then
         local clickedWidget = gameRootPanel:recursiveGetChildByPos(mousePosition, false)
         if clickedWidget then
             if selectedType == 'use' then
@@ -547,6 +551,46 @@ function onMouseGrabberRelease(self, mousePosition, mouseButton)
     end
     self:ungrabMouse()
     return true
+end
+
+-- Mira das magias de area (game_livromagias), como a das runas: o proximo clique esquerdo no mapa chama aoEscolher(pos);
+-- outro botao cancela.
+local miraId, miraEscolher = nil, nil
+
+function lancarNaMira(mousePosition)
+    local pos = gameMapPanel:containsPoint(mousePosition) and gameMapPanel:getPosition(mousePosition)
+    local player = g_game.getLocalPlayer()
+    local escolher = miraEscolher
+    miraId, miraEscolher = nil, nil
+    if not pos or not player or not escolher then
+        return
+    end
+    local z = player:getPosition().z
+    if pos.z ~= z then -- mesmo ajuste de perspectiva do clique para andar (uigamemap.lua)
+        local dz = pos.z - z
+        pos = { x = pos.x + dz, y = pos.y + dz, z = z }
+    end
+    escolher(pos)
+end
+
+function iniciarMira(id, aoEscolher)
+    if g_ui.isMouseGrabbed() and selectedType ~= 'mira' then
+        return
+    end
+    miraId, miraEscolher = id, aoEscolher
+    if selectedThing then
+        return -- a mira ja estava aberta em outra magia
+    end
+    startUseWith(g_game.getLocalPlayer())
+    selectedType = 'mira'
+end
+
+function mirando(id)
+    return selectedThing ~= nil and selectedType == 'mira' and miraId == id
+end
+
+function confirmarMira()
+    onMouseGrabberRelease(mouseGrabberWidget, g_window.getMousePosition(), MouseLeftButton)
 end
 
 function onUseWith(clickedWidget, mousePosition)

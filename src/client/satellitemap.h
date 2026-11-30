@@ -33,7 +33,8 @@
 //
 // File naming: {prefix}-{lod}-{posX}-{posY}-{floor}-{hash}.bmp.lzma
 //   prefix : "satellite" or "minimap"
-//   lod    : scale identifier (16, 32 or 64); actual tiles/px = lod/32
+//   lod    : scale identifier (4, 8, 16, 32 or 64); actual tiles/px = lod/32
+//            LOD-4 and LOD-8 are Fusion Legacy levels (mmo-jjk tools/mundo/gerar_mapa_hd.py)
 //            LOD-16 → 0.5 tiles/px, 256-tile chunks (finest)
 //            LOD-32 → 1.0 tiles/px, 512-tile chunks
 //            LOD-64 → 2.0 tiles/px, 1024-tile chunks (coarsest)
@@ -105,10 +106,15 @@ private:
         std::string path;
         TexturePtr  texture;    // nullptr until first successful load
         bool        loadFailed{ false }; // set on first load failure; skips retries
+        uint64_t    lastFrame{ 0 };      // last draw that used the texture
     };
 
     // Selects the best LOD for a given scale (pixels per tile).
     static int pickLod(float scale);
+
+    // Frees the textures of chunks that have not been drawn for a while.
+    void releaseOldTextures();
+    uint64_t m_frame{ 0 };
 
     // Loads and decompresses a single chunk file, returning its texture.
     // Returns nullptr on failure (file missing, corrupt, etc.).

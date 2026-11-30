@@ -1,306 +1,193 @@
+// Minimapa de Fusion Legacy. Arte: modules/game_minimap/images (mmo-jjk tools/assets/gerar_minimapa_ui.py). O mapa em HD vem dos
+// pedacos data/things/<versao>/satellite-* (mmo-jjk tools/mundo/gerar_mapa_hd.py).
+// Os botoes so se prendem a moldura e entre si, sem ciclo de ancoras.
+
+BotaoMinimapa < UIButton
+  size: 26 26
+  image-source: /modules/game_minimap/images/botoes
+  focusable: false
+  phantom: false
+
+EtiquetaMinimapa < Label
+  image-source: /modules/game_minimap/images/etiqueta
+  image-border: 8
+  font: verdana-11px-rounded
+  color: #e8e6ff
+  text-align: center
+  height: 18
+  phantom: true
+
 PhantomMiniWindow
   id: mainmappanel
   draggable: true
   phantom: false
-  &panelHeight: 116
-  height: 116
+  &panelHeight: 240
+  height: 240
 
   UIWidget
     id: minimapBorder
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 5
-    margin-left: 8
-    size: 115 111
-    image-source: /images/ui/1pixel_down_frame
+    anchors.fill: parent
+    margin-top: 31
+    margin-left: 7
+    margin-right: 7
+    margin-bottom: 7
+    background-color: #05060e
 
     Minimap
       id: minimap
       anchors.fill: parent
-      margin: 1
 
   UIWidget
-    id: layersPanel
-    size: 20 68
-    anchors.bottom: parent.bottom
+    id: moldura
+    anchors.fill: parent
+    image-source: /modules/game_minimap/images/moldura
+    image-border: 24
+    image-border-top: 42
+    phantom: true
+
+  Label
+    id: lugar
+    anchors.top: parent.top
+    anchors.left: parent.left
     anchors.right: parent.right
-    margin-right: 7
-
-    UIWidget
-      id: automapLayers
-      image-source: /images/automap/automap_indicator_maplayers
-      anchors.left: parent.left
-      anchors.bottom: parent.bottom
-      image-clip: 98 0 14 67
-      size: 14 67
-
-    UIWidget
-      image-source: /images/ui/vertical_line_dark
-      margin-left: 2
-      margin-top: 4
-      margin-bottom: 4
-      anchors.left: automapLayers.right
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      width: 1
-
-    UIWidget
-      id: layersMark
-      anchors.left: prev.right
-      anchors.top: automapLayers.top
-      image-source: /images/automap/automap_indicator_slider_left
-      margin-top: 28
-
-    Button
-      image-source: /images/automap/automap_phantom
-      anchors.left: automapLayers.left
-      anchors.right: automapLayers.right
-      anchors.top: automapLayers.top
-      anchors.bottom: automapLayers.verticalCenter
-      @onClick: upLayer()
-
-    Button
-      image-source: /images/automap/automap_phantom
-      anchors.left: automapLayers.left
-      anchors.right: automapLayers.right
-      anchors.top: automapLayers.verticalCenter
-      anchors.bottom: automapLayers.bottom
-      @onClick: downLayer()
-
-  Button
-    id: fullMap
-    image-source: /images/automap/automap_buttons
-    image-clip: 0 0 20 20
-    anchors.right: layersPanel.left
-    anchors.bottom: minimapBorder.bottom
-    margin-right: 4
-    size: 20 20
-    @onClick: openCyclopediaMap()
-
-    $hover !disabled:
-      image-clip: 0 0 20 20
-
-    $pressed !disabled:
-      image-clip: 20 0 20 20
-
-  Button
-    id: zoomIn
-    image-source: /images/automap/automap_buttons
-    image-clip: 0 40 20 20
-    anchors.right: fullMap.right
-    anchors.bottom: fullMap.top
-    margin-bottom: 2
-    size: 20 20
-    @onClick: zoomIn()
-
-    $hover !disabled:
-      image-clip: 0 40 20 20
-
-    $pressed !disabled:
-      image-clip: 20 40 20 20
-
-  Button
-    id: zoomOut
-    image-source: /images/automap/automap_buttons
-    image-clip: 0 20 20 20
-    anchors.right: fullMap.right
-    anchors.bottom: zoomIn.top
-    margin-bottom: 2
-    size: 20 20
-    @onClick: zoomOut()
-
-    $hover !disabled:
-      image-clip: 0 20 20 20
-
-    $pressed !disabled:
-      image-clip: 20 20 20 20
-
-  // FusionTsu: mostra ou esconde as zonas de risco (no canto do mapa; so depende da moldura, sem ciclo de ancoras)
-  Button
-    id: zonas
-    image-source: /images/automap/automap_zonas
-    image-clip: 40 0 20 20
-    anchors.left: minimapBorder.left
-    anchors.bottom: minimapBorder.bottom
-    margin-left: 3
-    margin-bottom: 3
-    size: 20 20
-    @onClick: alternarZonas()
-
-    $on:
-      image-clip: 0 0 20 20
-
-    $!on:
-      image-clip: 40 0 20 20
-
-    $pressed:
-      image-clip: 20 0 20 20
+    margin-top: 5
+    margin-left: 18
+    margin-right: 52
+    height: 24
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
 
   UIWidget
-    id: rosePanel
+    id: dia
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 1
+    margin-right: 4
+    size: 48 44
+    image-source: /modules/game_minimap/images/dia
+    image-clip: 1152 0 48 44
+
+  BotaoMinimapa
+    id: fullMap
     anchors.top: minimapBorder.top
-    anchors.right: layersPanel.right
-    size: 43 43
+    anchors.right: minimapBorder.right
+    margin-top: 16
+    margin-right: 4
+    !tooltip: tr('Mapa do mundo')
+    image-clip: 0 0 26 26
+    @onClick: openCyclopediaMap()
+    $hover:
+      image-clip: 0 26 26 26
+    $pressed:
+      image-clip: 0 52 26 26
 
-    UIWidget
-      id: ambients
-      anchors.centerIn: parent
-      size: 31 31
+  BotaoMinimapa
+    id: tatico
+    anchors.top: fullMap.bottom
+    anchors.right: fullMap.right
+    margin-top: 3
+    !tooltip: tr('Mapa tático')
+    image-clip: 26 0 26 26
+    @onClick: abrirMapaTatico()
+    $hover:
+      image-clip: 26 26 26 26
+    $pressed:
+      image-clip: 26 52 26 26
 
-      UIWidget
-        id: main
-        image-source: /images/automap/timedisplay_scroll
-        anchors.left: parent.left
-        anchors.top: parent.top
-        image-clip: 100 0 24 31
-        size: 24 31
+  BotaoMinimapa
+    id: zonas
+    anchors.top: tatico.bottom
+    anchors.right: fullMap.right
+    margin-top: 3
+    image-clip: 52 0 26 26
+    @onClick: alternarZonas()
+    $hover !on:
+      image-clip: 52 26 26 26
+    $on:
+      image-clip: 52 52 26 26
+    $pressed:
+      image-clip: 52 52 26 26
 
-      UIWidget
-        id: secondary
-        image-source: /images/automap/timedisplay_scroll
-        anchors.left: main.right
-        anchors.top: parent.top
-        image-clip: 0 0 7 31
-        size: 7 31
+  BotaoMinimapa
+    id: centro
+    anchors.top: zonas.bottom
+    anchors.right: fullMap.right
+    margin-top: 3
+    !tooltip: tr('Centralizar no personagem')
+    image-clip: 78 0 26 26
+    @onClick: resetMap()
+    $hover:
+      image-clip: 78 26 26 26
+    $pressed:
+      image-clip: 78 52 26 26
 
-      Button
-        image-source: /images/automap/automap_phantom
-        anchors.fill: parent
-        @onClick: resetMap()
+  BotaoMinimapa
+    id: zoomIn
+    anchors.bottom: minimapBorder.bottom
+    anchors.right: minimapBorder.right
+    margin-bottom: 4
+    margin-right: 4
+    !tooltip: tr('Aproximar')
+    image-clip: 104 0 26 26
+    @onClick: zoomIn()
+    $hover:
+      image-clip: 104 26 26 26
+    $pressed:
+      image-clip: 104 52 26 26
 
-    UIWidget
-      id: rose
-      anchors.fill: parent
-      image-source: /images/automap/automap_rose
-      image-clip: 0 0 43 43
-      phantom: true
+  BotaoMinimapa
+    id: zoomOut
+    anchors.bottom: zoomIn.bottom
+    anchors.right: zoomIn.left
+    margin-right: 3
+    !tooltip: tr('Afastar')
+    image-clip: 130 0 26 26
+    @onClick: zoomOut()
+    $hover:
+      image-clip: 130 26 26 26
+    $pressed:
+      image-clip: 130 52 26 26
 
-    Button
-      image-source: /images/automap/automap_rose
-      image-clip: 14 0 15 8
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-left: 14
-      size: 15 8
-      @onClick: |
-        onClickRoseButton('north')
+  BotaoMinimapa
+    id: sobe
+    anchors.bottom: minimapBorder.bottom
+    anchors.left: minimapBorder.left
+    margin-bottom: 4
+    margin-left: 4
+    !tooltip: tr('Andar de cima')
+    image-clip: 156 0 26 26
+    @onClick: upLayer()
+    $hover:
+      image-clip: 156 26 26 26
+    $pressed:
+      image-clip: 156 52 26 26
 
-      $hover !disabled:
-        image-clip: 14 0 15 8
+  BotaoMinimapa
+    id: desce
+    anchors.bottom: sobe.bottom
+    anchors.left: sobe.right
+    margin-left: 3
+    !tooltip: tr('Andar de baixo')
+    image-clip: 182 0 26 26
+    @onClick: downLayer()
+    $hover:
+      image-clip: 182 26 26 26
+    $pressed:
+      image-clip: 182 52 26 26
 
-      $pressed !disabled:
-        image-clip: 57 0 15 8
+  EtiquetaMinimapa
+    id: andar
+    anchors.left: sobe.left
+    anchors.bottom: sobe.top
+    margin-bottom: 4
+    width: 55
 
-    Button
-      image-source: /images/automap/automap_rose
-      image-clip: 28 0 15 15
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-left: 28
-      size: 15 15
-      @onClick: |
-        onClickRoseButton('north-east')
-
-      $hover !disabled:
-        image-clip: 28 0 15 15
-
-      $pressed !disabled:
-        image-clip: 114 0 15 15
-
-    Button
-      image-source: /images/automap/automap_rose
-      image-clip: 35 14 8 15
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-left: 35
-      margin-top: 14
-      size: 8 15
-      @onClick: |
-        onClickRoseButton('east')
-
-      $hover !disabled:
-        image-clip: 35 14 8 15
-
-      $pressed !disabled:
-        image-clip: 164 14 8 15  
-
-    Button
-      image-source: /images/automap/automap_rose
-      image-clip: 28 28 15 15
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-left: 28
-      margin-top: 28
-      size: 15 15
-      @onClick: |
-        onClickRoseButton('south-east')
-
-      $hover !disabled:
-        image-clip: 28 28 15 15
-
-      $pressed !disabled:
-        image-clip: 200 28 15 15
-
-    Button
-      image-source: /images/automap/automap_rose
-      image-clip: 14 35 15 8
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-left: 14
-      margin-top: 35
-      size: 15 8
-      @onClick: |
-        onClickRoseButton('south')
-
-      $hover !disabled:
-        image-clip: 14 35 15 8
-
-      $pressed !disabled:
-        image-clip: 229 35 15 8
-
-    Button
-      image-source: /images/automap/automap_rose
-      image-clip: 0 28 15 15
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-top: 28
-      size: 15 15
-      @onClick: |
-        onClickRoseButton('south-west')
-
-      $hover !disabled:
-        image-clip: 0 28 15 15
-
-      $pressed !disabled:
-        image-clip: 258 28 15 15
-
-    Button
-      image-source: /images/automap/automap_rose
-      image-clip: 0 14 8 15
-      anchors.left: parent.left
-      anchors.top: parent.top
-      margin-top: 14
-      size: 8 15
-      @onClick: |
-        onClickRoseButton('west')
-
-      $hover !disabled:
-        image-clip: 0 14 8 15
-
-      $pressed !disabled:
-        image-clip: 301 14 8 15
-
-    Button
-      image-source: /images/automap/automap_rose
-      image-clip: 0 0 15 15
-      anchors.left: parent.left
-      anchors.top: parent.top
-      size: 15 15
-      @onClick: |
-        onClickRoseButton('north-west')
-
-      $hover !disabled:
-        image-clip: 0 0 15 15
-
-      $pressed !disabled:
-        image-clip: 344 0 15 15
+  EtiquetaMinimapa
+    id: coordenada
+    anchors.left: minimapBorder.left
+    anchors.top: minimapBorder.top
+    margin-left: 4
+    margin-top: 4
+    width: 78
