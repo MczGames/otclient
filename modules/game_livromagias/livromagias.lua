@@ -595,6 +595,11 @@ function definirMargemHud(margem)
     end
 end
 
+-- Para quem se posiciona em relacao a barra (mensagem de status, game_textmessage). nil sem a barra.
+function margemHud()
+    return barraHud and barraHud:getMarginBottom()
+end
+
 local function aoEntrar()
     dados = nil
     recargaAte = {}

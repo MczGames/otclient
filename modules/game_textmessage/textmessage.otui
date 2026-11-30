@@ -5,10 +5,12 @@ TextMessageLabel < UILabel
   text-auto-resize: true
   margin-bottom: 2
   visible: false
+  phantom: true
 
 Panel
   anchors.fill: gameMapPanel
   focusable: false
+  phantom: true
 
   Panel
     id: centerTextMessagePanel
@@ -38,4 +40,6 @@ Panel
     anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
     margin-bottom: 7
-    width: 300
+    text-auto-resize: false
+    text-vertical-auto-resize: true
+    width: 560

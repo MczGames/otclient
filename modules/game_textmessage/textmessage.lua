@@ -201,6 +201,18 @@ MessageTypes = {
 
 messagesPanel = nil
 
+-- A mensagem de status fica logo abaixo das magias equipadas, acima da barra de atalhos (game_livromagias).
+local FOLGA_STATUS = 4
+local function posicionarStatus()
+    local label = messagesPanel and messagesPanel:recursiveGetChildById('statusLabel')
+    local livro = modules.game_livromagias
+    local margem = livro and livro.margemHud and livro.margemHud()
+    if label and margem then
+        label:setMarginBottom(math.max(7, margem - FOLGA_STATUS - label:getHeight()))
+        messagesPanel:raise()
+    end
+end
+
 function init()
     for messageMode, _ in pairs(MessageTypes) do
         registerMessageMode(messageMode, displayMessage)
@@ -208,6 +220,7 @@ function init()
 
     connect(g_game, 'onGameEnd', clearMessages)
     messagesPanel = g_ui.loadUI('textmessage', modules.game_interface.getRootPanel())
+    messagesPanel:recursiveGetChildById('statusLabel').onGeometryChange = posicionarStatus
 end
 
 function terminate()
@@ -344,6 +357,9 @@ function displayMessage(mode, text)
             label:setColor(msgtype.color)
         end
 
+        if msgtype.screenTarget == 'statusLabel' then
+            posicionarStatus()
+        end
         label:setVisible(true)
         removeEvent(label.hideEvent)
         label.hideEvent = scheduleEvent(function()
