@@ -233,6 +233,36 @@ local PERICIA_EN = {
     ['fishing'] = 'Fishing', ['magic'] = 'Magic Level',
 }
 
+-- Compra e venda em NPC: frases do motor, no idioma do cliente (tr).
+local LOJA_FIXAS = {
+    'There is not enough room.', 'This object is too heavy for you to carry.', 'You cannot put more objects in this container.',
+    'You have no items to sell.', 'You have no items in your loot pouch.',
+}
+local LOJA = {
+    { '^Bought (%d+)x (.-) and (%d+) shopping bags? for (%d+) gold coins?%.$', 'Bought %sx %s and %s bag(s) for %s gold.' },
+    { '^Bought (%d+)x (.-) for (%d+) gold coins?%.$', 'Bought %sx %s for %s gold.' },
+    { '^Bought (%d+)x (.-) for (%d+) (.-)%.$', 'Bought %sx %s for %s %s.' },
+    { '^Sold (%d+)x (.-) for (%d+) gold coins?%.$', 'Sold %sx %s for %s gold.' },
+    { '^Sold (%d+)x (.-) for (%d+) (.-)%.$', 'Sold %sx %s for %s %s.' },
+    { '^(%d+) gold coins transferred to your bank%.$', '%s gold transferred to your bank.' },
+}
+
+local function traduzirLoja(text)
+    if type(text) ~= 'string' then
+        return text
+    end
+    if table.find(LOJA_FIXAS, text) then
+        return tr(text)
+    end
+    for _, r in ipairs(LOJA) do
+        local partes = { text:match(r[1]) }
+        if #partes > 0 then
+            return tr(r[2], unpack(partes))
+        end
+    end
+    return text
+end
+
 local function traduzirProgressao(text)
     if text == 'You are exhausted.' then
         return 'Em recarga.'
@@ -257,7 +287,7 @@ local function traduzirProgressao(text)
 end
 
 function displayMessage(mode, text)
-    text = traduzirProgressao(text)
+    text = traduzirLoja(traduzirProgressao(text))
 
     if not g_game.isOnline() then
         return
