@@ -180,6 +180,11 @@ function itemPopup(self, mousePosition, mouseButton)
         menu:addOption(tr('Look'), function()
             return g_game.inspectNpcTrade(self:getItem())
         end)
+        if modules.game_olharitem and modules.game_olharitem.podeComparar(self:getItem()) then
+            menu:addOption(tr('Comparar'), function()
+                modules.game_olharitem.comparar(self:getItem(), g_game.inspectNpcTrade)
+            end)
+        end
         menu:display(mousePosition)
         return true
     elseif ((g_mouse.isPressed(MouseLeftButton) and mouseButton == MouseRightButton) or

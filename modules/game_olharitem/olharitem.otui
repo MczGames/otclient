@@ -101,3 +101,12 @@ OlharItemJanela < Window
     layout:
       type: verticalBox
       fit-children: true
+
+  Button
+    id: comparar
+    !text: tr('Comparar')
+    width: 90
+    height: 22
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_olharitem.compararOlhado()

@@ -227,6 +227,11 @@ function controllerNpcTrader:onTradeItemMouseRelease(item, widget, mousePos, mou
         menu:addOption("Look", function()
             g_game.inspectNpcTrade(item.ptr)
         end)
+        if modules.game_olharitem and modules.game_olharitem.podeComparar(item.ptr) then
+            menu:addOption(tr('Comparar'), function()
+                modules.game_olharitem.comparar(item.ptr, g_game.inspectNpcTrade)
+            end)
+        end
         menu:addOption("Inspect", function()
             g_game.inspectionObject(InspectObjectTypes.INSPECT_CYCLOPEDIA, item.ptr:getId())
         end)

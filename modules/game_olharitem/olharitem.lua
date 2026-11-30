@@ -11,6 +11,11 @@ function fechar()
     end
 end
 
+-- O texto do proximo MESSAGE_LOOK ja esta numa janela nossa (descricao ou comparacao).
+function guardarTexto(texto)
+    textoOlhado = texto
+end
+
 -- game_textmessage pergunta se este texto ja esta na janela (vale uma vez).
 function jaMostrado(texto)
     if textoOlhado and textoOlhado == texto then
@@ -28,6 +33,9 @@ local function ajustarAltura()
     local altura = janela:getPaddingTop() + 72 + janela:getPaddingBottom()
     if conteudo:getChildCount() > 0 then
         altura = altura + 10 + conteudo:getHeight()
+    end
+    if janela:getChildById('comparar'):isExplicitlyVisible() then
+        altura = altura + 32
     end
     if janela:getHeight() ~= altura then
         janela:setHeight(altura)
@@ -62,7 +70,8 @@ local function aoReceber(protocolo, opcode, msg)
     if type(msg) ~= 'table' or msg.acao ~= 'item' or not tonumber(msg.id) or not janela then
         return
     end
-    textoOlhado = msg.texto
+    guardarTexto(msg.texto)
+    janela:getChildById('comparar'):setVisible(msg.comparar == true)
     local qtd = tonumber(msg.qtd) or 1
     janela:setText(tr('Descrição do item'))
     local item = janela:getChildById('quadro'):getChildById('item')
@@ -90,9 +99,17 @@ local function aoReceber(protocolo, opcode, msg)
     ajustarAltura()
 end
 
+-- Esc fecha uma janela por vez, a da comparacao primeiro.
+local function aoEsc()
+    if not fecharComparacao() then
+        fechar()
+    end
+end
+
 local function aoSair()
     textoOlhado = nil
     fechar()
+    fecharComparacao()
 end
 
 function init()
@@ -102,13 +119,15 @@ function init()
     janela:getChildById('fechar').onClick = fechar
     janela:getChildById('conteudo').onGeometryChange = ajustarAltura
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
-    g_keyboard.bindKeyDown('Escape', fechar, modules.game_interface.getRootPanel())
+    iniciarComparacao()
+    g_keyboard.bindKeyDown('Escape', aoEsc, modules.game_interface.getRootPanel())
     connect(g_game, { onGameEnd = aoSair })
 end
 
 function terminate()
     disconnect(g_game, { onGameEnd = aoSair })
-    g_keyboard.unbindKeyDown('Escape', fechar, modules.game_interface.getRootPanel())
+    terminarComparacao()
+    g_keyboard.unbindKeyDown('Escape', aoEsc, modules.game_interface.getRootPanel())
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     if janela then
         janela:destroy()
