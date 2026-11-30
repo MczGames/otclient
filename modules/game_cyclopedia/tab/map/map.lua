@@ -13,8 +13,14 @@ local mostrarCoordenada -- definida mais abaixo (coordenada exata do mapa)
 local LUGARES_ARQ = '/data/mundo_lugares.json'
 local CORES_LUGAR = { cidade = '#ffffff', bairro = '#d6d6e6', caca = '#ffd85a', caverna = '#e6b47a', estacao = '#8fd3ff',
     -- mapa do Cisma dos Clas: nome de cada regiao na cor da zona (verde, amarela e vermelha) ou branco (cidades e santuarios)
-    regiao = '#ffffff', zona_verde = '#6fe27f', zona_amarela = '#ffd23c', zona_vermelha = '#ff6a5a' }
-local FONTE_GRANDE = { cidade = true, regiao = true, zona_verde = true, zona_amarela = true, zona_vermelha = true }
+    regiao = '#ffffff', zona_verde = '#6fe27f', zona_amarela = '#ffd23c', zona_vermelha = '#ff6a5a', zona_preta = '#d8d0f0' }
+local FONTE_GRANDE = { cidade = true, regiao = true, zona_verde = true, zona_amarela = true, zona_vermelha = true, zona_preta = true }
+-- Mapa tatico: so cidades, regioes e zonas, com a camada das zonas (game_zonas.camadaTatica) e a legenda.
+local TIPOS_TATICO = { cidade = -5, zona_verde = -5, zona_amarela = -5, zona_vermelha = -5, zona_preta = -5, regiao = -1 } -- zoom minimo
+local RISCO = { zona_verde = 'Ao morrer: nao perde nada', zona_amarela = 'Ao morrer: cai o inventario',
+    zona_vermelha = 'Ao morrer: cai o inventario e 1 equipamento', zona_preta = 'Ao morrer: cai o inventario e todos os equipamentos' }
+local ZOOM_TATICO = -3
+local taticoLigado, zoomAntes = false, nil
 local seguirEvento = nil
 local ultimaPos = nil
 
@@ -64,10 +70,20 @@ local function filtrarAndar(minimapWidget)
     if not cam then
         return
     end
+    local zoom = minimapWidget:getZoom()
     for _, w in pairs(minimapWidget.alternatives or {}) do
-        if w.andar and w.andar ~= cam.z then
+        if taticoLigado then
+            local minimo = TIPOS_TATICO[w.tipo]
+            w:setVisible(minimo ~= nil and zoom >= minimo)
+            if minimo and w.nomeCurto then
+                w:setText(zoom < -1 and w.nomeCurto or w.nome)        -- de longe, so "Verde 1", "Valdorne"
+            end
+        elseif w.andar and w.andar ~= cam.z then
             w:hide()
         end
+    end
+    if minimapWidget.camadaTatica then
+        minimapWidget.camadaTatica:setVisible(taticoLigado and cam.z == minimapWidget.camadaTatica.andar)
     end
 end
 
@@ -110,7 +126,13 @@ local function criarNomesDoMundo(minimapWidget)
         rotulo:setBackgroundColor('#000000aa')
         rotulo:setTextAutoResize(true)
         rotulo:setPhantom(false)
-        rotulo:setTooltip(lugar.nome .. ' (clique para ir andando)')
+        rotulo.tipo, rotulo.nome = lugar.tipo, lugar.nome
+        rotulo.nomeCurto = lugar.nome:gsub('%s*:.*$', ''):gsub('%s*%b()%s*$', ''):gsub('^Zona (%u)', '%1')
+        if lugar.tipo == 'zona_preta' then
+            rotulo.nomeCurto = 'Zona Preta'
+        end
+        local risco = RISCO[lugar.tipo]
+        rotulo:setTooltip(lugar.nome .. (risco and ('\n' .. risco) or '') .. (risco and '\n' or ' ') .. '(clique para ir andando)')
         -- so o clique que comeca e termina no nome (IrAndando.cliqueValido, gamelib/ui/irandando.lua)
         IrAndando.prepararClique(rotulo)
         rotulo.onMouseRelease = function(widget, mousePos, button)
@@ -228,7 +250,7 @@ local function updateViewMode()
     -- Underground: force Map View and lock the Surface option.
     -- selectWidget must come BEFORE setEnabled: UIRadioGroup calls setChecked(false)
     -- on the deselected widget, which does not work correctly on a disabled widget.
-    if not canUseSurface then
+    if not canUseSurface and not taticoLigado then
         viewRadioGroup:selectWidget(viewBase.MapCheck)
     end
     surfaceCheck:setEnabled(canUseSurface)
@@ -296,6 +318,50 @@ local function trocarAndar(z)
     ensureViewFloorsLoaded()
     refreshVirtualFloors()
     updateViewMode()
+end
+
+-- Mapa tatico: zonas de risco em cor forte, nomes das zonas e legenda; afasta o mapa e, ao sair, volta o zoom de antes.
+local function aplicarTatico(liga)
+    local minimapWidget = UI.MapBase.minimap
+    if liga and not minimapWidget.camadaTatica and modules.game_zonas and modules.game_zonas.camadaTatica then
+        minimapWidget.camadaTatica = modules.game_zonas.camadaTatica(minimapWidget)
+    end
+    UI.MapBase.legendaTatica:setVisible(liga)
+    UI.MapBase.ferramentas.tatico:setOn(liga)
+    if liga == taticoLigado then
+        return
+    end
+    taticoLigado = liga
+    if liga then
+        zoomAntes = minimapWidget:getZoom()
+        local cam = minimapWidget:getCameraPosition()
+        if cam and cam.z ~= SEA_FLOOR then                            -- as zonas sao desenhadas na superficie
+            minimapWidget:setCameraPosition({ x = cam.x, y = cam.y, z = SEA_FLOOR })
+            trocarAndar(SEA_FLOOR)
+        end
+        if minimapWidget:getZoom() > ZOOM_TATICO then
+            minimapWidget:setZoom(ZOOM_TATICO)
+        end
+    elseif zoomAntes then
+        minimapWidget:setZoom(zoomAntes)
+        zoomAntes = nil
+    end
+    if not liga then
+        for _, w in pairs(minimapWidget.alternatives or {}) do
+            if w.nomeCurto then
+                w:setText(w.nome)
+            end
+        end
+    end
+    minimapWidget:onZoomChange(minimapWidget:getZoom())
+end
+
+function Cyclopedia.alternarMapaTatico()
+    if not UI or not viewRadioGroup then
+        return
+    end
+    local viewBase = UI.InformationBase.InternalBase.DisplayBase.ViewBase1
+    viewRadioGroup:selectWidget(taticoLigado and viewBase.MapCheck or viewBase.TaticoCheck)
 end
 
 function Cyclopedia.centralizarNoJogador()
@@ -445,10 +511,6 @@ function Cyclopedia.loadMap()
     minimapWidget:load()
     minimapWidget:setZoom(initialZoom)
     minimapWidget:setUseStaticMinimap(true)
-    if modules.game_zonas and modules.game_zonas.camadaZonas then
-        modules.game_zonas.camadaZonas(minimapWidget)
-    end
-
     -- Load satellite chunks for the floors needed by the current view only.
     -- Additional floors are indexed on demand when the user navigates deeper.
     ensureViewFloorsLoaded()
@@ -468,11 +530,14 @@ function Cyclopedia.loadMap()
     viewRadioGroup = UIRadioGroup.create()
     viewRadioGroup:addWidget(surfaceCheck)
     viewRadioGroup:addWidget(mapCheck)
+    viewRadioGroup:addWidget(viewBase.TaticoCheck)
+    taticoLigado, zoomAntes = false, nil
 
     viewRadioGroup.onSelectionChange = function(self, selected)
         local inSurface = selected == surfaceCheck and isSurfaceFloor(virtualFloor) and
                               g_satelliteMap.hasChunksForView(virtualFloor)
         minimapWidget:setSatelliteMode(inSurface)
+        aplicarTatico(selected == viewBase.TaticoCheck)
 
         -- Sync separator scroll enabled state (only for floors above z7)
         local separatorScroll = viewBase.SeparatorScroll
