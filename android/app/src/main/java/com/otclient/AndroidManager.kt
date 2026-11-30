@@ -1,10 +1,14 @@
 package com.otclient
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
@@ -116,6 +120,25 @@ class AndroidManager(
             } else {
                 hidePreviewInternal(clearText = false)
             }
+        }
+    }
+
+    fun openUrl(url: String) {
+        handler.post {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: ActivityNotFoundException) { }
+        }
+    }
+
+    // Reabre o jogo depois de uma atualizacao (ver RestartActivity)
+    fun restartApp() {
+        handler.post {
+            context.startActivity(
+                Intent(context, RestartActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(RestartActivity.EXTRA_PID, Process.myPid())
+            )
         }
     }
 

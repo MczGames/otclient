@@ -88,6 +88,8 @@ public:
     bool isCursorVisible() { return getProp(PropCursorVisible); }
     bool isChangingCursorImage() { return getProp(PropChangeCursorImage); }
     bool isTextHidden() { return getProp(PropTextHidden); }
+    // Texto da barra acima do teclado do celular: campos ocultos (senha) nunca aparecem as claras.
+    std::string getPreviewText() { return isTextHidden() ? std::string(m_text.length(), '*') : getText(); }
     bool isShiftNavigation() { return getProp(PropShiftNavigation); }
     bool isMultiline() { return getProp(PropMultiline); }
     bool isEditable() { return getProp(PropEditable); }

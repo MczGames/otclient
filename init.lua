@@ -185,6 +185,20 @@ local function loadModules()
     -- g_modules.enableAutoReload()
 end
 
+-- Fusion Legacy: atualizacao pelo celular. So liga no APK (servidor.json vem dentro dele), porque o updater escreve
+-- por cima dos arquivos do cliente. Usa a mesma maquina do login.
+if g_platform.isMobile() and g_resources.fileExists('/servidor.json') then
+    local ok, padrao = pcall(function() return json.decode(g_resources.readFileContents('/servidor.json')) end)
+    if ok and type(padrao) == 'table' and padrao.portaPatch then
+        local host = g_settings.getString('host', '')
+        if host == '' then host = padrao.host or '' end
+        host = host:gsub('^%a+://', ''):match('^([^/:]+)')
+        if host then
+            Services.updater = string.format('http://%s:%d/manifesto.json', host, padrao.portaPatch)
+        end
+    end
+end
+
 -- run updater, must use data.zip
 if g_app.hasUpdater() then
     g_modules.ensureModuleLoaded("updater")

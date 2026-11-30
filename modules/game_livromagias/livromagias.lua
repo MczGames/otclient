@@ -588,6 +588,13 @@ local function posicionarHud()
     barraHud:setVisible(false)
 end
 
+-- Distancia da barra ate o rodape do mapa (o layout do celular muda quando o chat abre ou fecha).
+function definirMargemHud(margem)
+    if barraHud then
+        barraHud:setMarginBottom(margem)
+    end
+end
+
 local function aoEntrar()
     dados = nil
     recargaAte = {}

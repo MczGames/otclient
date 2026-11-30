@@ -182,6 +182,18 @@ function EnterGame.init()
     local httpLogin = g_settings.getBoolean('httpLogin')
     local clientVersion = g_settings.getInteger('client-version')
 
+    -- Fusion Legacy: servidor padrao que vem dentro do APK (gerado por tools/android/empacotar_dados.py).
+    -- So vale enquanto o jogador nao escolheu outro endereco.
+    if (not host or host == '') and g_resources.fileExists('/servidor.json') then
+        local ok, padrao = pcall(function() return json.decode(g_resources.readFileContents('/servidor.json')) end)
+        if ok and type(padrao) == 'table' and padrao.host then
+            host = padrao.host
+            port = padrao.port
+            clientVersion = padrao.protocol
+            httpLogin = padrao.httpLogin
+        end
+    end
+
     if not clientVersion or clientVersion == 0 then
         clientVersion = 860
     end
@@ -713,6 +725,16 @@ function printTable(t)
     end
 end
 
+-- Fusion Legacy: o servidor de desenvolvimento anuncia o mundo em 127.0.0.1. Quem entra de outra maquina
+-- (celular, Tailscale) usa a mesma maquina em que fez o login.
+local function enderecoDoMundo(ip)
+    if ip ~= '127.0.0.1' and ip ~= 'localhost' then
+        return ip
+    end
+    local host = (G.host or ''):gsub('^%a+://', ''):match('^([^/:]+)')
+    return host or ip
+end
+
 function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacters)
     if G.requestId ~= requestId then
         return
@@ -741,7 +763,7 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
     for _, world in ipairs(json.decode(jsonWorlds)) do
         worlds[world.id] = {
             name = world.name,
-            ip = world.externaladdressprotected,
+            ip = enderecoDoMundo(world.externaladdressprotected),
             port = world.externalportprotected,
             previewState = world.previewstate == 1,
             pvptype = world.pvptype,

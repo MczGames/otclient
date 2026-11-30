@@ -26,6 +26,31 @@ local function loadModules()
   end
 end
 
+-- Fusion Legacy: no celular o servidor de atualizacoes e estatico (scripts/publicar-patch.ps1, docs/apk-android.md).
+local TEMPO_MANIFESTO = 4
+local TEMPO_ARQUIVO = 30
+
+local function comTempo(segundos, funcao)
+  local antes = HTTP.timeout
+  HTTP.timeout = segundos
+  local operacao = funcao()
+  HTTP.timeout = antes
+  return operacao
+end
+
+local function semZeros(crc)
+  return (tostring(crc or ''):lower():gsub('^0+', ''))
+end
+
+local function nativoLocal()
+  local ok, dados = pcall(function() return json.decode(g_resources.readFileContents('/servidor.json')) end)
+  return ok and type(dados) == 'table' and dados.nativo or nil
+end
+
+local function nomeNaUrl(arquivo)
+  return (arquivo:gsub('[^%w%-%._~/]', function(c) return string.format('%%%02X', c:byte()) end))
+end
+
 local function downloadFiles(url, files, index, retries, doneCallback)
   if not updaterWindow then return end
   local entry = files[index]
@@ -45,9 +70,10 @@ local function downloadFiles(url, files, index, retries, doneCallback)
 
   -- Join the download base URL and the manifest path without altering the API endpoint.
   local baseUrl = url:gsub("/+$", "")
-  httpOperationId = HTTP.download(baseUrl .. "/" .. file:gsub("^/+", ""), file,
+  local caminho = file:gsub("^/+", "")
+  httpOperationId = comTempo(TEMPO_ARQUIVO, function() return HTTP.download(baseUrl .. "/" .. nomeNaUrl(caminho), file,
     function(file, checksum, err)
-      if not err and checksum ~= file_checksum then
+      if not err and semZeros(checksum) ~= semZeros(file_checksum) then
         err = "Invalid checksum of: " .. file .. ".\nShould be " .. file_checksum .. ", is: " .. checksum
       end
       if err then
@@ -65,7 +91,7 @@ local function downloadFiles(url, files, index, retries, doneCallback)
     function(progress, speed)
       updaterWindow.downloadProgress:setPercent(progress)
       updaterWindow.downloadProgress:setText(speed .. " kbps")
-    end)
+    end) end)
 end
 
 local function updateFiles(data, keepCurrentFiles)
@@ -112,7 +138,7 @@ local function updateFiles(data, keepCurrentFiles)
   -- update files
   for file, checksum in pairs(data.files) do
     table.insert(finalFiles, file)
-    if not localFiles[file] or localFiles[file] ~= checksum then
+    if not localFiles[file] or semZeros(localFiles[file]) ~= semZeros(checksum) then
       table.insert(toUpdate, { file, checksum })
       table.insert(toUpdateFiles, file)
       newFiles = true
@@ -176,7 +202,8 @@ local function updateFiles(data, keepCurrentFiles)
         g_resources.updateExecutable(binary)
       end
 
-      if restart then
+      -- no celular sempre reabre: a tela de atualizacao ja carregou parte dos modulos antigos
+      if restart or g_platform.isMobile() then
         g_app.restart()
       else
         if reloadModules then
@@ -261,6 +288,22 @@ function Updater.check(args)
   end
   progressUpdater(0)
 
+  if Services.updater:find('%.json$') then
+    httpOperationId = comTempo(TEMPO_MANIFESTO, function() return HTTP.getJSON(Services.updater, function(data, err)
+      if not updaterWindow then return end
+      if err or type(data) ~= 'table' or type(data.pasta) ~= 'string' then
+        return Updater.error(err or 'manifesto invalido')
+      end
+      local base = Services.updater:gsub('/[^/]*$', '')
+      data.url = base .. '/' .. data.pasta
+      if data.nativo ~= nativoLocal() then
+        return Updater.pedirApk(base .. '/' .. (data.apk or 'fusion-legacy.apk'))
+      end
+      updateData = data
+    end) end)
+    return
+  end
+
   httpOperationId = HTTP.postJSON(Services.updater, {
     version = g_app.getBuildRevision(),
     build = g_app.getVersion(),
@@ -275,9 +318,35 @@ function Updater.check(args)
   end)
 end
 
+-- O patch so troca dados e Lua. Quando a parte nativa (C++/Kotlin) muda, e preciso instalar o APK novo.
+function Updater.pedirApk(url)
+  removeEvent(scheduledEvent)
+  if not updaterWindow then return end
+  updaterWindow:hide()
+  local caixa
+  local function continuar()
+    if caixa then
+      caixa:destroy()
+      caixa = nil
+    end
+    Updater.abort()
+  end
+  local function baixar()
+    g_platform.openUrl(url)
+    continuar()
+  end
+  caixa = displayGeneralBox(tr('Update'), 'Esta atualiza\231\227o precisa de um APK novo.',
+    { { text = 'Baixar', callback = baixar }, { text = 'Agora n\227o', callback = continuar } }, baixar, continuar)
+end
+
 function Updater.error(message)
   removeEvent(scheduledEvent)
   if not updaterWindow then return end
+  -- no celular, sem o servidor de atualizacoes o jogo abre assim mesmo
+  if g_platform.isMobile() then
+    g_logger.warning('[updater] ' .. tostring(message))
+    return Updater.abort()
+  end
   displayErrorBox(tr("Updater Error"), message).onOk = function()
     Updater.abort()
   end

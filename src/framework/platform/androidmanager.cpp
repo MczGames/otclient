@@ -26,6 +26,8 @@
 #include <framework/core/unzipper.h>
 #include <framework/core/resourcemanager.h>
 #include <framework/sound/soundmanager.h>
+#include <filesystem>
+#include <fstream>
 
 AndroidManager g_androidManager;
 
@@ -55,6 +57,8 @@ void AndroidManager::setAndroidManager(JNIEnv* env, jobject androidManager) {
     m_midHideInputPreview = jniEnv->GetMethodID(androidManagerJClass, "hideInputPreview", "()V");
     m_midGetClipboardText = jniEnv->GetMethodID(androidManagerJClass, "getClipboardText", "()Ljava/lang/String;");
     m_midSetClipboardText = jniEnv->GetMethodID(androidManagerJClass, "setClipboardText", "(Ljava/lang/String;)V");
+    m_midOpenUrl = jniEnv->GetMethodID(androidManagerJClass, "openUrl", "(Ljava/lang/String;)V");
+    m_midRestartApp = jniEnv->GetMethodID(androidManagerJClass, "restartApp", "()V");
     jniEnv->DeleteLocalRef(androidManagerJClass);
 }
 
@@ -114,13 +118,43 @@ void AndroidManager::setClipboardText(const std::string& text) {
     env->DeleteLocalRef(jText);
 }
 
+void AndroidManager::openUrl(const std::string& url) {
+    JNIEnv* env = getJNIEnv();
+    jstring jUrl = latin1ToJString(env, url);
+    env->CallVoidMethod(m_androidManagerJObject, m_midOpenUrl, jUrl);
+    env->DeleteLocalRef(jUrl);
+}
+
+void AndroidManager::restartApp() {
+    getJNIEnv()->CallVoidMethod(m_androidManagerJObject, m_midRestartApp);
+}
+
 void AndroidManager::unZipAssetData() {
     std::string destFolder = getAppBaseDir() + "/game_data/";
 
+    // Versao dos dados do APK (hash gravado por tools/android/empacotar_dados.py). Extrai de novo quando o
+    // APK foi atualizado ou quando a extracao anterior nao terminou.
+    std::string apkVersion;
+    if (AAsset* versionAsset = AAssetManager_open(m_app->activity->assetManager, "data.version", AASSET_MODE_BUFFER)) {
+        apkVersion.resize(AAsset_getLength(versionAsset));
+        AAsset_read(versionAsset, apkVersion.data(), apkVersion.size());
+        AAsset_close(versionAsset);
+    }
+
     const std::filesystem::path initLua { destFolder + "init.lua" };
-    if (std::filesystem::exists(initLua)) {
+    const std::filesystem::path versionFile { getAppBaseDir() + "/game_data.version" };
+    std::string installedVersion;
+    if (std::ifstream in(versionFile); in) {
+        std::getline(in, installedVersion);
+    }
+    if (std::filesystem::exists(initLua) && installedVersion == apkVersion) {
         return;
     }
+
+    // As configuracoes do jogador ficam fora de game_data, entao a pasta pode ser refeita por inteiro.
+    std::error_code ec;
+    std::filesystem::remove(versionFile, ec);
+    std::filesystem::remove_all(destFolder, ec);
 
     AAsset* dataAsset = AAssetManager_open(
             m_app->activity->assetManager,
@@ -141,6 +175,8 @@ void AndroidManager::unZipAssetData() {
 
     AAsset_close(dataAsset);
     free(dataContent);
+
+    std::ofstream(versionFile, std::ios::trunc) << apkVersion;
 }
 
 std::string AndroidManager::getAppBaseDir() {
