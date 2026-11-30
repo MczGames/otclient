@@ -85,7 +85,7 @@ MainWindow
       @onOptionChange: aoMudarFiltro()
 
     ComboBox
-      id: grau
+      id: serie
       width: 105
       @onOptionChange: aoMudarFiltro()
 

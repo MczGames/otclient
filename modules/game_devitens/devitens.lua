@@ -9,15 +9,13 @@ local CATEGORIAS = {
     { 'aneis', 'Aneis' }, { 'potions', 'Potions' }, { 'comidas', 'Comidas' }, { 'backpacks', 'Backpacks' },
     { 'outros', 'Outros' },
 }
-local GRAUS = {
-    { '', 'Todos os graus' }, { 'treino', 'Treino' }, { 'reforcado', 'Reforcado' }, { 'g4', '4o grau' }, { 'g3', '3o grau' },
-    { 'g2', '2o grau' }, { 'g1', '1o grau' }, { 'gesp', 'Grau especial' }, { 'rel1', 'Reliquia I' }, { 'rel2', 'Reliquia II' },
-    { 'rel3', 'Reliquia III' }, { 'rel4', 'Reliquia IV' }, { 'rel5', 'Reliquia V' }, { 'lend', 'Lendaria' }, { 'comum', 'Comum' },
-    { 'forte', 'Forte' },
+local SERIES = {
+    { '', 'Todas as series' }, { 'turno', 'de Turno (1)' }, { 'cais', 'do Cais (8)' }, { 'campos', 'dos Campos (15)' },
+    { 'ruinas', 'das Ruinas (22)' }, { 'jardim', 'do Jardim (30)' }, { 'centelha', 'da Centelha (40)' }, { 'vesper', 'de Vesper (50)' },
+    { 'unico', 'Unicos' }, { 'comum', 'Comum' }, { 'forte', 'Forte' },
 }
 local CLASSES = {
-    { '', 'Todas as classes' }, { 'lutador', 'Lutador' }, { 'combate', 'Mestre das Armas' }, { 'tecnica', 'Mestre das Tecnicas' },
-    { 'controlador', 'Controlador' }, { 'suporte', 'Suporte' }, { 'restringido', 'Restringido' },
+    { '', 'Todas as classes' }, { 'guerreiro', 'Guerreiro' }, { 'feiticeiro', 'Feiticeiro' }, { 'arqueiro', 'Arqueiro' }, { 'guardiao', 'Guardiao' },
 }
 local ORDENS = {
     { 'nome', 'Ordem: nome' }, { 'id', 'Ordem: id' }, { 'atk', 'Maior ataque' }, { 'df', 'Maior defesa' },
@@ -32,7 +30,7 @@ for _, c in ipairs(CLASSES) do
     if c[1] ~= '' then NOME_CLASSE[c[1]] = c[2] end
 end
 
--- "tecnica,controlador" -> "Mestre das Tecnicas, Controlador"
+-- "guerreiro,arqueiro" -> "Guerreiro, Arqueiro"
 local function nomesClasses(lista)
     local t = {}
     for c in lista:gmatch('[^,]+') do t[#t + 1] = NOME_CLASSE[c] or c end
@@ -43,7 +41,7 @@ local function temClasse(lista, classe)
     return (',' .. lista .. ','):find(',' .. classe .. ',', 1, true) ~= nil
 end
 
-local filtro = { cat = 'todos', tipo = '', grau = '', classe = '', ordem = 'nome' }
+local filtro = { cat = 'todos', tipo = '', serie = '', classe = '', ordem = 'nome' }
 local carregando = false
 
 local function combo(id)
@@ -83,7 +81,7 @@ local function detalhe(it)
     if it.arm > 0 then p[#p + 1] = 'Arm ' .. it.arm end
     if it.peso > 0 then p[#p + 1] = string.format('%.1f oz', it.peso / 100) end
     p[#p + 1] = it.cat .. (it.tipo ~= '' and (' / ' .. it.tipo:gsub('_', ' ')) or '')
-    if it.grau ~= '' then p[#p + 1] = it.grau end
+    if it.serie ~= '' then p[#p + 1] = it.serie end
     if it.classe ~= '' then p[#p + 1] = nomesClasses(it.classe) end
     p[#p + 1] = 'id ' .. it.id
     return table.concat(p, '  |  ')
@@ -104,10 +102,10 @@ end
 local function passa(it, busca)
     if filtro.cat ~= 'todos' and it.cat ~= filtro.cat then return false end
     if filtro.tipo ~= '' and it.tipo ~= filtro.tipo then return false end
-    if filtro.grau ~= '' and it.grau ~= filtro.grau then return false end
+    if filtro.serie ~= '' and it.serie ~= filtro.serie then return false end
     if filtro.classe ~= '' and not temClasse(it.classe, filtro.classe) then return false end
     if busca ~= '' then
-        local alvo = (it.nome .. ' ' .. it.id .. ' ' .. it.tipo .. ' ' .. it.grau .. ' ' .. it.classe .. ' ' .. nomesClasses(it.classe)):lower()
+        local alvo = (it.nome .. ' ' .. it.id .. ' ' .. it.tipo .. ' ' .. it.serie .. ' ' .. it.classe .. ' ' .. nomesClasses(it.classe)):lower()
         for palavra in busca:gmatch('%S+') do
             if not alvo:find(palavra, 1, true) then return false end
         end
@@ -156,7 +154,7 @@ function aoMudarFiltro()
         return c:getCurrentOption().data or padrao
     end
     filtro.tipo = valor('tipo', '')
-    filtro.grau = valor('grau', '')
+    filtro.serie = valor('serie', '')
     filtro.classe = valor('classe', '')
     filtro.ordem = valor('ordem', 'nome')
     atualizar()
@@ -188,10 +186,10 @@ local function abrir(dados)
     for _, it in ipairs(itens) do
         it.nome = it.nome or ('item ' .. it.id)
     end
-    preencherCombo(combo('grau'), GRAUS)
+    preencherCombo(combo('serie'), SERIES)
     preencherCombo(combo('classe'), CLASSES)
     preencherCombo(combo('ordem'), ORDENS)
-    filtro = { cat = 'todos', tipo = '', grau = '', classe = '', ordem = 'nome' }
+    filtro = { cat = 'todos', tipo = '', serie = '', classe = '', ordem = 'nome' }
     janela:recursiveGetChildById('busca'):setText('')
     escolherCategoria('todos')
     janela:show()
