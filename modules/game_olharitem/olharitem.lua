@@ -43,18 +43,15 @@ local function ajustarAltura()
     janela:bindRectToParent()
 end
 
-local function porAtributo(conteudo, rotulo, valor)
-    local l = g_ui.createWidget('OlharItemAtributo', conteudo)
-    local r, v = l:getChildById('rotulo'), l:getChildById('valor')
-    r:setText(rotulo)
-    if rotulo == '' then
-        v:setTextAlign(AlignTopLeft)
-        v:setMarginLeft(0)
+-- campo: Level, Classe, Atributos, Peso e Descricao ("Rotulo = valor"). Sem campo e um atributo, recuado.
+local function porLinha(conteudo, rotulo, valor, campo)
+    local l = g_ui.createWidget(campo and 'OlharItemCampo' or 'OlharItemAtributo', conteudo)
+    if campo then
+        local branco = valor ~= '' and string.format('{ %s, #ffffff}', (valor:gsub('[{}]', ''))) or ''
+        l:setColoredText(string.format('{%s =, #f2c14e}%s', rotulo, branco))
+    else
+        l:setText(rotulo ~= '' and (rotulo .. ': ' .. valor) or valor)
     end
-    v.onGeometryChange = function()
-        l:setHeight(math.max(18, v:getHeight() + 4))
-    end
-    v:setText(valor)
 end
 
 local function pertoDoMouse()
@@ -88,7 +85,7 @@ local function aoReceber(protocolo, opcode, msg)
     janela:show()
     janela:raise()
     for _, a in ipairs(type(msg.atributos) == 'table' and msg.atributos or {}) do
-        porAtributo(conteudo, tostring(a[1] or ''), tostring(a[2] or ''))
+        porLinha(conteudo, tostring(a[1] or ''), tostring(a[2] or ''), a[3] == true)
     end
     for _, linha in ipairs(type(msg.linhas) == 'table' and msg.linhas or {}) do
         g_ui.createWidget('OlharItemLinha', conteudo):setText(linha)
