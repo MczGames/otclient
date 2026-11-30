@@ -6,6 +6,7 @@ local DISTANCIA = 4 -- igual a Balanceamento.npcs.dialogo.distancia_max do servi
 
 local janela = nil
 local npcAberto = nil
+local npcUltimo = nil -- da ultima conversa, mesmo ja fechada: a loja abre logo depois
 local totalOpcoes = 0
 
 local function enviar(texto)
@@ -35,6 +36,11 @@ function escolher(n)
         return
     end
     enviar('escolher ' .. n)
+end
+
+-- Criatura da ultima conversa, se ainda estiver a vista (nome e retrato da loja em game_npctrade).
+function ultimoNpc()
+    return npcUltimo and g_map.getCreatureById(npcUltimo) or nil
 end
 
 -- Chamado pelo clique no NPC (game_interface). Devolve true se tratou o clique.
@@ -67,6 +73,7 @@ end
 
 local function mostrar(d)
     npcAberto = d.npc
+    npcUltimo = d.npc
     local criatura = g_map.getCreatureById(d.npc)
     local retrato = janela:recursiveGetChildById('retrato')
     if criatura then
@@ -124,6 +131,10 @@ local function aoTecla(widget, tecla)
     return false
 end
 
+function esquecer()
+    npcUltimo = nil
+end
+
 function init()
     janela = g_ui.displayUI('dialogonpc')
     janela:hide()
@@ -138,11 +149,11 @@ function init()
         botaoFechar.onClick = fechar
     end
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
-    connect(g_game, { onGameEnd = esconder })
+    connect(g_game, { onGameEnd = esconder, onGameStart = esquecer })
 end
 
 function terminate()
-    disconnect(g_game, { onGameEnd = esconder })
+    disconnect(g_game, { onGameEnd = esconder, onGameStart = esquecer })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     if janela then
         janela:destroy()

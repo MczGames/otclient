@@ -1,27 +1,27 @@
 function controllerNpcTrader:onOptionsClick()
     local menu = g_ui.createWidget('PopupMenu')
     menu:setGameMenu(true)
-    menu:addOption("Sort by Name", function()
+    menu:addOption(tr('Sort by Name'), function()
         self:setSortBy('name')
     end)
-    menu:addOption("Sort by Price", function()
+    menu:addOption(tr('Sort by Price'), function()
         self:setSortBy('price')
     end)
-    menu:addOption("Sort by Weight", function()
+    menu:addOption(tr('Sort by Weight'), function()
         self:setSortBy('weight')
     end)
     menu:addSeparator()
     if self.tradeMode == controllerNpcTrader.BUY then
-        menu:addCheckBox("Ignore Capacity", self.ignoreCapacity, function(widget, checked)
+        menu:addCheckBox(tr('Ignore Capacity'), self.ignoreCapacity, function(widget, checked)
             self:toggleIgnoreCapacity()
         end)
         if self.currencyId == controllerNpcTrader.DEFAULT_CURRENCY_ID then
-            menu:addCheckBox("Buy with Backpack", self.buyWithBackpack, function(widget, checked)
+            menu:addCheckBox(tr('Buy with Backpack'), self.buyWithBackpack, function(widget, checked)
                 self:toggleBuyWithBackpack()
             end)
         end
     else
-        menu:addCheckBox("Sell Equipped", not self.ignoreEquipped, function(widget, checked)
+        menu:addCheckBox(tr('Sell Equipped'), not self.ignoreEquipped, function(widget, checked)
             self:toggleIgnoreEquipped()
         end)
     end
