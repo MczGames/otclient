@@ -149,7 +149,7 @@ function setupActionBar(n)
            else
                widget = g_ui.createWidget('UIWidget', actionbar.tabBar)
                widget:setId(n .. "." .. i)
-               widget:setSize({width = 34, height = 34})
+               widget:setSize({width = n < 4 and LADO_SLOT or 34, height = n < 4 and LADO_SLOT or 34})
                widget:setMarginLeft(2)
                widget:setImageSource('/images/game/actionbar/actionbarslot')
                widget:setDraggable(false)

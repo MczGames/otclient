@@ -22,6 +22,9 @@ local function createActionBars()
             isVertical = true
         end
 
+        if g_platform.isMobile() and not isVertical then
+            layout = layout .. '_movel'
+        end
         actionBars[i] = g_ui.loadUI(layout, parent)
         actionBars[i]:setId("actionbar." .. i)
         actionBars[i].n = i

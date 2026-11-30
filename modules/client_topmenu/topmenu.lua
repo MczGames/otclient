@@ -54,6 +54,13 @@ local function addButton(id, description, icon, callback, panel, toggle, front)
     button:setTooltip(description)
     if toggle then
         button:setIcon(resolvepath(icon, 3))
+        if g_platform.isMobile() then
+            button:setSize({ width = 44, height = 36 })
+            -- no celular so o que o jogador usa (o resto do jogo fica no menu do game_movel)
+            local DO_CELULAR = { optionsButton = true, audioButton = true, logoutButton = true, inventory = true,
+                miniMap = true, healthMana = true }
+            button:setVisible(DO_CELULAR[id] == true)
+        end
     else
         button:setText(description)
     end
@@ -95,6 +102,9 @@ function init()
     })
 
     topMenu = g_ui.displayUI('topmenu')
+    if g_platform.isMobile() then
+        topMenu:setHeight(46)
+    end
 
     topLeftButtonsPanel = topMenu:getChildById('topLeftButtonsPanel')
     topLeftTogglesPanel = topMenu:getChildById('topLeftTogglesPanel')

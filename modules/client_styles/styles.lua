@@ -12,6 +12,10 @@ function init()
         error('Failed to import global OTUI variables')
     end
     importResources("styles", "otui", device)
+    -- Fusion Legacy: no celular os botoes comuns sao maiores
+    if g_platform.isMobile() then
+        g_ui.importStyle('/estilos_movel/botoes.otui')
+    end
     importResources("fonts/otfont", "otfont", device)
     importResources("fonts//ttf", "ttf", device)
     importResources("fonts/ttf", "otf", device)

@@ -188,6 +188,7 @@ BuildLinha < UIWidget
 
   Button
     id: salvar
+    height: 22
     !text: tr('Salvar')
     width: 60
     anchors.right: parent.right
@@ -195,6 +196,7 @@ BuildLinha < UIWidget
 
   Button
     id: aplicar
+    height: 22
     !text: tr('Usar')
     width: 60
     anchors.right: salvar.left

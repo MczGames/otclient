@@ -23,6 +23,9 @@ class AndroidManager(
     private val previewText: TextView,
     private val pasteButton: ImageButton,
     private val copyButton: ImageButton,
+    closeButton: View,
+    okButton: View,
+    private val onKeyboardClosed: () -> Unit,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var isImeVisible = false
@@ -36,7 +39,21 @@ class AndroidManager(
     private var widgetW: Int = -1
     private var widgetH: Int = -1
 
+    // Depois do OK: se o jogo passou para outro campo (e-mail -> senha) o teclado fica; senao, fecha.
+    private var retargeted = false
+    private fun closeAfterEnter() {
+        retargeted = false
+        handler.postDelayed({ if (!retargeted) hideSoftKeyboard() }, 150L)
+    }
+
+    // O jogo tirou o foco do campo: fecha o teclado se nenhum outro campo pegar o foco em seguida
+    private val closeIfUnused = Runnable { if (!shouldShowPreview) hideSoftKeyboard() }
+
     init {
+        closeButton.setOnClickListener { hideSoftKeyboard() }
+        okButton.setOnClickListener { editText.enter() }
+        editText.onEnter = ::closeAfterEnter
+
         pasteButton.setOnClickListener {
             val clipText = getClipboardText()
             if (clipText.isNotEmpty() && editText.visibility == View.VISIBLE) {
@@ -80,8 +97,15 @@ class AndroidManager(
         }
     }
 
-    fun showInputPreview(text: String, widgetX: Int, widgetY: Int, widgetW: Int, widgetH: Int) {
+    fun showInputPreview(text: String, widgetX: Int, widgetY: Int, widgetW: Int, widgetH: Int, hidden: Boolean) {
         handler.post {
+            handler.removeCallbacks(closeIfUnused)
+            retargeted = true
+            if (editText.hiddenText != hidden) {
+                editText.hiddenText = hidden
+                val imm = editText.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.restartInput(editText)
+            }
             pendingPreviewText = text
             this.widgetX = widgetX
             this.widgetY = widgetY
@@ -102,6 +126,8 @@ class AndroidManager(
     fun hideInputPreview() {
         handler.post {
             shouldShowPreview = false
+            handler.removeCallbacks(closeIfUnused)
+            handler.postDelayed(closeIfUnused, 300L)
             pendingPreviewText = ""
             widgetX = -1
             widgetY = -1
@@ -119,6 +145,7 @@ class AndroidManager(
                 if (shouldShowPreview) showPreviewInternal()
             } else {
                 hidePreviewInternal(clearText = false)
+                onKeyboardClosed()
             }
         }
     }
@@ -169,7 +196,7 @@ class AndroidManager(
         // Update text and visibility
         val hasText = pendingPreviewText.isNotEmpty()
         previewText.text = pendingPreviewText
-        previewText.visibility = if (hasText) View.VISIBLE else View.GONE
+        previewText.visibility = View.VISIBLE // ocupa o meio da barra mesmo vazio
 
         // Show/hide copy based on content
         copyButton.visibility = if (hasText) View.VISIBLE else View.GONE
@@ -194,33 +221,16 @@ class AndroidManager(
         }
     }
 
+    // Barra da largura da tela, colada em cima do teclado: fechar, texto, colar/copiar e OK sempre a mao.
     private fun positionNearWidget() {
-        previewContainer.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
-        )
-        val toolbarW = previewContainer.measuredWidth.coerceAtLeast(1)
-        val toolbarH = previewContainer.measuredHeight.coerceAtLeast(1)
-
         val parent = previewContainer.parent as? View ?: return
-        val screenW = parent.width
-        val screenH = parent.height
-        if (screenH <= 0) return
-
-        val gap = (6 * context.resources.displayMetrics.density).toInt()
-        val keyboardTop = screenH - imeHeight
-
-        // TODO: Smart positioning — use widgetX/widgetY/widgetW/widgetH (already passed from C++)
-        // to position the toolbar near the focused input field. Try all directions:
-        // 1. Above the widget  2. Below the widget  3. Left  4. Right
-        // Fall back to above-keyboard only if none fit without overlapping the input.
-        // Currently: always above keyboard (simple, predictable, never overlaps).
-        val targetY = (keyboardTop - toolbarH - gap).coerceIn(0, screenH - toolbarH)
-        val targetX = ((screenW - toolbarW) / 2).coerceAtLeast(0)
-
         val params = previewContainer.layoutParams as? FrameLayout.LayoutParams ?: return
-        params.topMargin = targetY
-        params.marginStart = targetX
+        val height = previewContainer.height.takeIf { it > 0 } ?: return
+        val location = IntArray(2)
+        parent.getLocationInWindow(location)
+        val windowHeight = parent.rootView.height
+        params.topMargin = (windowHeight - imeHeight - height - location[1]).coerceIn(0, windowHeight)
+        params.marginStart = 0
         previewContainer.layoutParams = params
     }
 

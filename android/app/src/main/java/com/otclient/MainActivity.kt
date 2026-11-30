@@ -2,6 +2,7 @@ package com.otclient
 
 import android.os.Bundle
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,6 +26,9 @@ class MainActivity : GameActivity() {
             previewText = binding.inputPreviewText,
             pasteButton = binding.pasteButton,
             copyButton = binding.copyButton,
+            closeButton = binding.closeButton,
+            okButton = binding.okButton,
+            onKeyboardClosed = ::hideSystemBars,
         ).apply {
             nativeInit()
             nativeSetAudioEnabled(true)
@@ -44,7 +48,14 @@ class MainActivity : GameActivity() {
             insets
         }
 
+        // O jogo nao pode apagar a tela sozinho no meio da cacada
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
     override fun onResume() {

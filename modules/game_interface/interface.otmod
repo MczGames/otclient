@@ -38,6 +38,7 @@ Module
     - game_devitens
     - game_livromagias
     - game_zonas
+    - game_movel
     - game_guiamissoes
     - game_inventario
     - game_cacadas

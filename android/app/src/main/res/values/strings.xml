@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Fusion Legacy</string>
+    <string name="keyboard_close">Fechar \u25BC</string>
+    <string name="keyboard_ok">OK</string>
+    <string name="keyboard_paste">Colar</string>
+    <string name="keyboard_copy">Copiar</string>
 </resources>

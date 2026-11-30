@@ -278,7 +278,12 @@ void AndroidWindow::processFingerDownAndUp() {
             m_inputEvent.mouseButton = mouseButton;
         }
         m_isDragging = false;
-        g_dispatcher.addEvent([this, mouseButton] { m_mouseButtonStates &= ~(1 << mouseButton); });
+        g_dispatcher.addEvent([this, mouseButton] {
+            // outro dedo soltou, mas o primeiro continua na tela
+            if (mouseButton == Fw::MouseLeftButton && m_primaryDown)
+                return;
+            m_mouseButtonStates &= ~(1 << mouseButton);
+        });
     }
 
     handleInputEvent();
@@ -402,17 +407,6 @@ void AndroidWindow::onDisplayDensityChanged(float newDensity) {
     m_hasBaseDisplayDensity = true;
 }
 
-void AndroidWindow::onNativeTouch(int actionType,
-                                  uint32_t pointerIndex,
-                                  GameActivityMotionEvent* motionEvent) {
-    float x = GameActivityPointerAxes_getX(&motionEvent->pointers[pointerIndex]);
-    float y = GameActivityPointerAxes_getY(&motionEvent->pointers[pointerIndex]);
-
-    EventType type = NativeEvent::getEventTypeFromInt(actionType);
-
-    m_events.push(NativeEvent(type, x, y));
-}
-
 void AndroidWindow::onNativeKeyDown( int keyCode ) {
     KeyCode key = NativeEvent::getKeyCodeFromInt(keyCode);
 
@@ -527,30 +521,65 @@ void AndroidWindow::processNativeInputEvents() {
             auto* motionEvent = &inputBuffer->motionEvents[i];
             const int action = motionEvent->action;
             const int actionMasked = action & AMOTION_EVENT_ACTION_MASK;
-            uint32_t pointerIndex = GAMEACTIVITY_MAX_NUM_POINTERS_IN_MOTION_EVENT;
 
             switch (actionMasked) {
-                case AMOTION_EVENT_ACTION_UP:
                 case AMOTION_EVENT_ACTION_DOWN:
-                    pointerIndex = 0;
-                    break;
-                case AMOTION_EVENT_ACTION_POINTER_UP:
-                case AMOTION_EVENT_ACTION_POINTER_DOWN:
-                    pointerIndex = ((action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK)
-                            >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT);
-                    break;
-                case AMOTION_EVENT_ACTION_MOVE: {
-                    for (uint32_t innerPointerIndex = 0; innerPointerIndex < motionEvent->pointerCount; innerPointerIndex++) {
-                        onNativeTouch(actionMasked, innerPointerIndex, motionEvent);
+                case AMOTION_EVENT_ACTION_POINTER_DOWN: {
+                    const uint32_t index = actionMasked == AMOTION_EVENT_ACTION_DOWN ? 0 :
+                        (action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+                    if (index >= motionEvent->pointerCount)
+                        break;
+                    const auto& pointer = motionEvent->pointers[index];
+                    const float x = GameActivityPointerAxes_getX(&pointer);
+                    const float y = GameActivityPointerAxes_getY(&pointer);
+                    if (actionMasked == AMOTION_EVENT_ACTION_DOWN || m_primaryPointer == NO_POINTER) {
+                        m_primaryPointer = pointer.id;
+                        m_primaryX = x;
+                        m_primaryY = y;
+                        m_primaryDown = true;
+                        pushTouch(TOUCH_DOWN, x, y);
+                    } else {
+                        pushTouch(TOUCH_DOWN, x, y);
+                        pushTouch(TOUCH_UP, x, y);
+                        // devolve o "mouse" ao primeiro dedo
+                        pushTouch(TOUCH_DOWN, m_primaryX, m_primaryY);
                     }
                     break;
                 }
+                case AMOTION_EVENT_ACTION_UP:
+                case AMOTION_EVENT_ACTION_POINTER_UP:
+                case AMOTION_EVENT_ACTION_CANCEL: {
+                    const uint32_t index = actionMasked != AMOTION_EVENT_ACTION_POINTER_UP ? 0 :
+                        (action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+                    if (m_primaryPointer == NO_POINTER || index >= motionEvent->pointerCount)
+                        break;
+                    if (actionMasked == AMOTION_EVENT_ACTION_POINTER_UP && motionEvent->pointers[index].id != m_primaryPointer)
+                        break;
+                    if (actionMasked != AMOTION_EVENT_ACTION_CANCEL) {
+                        m_primaryX = GameActivityPointerAxes_getX(&motionEvent->pointers[index]);
+                        m_primaryY = GameActivityPointerAxes_getY(&motionEvent->pointers[index]);
+                    }
+                    m_primaryPointer = NO_POINTER;
+                    m_primaryDown = false;
+                    pushTouch(TOUCH_UP, m_primaryX, m_primaryY);
+                    break;
+                }
+                case AMOTION_EVENT_ACTION_MOVE:
+                    for (uint32_t index = 0; index < motionEvent->pointerCount; ++index) {
+                        const auto& pointer = motionEvent->pointers[index];
+                        if (pointer.id != m_primaryPointer)
+                            continue;
+                        const float x = GameActivityPointerAxes_getX(&pointer);
+                        const float y = GameActivityPointerAxes_getY(&pointer);
+                        if (x != m_primaryX || y != m_primaryY) {
+                            m_primaryX = x;
+                            m_primaryY = y;
+                            pushTouch(TOUCH_MOTION, x, y);
+                        }
+                    }
+                    break;
                 default:
                     break;
-            }
-
-            if (pointerIndex != GAMEACTIVITY_MAX_NUM_POINTERS_IN_MOTION_EVENT) {
-                onNativeTouch(actionMasked, pointerIndex, motionEvent);
             }
         }
         android_app_clear_motion_events(inputBuffer);

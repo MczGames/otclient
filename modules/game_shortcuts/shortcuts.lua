@@ -5,7 +5,7 @@ local eventoLayout
 
 -- Fusion Legacy, tela de jogo no celular: o chat comeca fechado (botao de chat acima dos atalhos) e as barras de
 -- acao e de magias descem para o rodape. Com o chat aberto, as barras sobem junto.
-local RODAPE_FECHADO = 48
+local RODAPE_FECHADO = 62
 local RODAPE_ABERTO = 200
 local ALTURA_BARRA_ACOES = 8
 

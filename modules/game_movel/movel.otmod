@@ -1,0 +1,7 @@
+Module
+  name: game_movel
+  description: Tela de jogo no celular (botoes grandes, menu em grade, escala da interface)
+  sandboxed: true
+  scripts: [ movel ]
+  @onLoad: init()
+  @onUnload: terminate()

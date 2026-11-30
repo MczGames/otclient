@@ -176,6 +176,9 @@ void Game::processGameStart()
     // synchronize fight modes with the server
     m_protocolGame->sendChangeFightModes(m_fightMode, m_chaseMode, m_safeFight, m_pvpMode);
 
+    // Reconexao: o servidor ainda guarda o ultimo ping de antes da queda e derrubaria de novo por ping timeout.
+    m_protocolGame->sendPingBack();
+
     if (g_game.getFeature(Otc::GameClientPing) || g_game.getFeature(Otc::GameExtendedClientPing)) {
         m_pingEvent = g_dispatcher.scheduleEvent([] { g_game.ping(); }, m_pingDelay);
     }

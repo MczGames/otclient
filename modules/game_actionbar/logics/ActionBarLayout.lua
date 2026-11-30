@@ -1,3 +1,7 @@
+-- Projeto: no celular os espacos da barra de acoes sao maiores (lado + margem de 2).
+LADO_SLOT = g_platform.isMobile() and 50 or 34
+local PASSO_SLOT = LADO_SLOT + 2
+
 --- Creates the action bar UI logic
 local function createActionBars()
     local bottomPanel = modules.game_interface.getBottomActionPanel()
@@ -25,6 +29,9 @@ local function createActionBars()
             isVertical = true
         end
 
+        if g_platform.isMobile() and not isVertical then
+            layout = layout .. '_movel'
+        end
         actionBars[i] = g_ui.loadUI(layout, parent)
         actionBars[i]:setId("actionbar." .. i)
         actionBars[i].n = i
@@ -153,7 +160,7 @@ function updateVisibleWidgets()
             local tabBar = actionBar.tabBar
             local children = tabBar:getChildren()
             local dimension = actionBar.isVertical and tabBar:getHeight() or tabBar:getWidth()
-            local visibleCount = math.max(1, math.floor(dimension / 36))
+            local visibleCount = math.max(1, math.floor(dimension / PASSO_SLOT))
             local firstIndex = actionBar.firstVisibleIndex or 1
             local totalChildren = #children
             
@@ -226,7 +233,7 @@ function moveActionButtons(widget)
     local children = tabBar:getChildren()
     local reverseChildren = tabBar.getReverseChildren and tabBar:getReverseChildren() or {}
     local dimension = actionBar.isVertical and tabBar:getHeight() or tabBar:getWidth()
-    local visibleCount = math.max(1, math.floor(dimension / 36))
+    local visibleCount = math.max(1, math.floor(dimension / PASSO_SLOT))
     if dir == "next" then
         local firstVisible = getFirstVisibleButton(actionBar)
         if not firstVisible then
@@ -239,7 +246,7 @@ function moveActionButtons(widget)
         end
         firstVisible:setVisible(false)
         nextInvisible:setVisible(true)
-        scroll:increment(36)
+        scroll:increment(PASSO_SLOT)
         actionBar.firstVisibleIndex = tabBar:getChildIndex(firstVisible) + 1
         actionBar.lastVisibleIndex = tabBar:getChildIndex(nextInvisible)
     elseif dir == "prev" then
@@ -250,7 +257,7 @@ function moveActionButtons(widget)
         end
         prevInvisible:setVisible(true)
         lastVisible:setVisible(false)
-        scroll:decrement(36)
+        scroll:decrement(PASSO_SLOT)
         actionBar.firstVisibleIndex = tabBar:getChildIndex(prevInvisible)
         actionBar.lastVisibleIndex = tabBar:getChildIndex(lastVisible) - 1
     elseif dir == "first" then

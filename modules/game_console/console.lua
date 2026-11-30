@@ -2537,6 +2537,7 @@ function createButtonChat()
     if g_platform.isMobile() then
         hightMobileWidget = modules.game_joystick.getPanel():getHeight()
         extendedViewButtonToggleChat.image:setImageSource("/images/game/mobile/chat")
+        extendedViewButtonToggleChat.nome:setText('Chat')
         -- fixo acima do analogico, por cima dos paineis: abre e fecha o chat
         extendedViewButtonToggleChat:addAnchor(AnchorLeft, "parent", AnchorLeft)
         extendedViewButtonToggleChat:setMarginLeft(10)
