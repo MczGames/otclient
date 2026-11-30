@@ -218,7 +218,7 @@ end
 
 function iniciarComparacao()
     g_ui.importStyle('comparar')
-    janela = g_ui.createWidget('CompararJanela', modules.game_interface.getRootPanel())
+    janela = g_ui.createWidget('CompararJanela', rootWidget)
     janela:hide()
     janela:setText(tr('Comparar equipamentos'))
     janela:getChildById('fechar').onClick = fecharComparacao

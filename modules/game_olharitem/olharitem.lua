@@ -114,7 +114,7 @@ end
 
 function init()
     g_ui.importStyle('olharitem')
-    janela = g_ui.createWidget('OlharItemJanela', modules.game_interface.getRootPanel())
+    janela = g_ui.createWidget('OlharItemJanela', rootWidget) -- como a loja: no painel do jogo, ficaria por tras dela
     janela:hide()
     janela:getChildById('fechar').onClick = fechar
     janela:getChildById('conteudo').onGeometryChange = ajustarAltura
