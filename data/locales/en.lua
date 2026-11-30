@@ -8,7 +8,9 @@ locale = {
   thousandsSeperator = ',',
 
   -- translations are not needed because everything is already in english
-  translation = {}
+  translation = {
+    ["None (feminine)"] = "None",
+  }
 }
 
 modules.client_locales.installLocale(locale)
