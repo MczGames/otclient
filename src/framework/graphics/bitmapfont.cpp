@@ -424,18 +424,33 @@ namespace {
     bool _isAscii(uint8_t c) { return c < 0x80; }
     bool _isSpace(uint8_t c) { return c == ' ' || c == '\t'; }
     bool _isHyphen(uint8_t c) { return c == '-'; }
-    bool _utf8(const char* s, const char* e, uint32_t& cp, int& len) {
-        if (s >= e)
-            return false;
-        unsigned char c0 = (unsigned char)s[0];
-        if (c0 < 0x80) { cp = c0; len = 1; return true; }
-        if ((c0 & 0xE0) == 0xC0 && s + 1 <= e) { cp = ((c0 & 0x1F) << 6) | ((unsigned char)s[1] & 0x3F); len = 2; return true; }
-        if ((c0 & 0xF0) == 0xE0 && s + 2 <= e) { cp = ((c0 & 0x0F) << 12) | (((unsigned char)s[1] & 0x3F) << 6) | ((unsigned char)s[2] & 0x3F); len = 3; return true; }
-        if ((c0 & 0xF8) == 0xF0 && s + 3 <= e) { cp = ((c0 & 0x07) << 18) | (((unsigned char)s[1] & 0x3F) << 12) | (((unsigned char)s[2] & 0x3F) << 6) | ((unsigned char)s[3] & 0x3F); len = 4; return true; }
-        cp = c0; len = 1; return true;
-    }
     bool _isCJK(uint32_t cp) {
         return (cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0x3400 && cp <= 0x4DBF) || (cp >= 0x3040 && cp <= 0x309F) || (cp >= 0x30A0 && cp <= 0x30FF) || (cp >= 0xAC00 && cp <= 0xD7AF);
+    }
+    bool _isUtf8Tail(uint8_t c) { return (c & 0xC0) == 0x80; }
+
+    // O cliente usa Latin-1: cada byte e um glifo. So as sequencias UTF-8 completas dos caracteres que mudam a quebra
+    // (U+00A0, U+00AD, U+200B, U+2060 e CJK) sao lidas como um caractere; um acento isolado (0xE7 = c com cedilha)
+    // nao pode engolir os bytes seguintes, que podem ser espaco ou quebra de linha.
+    void _decodeChar(const char* s, const char* e, uint32_t& cp, int& len) {
+        const auto c0 = static_cast<uint8_t>(s[0]);
+        cp = c0;
+        len = 1;
+
+        if (c0 == 0xC2 && e - s >= 2) {
+            const auto c1 = static_cast<uint8_t>(s[1]);
+            if (c1 == 0xA0 || c1 == 0xAD) { cp = c1; len = 2; }
+            return;
+        }
+
+        if ((c0 & 0xF0) == 0xE0 && e - s >= 3) {
+            const auto c1 = static_cast<uint8_t>(s[1]);
+            const auto c2 = static_cast<uint8_t>(s[2]);
+            if (!_isUtf8Tail(c1) || !_isUtf8Tail(c2))
+                return;
+            const uint32_t v = ((c0 & 0x0Fu) << 12) | ((c1 & 0x3Fu) << 6) | (c2 & 0x3Fu);
+            if (v == 0x200B || v == 0x2060 || _isCJK(v)) { cp = v; len = 3; }
+        }
     }
 }
 
@@ -470,8 +485,10 @@ std::string BitmapFont::wrapText(std::string_view text, int maxWidth, const Wrap
     };
     auto measure = [&](const char* s, int len, uint32_t cp)->int {
         if (len == 1 && cp < 256) return glyphWidth((uint8_t)cp);
-        return calculateTextRectSize(std::string_view(s, len)).width();
+        return calculateTextRectSize(std::string_view(s, len)).width() + sx;
     };
+    // a largura desenhada nao inclui o espacamento depois do ultimo glifo (que pode ser negativo)
+    auto overflows = [&](int w) { return lineW + w - sx > maxW; };
     auto markBreak = [&](bool hy, int hyc) {
         lastBreakOut = (int)out.size(); lastBreakLineW = lineW; lastBreakHy = hy; lastBreakHyCount = hyc;
     };
@@ -499,17 +516,17 @@ std::string BitmapFont::wrapText(std::string_view text, int maxWidth, const Wrap
     while (cur < end) {
         if (*cur == '\n') { pushChar('\n'); lineW = 0; lastBreakOut = -1; lastBreakLineW = 0; lastBreakHy = false; lastBreakHyCount = 0; ++cur; continue; }
 
-        uint32_t cp; int len; _utf8(cur, end, cp, len);
+        uint32_t cp; int len; _decodeChar(cur, end, cp, len);
 
         if (cp == 0x00A0 && options.allowNoBreakSpace) {
             int w = measure(cur, len, cp);
-            if (lineW + w > maxW) { commitBreak(true); }
+            if (overflows(w)) { commitBreak(true); }
             pushSlice(cur, len); lineW += w; cur += len; continue;
         }
 
         if (cp == 0x2060 && options.allowWordJoiner) {
             int w = measure(cur, len, cp);
-            if (lineW + w > maxW) { commitBreak(true); }
+            if (overflows(w)) { commitBreak(true); }
             pushSlice(cur, len); lineW += w; cur += len; continue;
         }
 
@@ -524,16 +541,17 @@ std::string BitmapFont::wrapText(std::string_view text, int maxWidth, const Wrap
             unsigned char ch = (unsigned char)*cur;
             if (_isSpace(ch)) {
                 const int w = glyphWidth(' ');
-                if (lineW + w > maxW) { commitBreak(false); pushChar(' '); lineW = w; ++cur; continue; }
+                // O espaco que nao cabe fica invisivel no fim da linha (a palavra antes dele coube). Quebrar aqui jogava
+                // a palavra para a linha de baixo sem contar a largura dela, e o fim dessa linha saia cortado.
                 pushChar(' '); lineW += w; markBreak(false, 0); ++cur; continue;
             }
             if (_isHyphen(ch)) {
                 int w = glyphWidth((uint8_t)ch);
-                if (lineW + w > maxW) commitBreak(false);
+                if (overflows(w)) commitBreak(false);
                 pushChar((char)ch); lineW += w; markBreak(false, 0); ++cur; continue;
             }
             int w = glyphWidth((uint8_t)ch);
-            if (lineW + w > maxW) {
+            if (overflows(w)) {
                 bool anywhere = (options.overflowWrapMode == OverflowWrapMode::Anywhere) || (options.wordBreakMode == WordBreakMode::BreakAll);
                 if (lastBreakOut >= 0) commitBreak(false);
                 else if (options.overflowWrapMode == OverflowWrapMode::BreakWord || anywhere) commitBreak(true);
@@ -543,7 +561,7 @@ std::string BitmapFont::wrapText(std::string_view text, int maxWidth, const Wrap
         }
 
         int w = measure(cur, len, cp);
-        if (lineW + w > maxW) {
+        if (overflows(w)) {
             bool anywhere = (options.overflowWrapMode == OverflowWrapMode::Anywhere) || (options.wordBreakMode == WordBreakMode::BreakAll) || (!options.keepCJKWordsTogether && _isCJK(cp));
             if (lastBreakOut >= 0) commitBreak(false);
             else if (options.overflowWrapMode == OverflowWrapMode::BreakWord || anywhere) commitBreak(true);
