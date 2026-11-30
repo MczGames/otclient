@@ -2652,8 +2652,8 @@
    "x": 3200,
    "y": 4767,
    "z": 7,
-   "tipo": "regiao",
-   "zoom": -2,
+   "tipo": "zona_preta",
+   "zoom": -4,
    "ir": "zona_preta"
   },
   {

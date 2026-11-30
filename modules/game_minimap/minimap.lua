@@ -194,6 +194,7 @@ function mapController:onGameStart()
     if modules.game_zonas and modules.game_zonas.camadaZonas then
         modules.game_zonas.camadaZonas(self.ui.minimapBorder.minimap)
     end
+    atualizarBotaoZonas()
 end
 
 function mapController:onGameEnd()
@@ -211,6 +212,25 @@ function mapController:onTerminate()
     if iconTopMenu then
         iconTopMenu:destroy()
         iconTopMenu = nil
+    end
+end
+
+-- FusionTsu: botao que mostra ou esconde as zonas de risco no minimapa (game_zonas)
+function atualizarBotaoZonas()
+    local botao = mapController.ui.zonas
+    local tem = modules.game_zonas and modules.game_zonas.zonasNoMinimapa
+    botao:setVisible(tem ~= nil)
+    if tem then
+        local ver = modules.game_zonas.zonasNoMinimapa()
+        botao:setOn(ver)
+        botao:setTooltip(ver and 'Esconder as zonas de risco' or 'Mostrar as zonas de risco')
+    end
+end
+
+function alternarZonas()
+    if modules.game_zonas and modules.game_zonas.alternarZonas then
+        modules.game_zonas.alternarZonas(mapController.ui.minimapBorder.minimap)
+        atualizarBotaoZonas()
     end
 end
 

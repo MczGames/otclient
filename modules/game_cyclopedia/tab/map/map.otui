@@ -24,7 +24,7 @@ UIWidget
       layout: verticalBox
       UIWidget
         id: DisplayBase
-        height: 280
+        height: 302
         image-source: /images/ui/window_lisa
         image-border: 20
         color: #929292
@@ -191,7 +191,7 @@ UIWidget
           margin-right: 10
           margin-top: 4
           margin-bottom: 10
-          height: 85
+          height: 107
           image-source: /images/ui/panel_flat
           image-border: 10
           CheckBoxCircle
@@ -208,6 +208,14 @@ UIWidget
             anchors.left: SurfaceCheck.left
             margin-top: 7
             !text: tr('Map View')
+            text-auto-resize: true
+          // FusionTsu: zonas de risco em cor forte, com legenda
+          CheckBoxCircle
+            id: TaticoCheck
+            anchors.top: MapCheck.bottom
+            anchors.left: MapCheck.left
+            margin-top: 7
+            !text: 'Mapa t\225tico'
             text-auto-resize: true
           Label
             id: SeparatorLabel
@@ -509,7 +517,7 @@ UIWidget
       anchors.right: parent.right
       margin-top: 8
       margin-right: 8
-      size: 166 30
+      size: 193 30
       padding: 3
       background-color: #1c1a4ae6
       border-width: 1
@@ -538,6 +546,13 @@ UIWidget
         !tooltip: 'Ir para uma coordenada (cole a posicao que alguem te mandou)'
         @onClick: Cyclopedia.abrirBuscaCoordenada()
       MapaFerramenta
+        id: tatico
+        icon: /images/game/mapa/tatico
+        !tooltip: 'Mapa t\225tico: ver as zonas de risco'
+        @onClick: Cyclopedia.alternarMapaTatico()
+        $on:
+          background-color: #f2c14e70
+      MapaFerramenta
         id: mais
         icon: /images/game/mapa/mais
         !tooltip: 'Aproximar'
@@ -557,6 +572,67 @@ UIWidget
       !placeholder: 'x, y, z  e aperte Enter'
       visible: false
 
+    // Legenda do mapa tatico
+    UIWidget
+      id: legendaTatica
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 8
+      margin-left: 8
+      size: 296 104
+      padding: 6
+      background-color: #1c1a4ae6
+      border-width: 1
+      border-color: #5c55b0
+      visible: false
+      layout:
+        type: verticalBox
+        spacing: 2
+      LinhaLegenda
+        !text: 'O QUE CAI AO MORRER'
+        text-offset: 0 0
+        color: #f2c14e
+      LinhaLegenda
+        !text: 'Verde: nada'
+        UIWidget
+          size: 14 12
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          background-color: #46cd5f
+          border-width: 1
+          border-color: #96ffaa
+          phantom: true
+      LinhaLegenda
+        !text: 'Amarela: o invent\225rio'
+        UIWidget
+          size: 14 12
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          background-color: #ffcd1e
+          border-width: 1
+          border-color: #fff096
+          phantom: true
+      LinhaLegenda
+        !text: 'Vermelha: o invent\225rio e 1 equipamento'
+        UIWidget
+          size: 14 12
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          background-color: #f0281e
+          border-width: 1
+          border-color: #ff826e
+          phantom: true
+      LinhaLegenda
+        !text: 'Preta: o invent\225rio e os equipamentos'
+        UIWidget
+          size: 14 12
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          background-color: #08080c
+          border-width: 1
+          border-color: #e1e1eb
+          phantom: true
+
     UILabel
       id: coordenada
       anchors.bottom: parent.bottom
@@ -574,6 +650,14 @@ UIWidget
       phantom: false
       !tooltip: 'Clique para copiar a sua posicao e mandar para alguem'
 
+
+LinhaLegenda < UIWidget
+  height: 16
+  font: verdana-11px-rounded
+  color: #ffffff
+  text-align: left
+  text-offset: 22 0
+  phantom: true
 
 MapaFerramenta < UIButton
   size: 26 24

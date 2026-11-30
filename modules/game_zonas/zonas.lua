@@ -129,19 +129,67 @@ local function aoSair()
     end
 end
 
--- Zonas no minimapa e no mapa da Cyclopedia: camada translucida da cor da zona (data/zonas_risco.json, gerado por
--- tools/mundo/gerar_zonas_risco.py no mmo-jjk). So no andar da superficie. Chamada por game_minimap e game_cyclopedia.
+-- Zonas no minimapa: camada translucida da cor da zona (data/zonas_risco.json, gerado por
+-- tools/mundo/gerar_zonas_risco.py no mmo-jjk). So no andar da superficie. Chamada por game_minimap.
+-- O botao do minimapa (game_minimap) liga e desliga; a escolha fica em g_settings. O mapa tatico da Enciclopedia e a camada
+-- inteira numa imagem so (data/images/zonas/tatico.png, do mesmo gerador).
+local CHAVE_MINIMAPA = 'zonasNoMinimapa'
 local COR_MAPA = { amarela = '#ffd20058', vermelha = '#ff302058', preta = '#000000a0' }
 local BORDA_MAPA = { preta = '#d0d0d8' }
 
-function camadaZonas(minimap)
-    if not minimap or minimap.camadaZonas or not g_resources.fileExists('/data/zonas_risco.json') then
-        return
+local function lerDados()
+    if not g_resources.fileExists('/data/zonas_risco.json') then
+        return nil
     end
     local ok, dados = pcall(function()
         return json.decode(g_resources.readFileContents('/data/zonas_risco.json'))
     end)
-    if not ok or type(dados) ~= 'table' or type(dados.retangulos) ~= 'table' then
+    return ok and type(dados) == 'table' and dados or nil
+end
+
+local function prender(minimap, w, r, andar)
+    minimap:insertChild(1, w)
+    local de, ate = { x = r.x, y = r.y, z = andar }, { x = r.x + r.l, y = r.y + r.a, z = andar }
+    minimap:anchorPosition(w, AnchorLeft, de, AnchorHorizontalCenter)
+    minimap:anchorPosition(w, AnchorTop, de, AnchorVerticalCenter)
+    minimap:anchorPosition(w, AnchorRight, ate, AnchorHorizontalCenter)
+    minimap:anchorPosition(w, AnchorBottom, ate, AnchorVerticalCenter)
+end
+
+function zonasNoMinimapa()
+    return g_settings.getBoolean(CHAVE_MINIMAPA, true)
+end
+
+-- Liga ou desliga as zonas no minimapa. Devolve o estado novo.
+function alternarZonas(minimap)
+    local ver = not zonasNoMinimapa()
+    g_settings.set(CHAVE_MINIMAPA, ver)
+    if minimap and minimap.filtrarZonas then
+        minimap:filtrarZonas()
+    end
+    return ver
+end
+
+-- Camada do mapa tatico: um widget so, do tamanho do mundo. nil se os dados nao existem.
+function camadaTatica(minimap)
+    local dados = lerDados()
+    if not dados or type(dados.tatico) ~= 'table' then
+        return nil
+    end
+    local w = g_ui.createWidget('UIWidget')
+    w:setPhantom(true)
+    w:setFocusable(false)
+    w:setImageSource('/images/zonas/tatico')
+    w:setImageSmooth(false)
+    minimap:setClipping(true)
+    prender(minimap, w, dados.tatico, dados.andar or 7)
+    w.andar = dados.andar or 7
+    return w
+end
+
+function camadaZonas(minimap)
+    local dados = minimap and not minimap.camadaZonas and lerDados()
+    if not dados or type(dados.retangulos) ~= 'table' then
         return
     end
     local andar = dados.andar or 7
@@ -152,21 +200,16 @@ function camadaZonas(minimap)
         w:setPhantom(true)
         w:setFocusable(false)
         w:setBackgroundColor(COR_MAPA[r.zona] or '#ffffff20')
-        if BORDA_MAPA[r.zona] then
+        if BORDA_MAPA[r.zona] and r.borda ~= false then -- zona feita de varios retangulos (mapa novo): sem moldura
             w:setBorderWidth(1)
             w:setBorderColor(BORDA_MAPA[r.zona])
         end
-        minimap:insertChild(1, w)
-        local de, ate = { x = r.x, y = r.y, z = andar }, { x = r.x + r.l, y = r.y + r.a, z = andar }
-        minimap:anchorPosition(w, AnchorLeft, de, AnchorHorizontalCenter)
-        minimap:anchorPosition(w, AnchorTop, de, AnchorVerticalCenter)
-        minimap:anchorPosition(w, AnchorRight, ate, AnchorHorizontalCenter)
-        minimap:anchorPosition(w, AnchorBottom, ate, AnchorVerticalCenter)
+        prender(minimap, w, r, andar)
         table.insert(minimap.camadaZonas, w)
     end
     local function filtrar(self)
         local cam = self:getCameraPosition()
-        local ver = cam ~= nil and cam.z == andar
+        local ver = cam ~= nil and cam.z == andar and zonasNoMinimapa()
         if self.camadaVisivel ~= ver then
             self.camadaVisivel = ver
             for _, w in ipairs(self.camadaZonas) do
@@ -181,6 +224,7 @@ function camadaZonas(minimap)
         end
         filtrar(self)
     end
+    minimap.filtrarZonas = filtrar
     filtrar(minimap)
 end
 
