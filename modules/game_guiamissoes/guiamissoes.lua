@@ -18,8 +18,9 @@ local painel, botao, seta = nil, nil, nil
 local relogio = nil
 local mapas = {}                         -- [minimapa] = { widgets }
 local EFEITO = 9100                       -- ids dos efeitos presos aos NPCs (9100 a 9105)
+local DESTAQUE = 9106                     -- quadrado vermelho pulsando em volta do NPC (m.destaque)
 local idEfeito = {}                      -- [imagem] = id
-local iconesNpc = {}                     -- [id da criatura] = { efeito }
+local iconesNpc = {}                     -- [id da criatura] = { efeito, destaque }
 local caminho = nil                      -- { alvo, pontos, hora, pos }
 
 local function dist(a, b)
@@ -159,6 +160,13 @@ local function registrarEfeitos()
             k = k + 1
         end
     end
+    local q = g_attachedEffects.registerByImage(DESTAQUE, 'Guia - destaque', IMG .. 'destaque', true)
+    q:setSize({ width = 104, height = 104 })
+    q:setOffset(40, 36)
+    q:setOnTop(true)
+    q:setCanDrawOnUI(false)
+    q:setFade(45, 55, 900)
+    q:setDisableWalkAnimation(true)
 end
 
 local function tirarIcone(id)
@@ -167,6 +175,9 @@ local function tirarIcone(id)
     local c = i and g_map.getCreatureById(id)
     if c then
         c:detachEffectById(i.efeito)
+        if i.destaque then
+            c:detachEffectById(DESTAQUE)
+        end
     end
 end
 
@@ -189,13 +200,16 @@ local function atualizarIconesNpc()
                 if p and dist(p, m.npc) <= 8 then
                     local id, efeito = c:getId(), idEfeito[imagem(m)]
                     vistos[id] = true
-                    if iconesNpc[id] and iconesNpc[id].efeito ~= efeito then
+                    if iconesNpc[id] and (iconesNpc[id].efeito ~= efeito or iconesNpc[id].destaque ~= m.destaque) then
                         tirarIcone(id)
                     end
                     if not c:getAttachedEffectById(efeito) then -- tambem quando o NPC saiu da tela e voltou
                         c:attachEffect(g_attachedEffects.getById(efeito))
                     end
-                    iconesNpc[id] = { efeito = efeito }
+                    if m.destaque and not c:getAttachedEffectById(DESTAQUE) then
+                        c:attachEffect(g_attachedEffects.getById(DESTAQUE))
+                    end
+                    iconesNpc[id] = { efeito = efeito, destaque = m.destaque }
                 end
             end
         end
