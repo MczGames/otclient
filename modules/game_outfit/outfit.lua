@@ -52,6 +52,23 @@ local lastSelectEffects = 0
 local lastSelectShader = "Outfit - Default"
 local lastSelectTitle = "None"
 
+-- Textos internos que o jogador le na janela. Por dentro (selecao, conjuntos salvos, shaders) continuam em ingles;
+-- a traducao so acontece na hora de mostrar.
+local FEMININOS = { outfit = true, mount = true, aura = true, wings = true, healthBar = true }
+
+local function textoVazio(campo)
+    return FEMININOS[campo] and tr("None (feminine)") or tr("None")
+end
+
+local function textoVisivel(texto, campo)
+    if texto == "None" then
+        return textoVazio(campo)
+    elseif texto == "Outfit - Default" or texto == "New Preset" then
+        return tr(texto)
+    end
+    return texto
+end
+
 local function checkPresetsValidity(presets)
     for i, preset in ipairs(presets) do
         if type(preset) == "number" and preset > 0 then
@@ -101,7 +118,7 @@ local function showSelectionList(data, tempValue, tempField, onSelectCallback)
         local button = g_ui.createWidget("SelectionButton", window.selectionList)
         button:setId("0")
 
-        button.name:setText("None")
+        button.name:setText(textoVazio(tempField))
         if tempValue == 0 then
             focused = 0
         end
@@ -607,7 +624,7 @@ function newPreset()
     local presetWidget = g_ui.createWidget("PresetButton", window.presetsList)
     local presetId = #settings.presets + 1
     presetWidget:setId(presetId)
-    presetWidget.title:setText("New Preset")
+    presetWidget.title:setText(textoVisivel("New Preset"))
     local outfitCopy = table.copy(tempOutfit)
     presetWidget.creature:setOutfit(outfitCopy)
     --  presetWidget.creature:setCenter(true)
@@ -813,7 +830,7 @@ function showPresets()
         for presetId, preset in ipairs(settings.presets) do
             local presetWidget = g_ui.createWidget("PresetButton", window.presetsList)
             presetWidget:setId(presetId)
-            presetWidget.title:setText(preset.title)
+            presetWidget.title:setText(textoVisivel(preset.title))
             presetWidget.creature:setOutfit(preset.outfit)
 
             attachEffectIfValid(presetWidget.creature, preset.auras)
@@ -931,7 +948,7 @@ function showMounts()
 
     local button = g_ui.createWidget("SelectionButton", window.selectionList)
     button:setId(0)
-    button.name:setText("None")
+    button.name:setText(textoVazio("mount"))
     button.state = 0
     focused = 0
 
@@ -993,7 +1010,7 @@ function showFamiliars()
 
     local button = g_ui.createWidget("SelectionButton", window.selectionList)
     button:setId(0)
-    button.name:setText("None")
+    button.name:setText(textoVazio("familiar"))
     focused = 0
     for _, familiarData in ipairs(ServerData.familiars) do
         local button = g_ui.createWidget("SelectionButton", window.selectionList)
@@ -1052,7 +1069,7 @@ function showShaders()
         button.outfit:setCenter(true)
 
         button.outfit:getCreature():setShader("Outfit - Default")
-        button.name:setText("Outfit - Default")
+        button.name:setText(textoVisivel("Outfit - Default"))
         if tempOutfit.shaders == "Outfit - Default" then
             focused = "Outfit - Default"
         end
@@ -1073,7 +1090,7 @@ function showShaders()
 
             button.outfit:getCreature():setShader(shaderData[2])
 
-            button.name:setText(shaderData[2])
+            button.name:setText(textoVisivel(shaderData[2]))
 
             if tempOutfit.shaders == shaderData[2] then
                 focused = shaderData[2]
@@ -1109,7 +1126,7 @@ function showHealthBars()
         button:setId("0")
 
         button.outfit:hide()
-        button.name:setText("None")
+        button.name:setText(textoVazio("healthBar"))
         if tempOutfit.healthBar == 0 then
             focused = 0
         end
@@ -1166,7 +1183,7 @@ function showTitle()
         button:setId("0")
 
 
-        button.name:setText("None")
+        button.name:setText(textoVazio("title"))
         if tempOutfit.tile == 0 then
             focused = 0
         end
@@ -1345,7 +1362,7 @@ end
 
 function onAuraSelect(list, focusedChild, unfocusedChild, reason)
     local auraName = window.appearance.settings["aura"].name:getText()
-    if auraName ~= "None" then
+    if auraName ~= textoVazio("aura") then
         local auraId = tonumber(lastSelectAura)
         if auraId then
             previewCreature:getCreature():detachEffectById(auraId)
@@ -1371,7 +1388,7 @@ end
 
 function onWingsSelect(list, focusedChild, unfocusedChild, reason)
     local wingsName = window.appearance.settings["wings"].name:getText()
-    if wingsName ~= "None" then
+    if wingsName ~= textoVazio("wings") then
         local wingsId = tonumber(lastSelectWings)
         if wingsId then
             previewCreature:getCreature():detachEffectById(wingsId)
@@ -1430,7 +1447,7 @@ function onShaderSelect(list, focusedChild, unfocusedChild, reason)
 end
 
 function onHealthBarSelect(list, focusedChild, unfocusedChild, reason)
-    if window.appearance.settings["healthBar"].name:getText() ~= "None" then
+    if window.appearance.settings["healthBar"].name:getText() ~= textoVazio("healthBar") then
         previewCreature:getCreature():detachEffectById(tonumber(window.appearance.settings["healthBar"].name:getText()))
     end
     if focusedChild then
@@ -1449,7 +1466,7 @@ end
 
 function onEffectBarSelect(list, focusedChild, unfocusedChild, reason)
     local effectName = window.appearance.settings["effects"].name:getText()
-    if effectName ~= "None" then
+    if effectName ~= textoVazio("effects") then
         local effectId = tonumber(lastSelectEffects)
         if effectId then
             previewCreature:getCreature():detachEffectById(effectId)
@@ -1475,7 +1492,7 @@ function onEffectBarSelect(list, focusedChild, unfocusedChild, reason)
 end
 
 function onTitleSelect(list, focusedChild, unfocusedChild, reason)
-    if window.appearance.settings["title"].name:getText() ~= "None" then
+    if window.appearance.settings["title"].name:getText() ~= textoVazio("title") then
         previewCreature:getCreature():clearTitle()
     end
 
@@ -1498,7 +1515,7 @@ end
 
 function updateAppearanceText(widget, text)
     if window.appearance.settings[widget] then
-        window.appearance.settings[widget].name:setText(text)
+        window.appearance.settings[widget].name:setText(textoVisivel(text, widget))
     end
 end
 
