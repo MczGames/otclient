@@ -140,6 +140,14 @@ local function inventoryEvent(player, slot, item, oldItem)
 
     slotPanel.item:setItem(item)
     toggler:setEnabled(not item)
+    if slot == InventorySlotBack then
+        -- a silhueta do slot vazio parece uma bolsa: a dica diz que nao ha nada ali
+        if item then
+            slotPanel.item:removeTooltip()
+        else
+            slotPanel.item:setTooltip(tr('Bolsa: nenhuma equipada'))
+        end
+    end
     slotPanel.item:setWidth(34)
     slotPanel.item:setHeight(34)
     
@@ -550,7 +558,7 @@ end
 function extendedView(extendedView)
     if extendedView then
         if not iconTopMenu then
-            iconTopMenu = modules.client_topmenu.addTopRightToggleButton('inventory', tr('Show inventory'),
+            iconTopMenu = modules.client_topmenu.addTopRightToggleButton('inventory', tr('Mostrar equipamentos'),
                 '/images/topbuttons/inventory', toggle)
             iconTopMenu:setOn(inventoryController.ui:isVisible())
             inventoryController.ui:setBorderColor('black')

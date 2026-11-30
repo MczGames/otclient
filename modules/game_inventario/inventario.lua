@@ -1,7 +1,9 @@
 -- Inventario do personagem: conteineres 14 (itens) e 15 (missao), abertos pelo servidor (canary-jjk
 -- Player::openCharacterContainers; datapack lib/core/inventario.lua). Aqui: filtro por tipo, so os espacos usados mais uma folga
 -- para soltar itens, e a carga (opcode estendido 127 v1, docs/protocolo.md do mmo-jjk).
--- Cliente -> servidor: "1 pedir" (carga atual) e "1 abrir" (reabre as janelas). Tecla: Ctrl+Shift+I.
+-- Cliente -> servidor: "1 pedir" (carga atual) e "1 abrir" (reabre as janelas).
+-- Botoes do topo: inventario (Ctrl+Shift+I) e itens de missao (Ctrl+Shift+M). O painel de equipamentos e o game_inventory.
+-- O "abrir" do servidor abre as duas janelas juntas; a que o jogador nao quer ver fica escondida (mostrar[id]).
 
 local OPCODE = 127
 local ID_INVENTARIO, ID_MISSAO = 14, 15
@@ -15,6 +17,15 @@ local filtro = 'todos'
 local ajustada = false
 local carga = nil -- { peso, cap, velocidade }
 
+local JANELAS = {
+    [ID_INVENTARIO] = { botao = 'inventarioButton', dica = 'Mostrar inventário (Ctrl+Shift+I)', icone = 'inventario',
+        opcao = 'inventario_mostrar' },
+    [ID_MISSAO] = { botao = 'itensMissaoButton', dica = 'Mostrar itens de missão (Ctrl+Shift+M)', icone = 'itens_missao',
+        opcao = 'inventario_mostrar_missao' },
+}
+local mostrar = {} -- [id] = o jogador quer ver a janela (guardado entre sessoes)
+local botoes = {}
+
 local function enviar(texto)
     local protocolo = g_game.getProtocolGame()
     if g_game.isOnline() and protocolo then
@@ -22,8 +33,54 @@ local function enviar(texto)
     end
 end
 
-function abrir()
-    enviar('abrir')
+local function janelaDe(id)
+    local container = g_game.getContainer(id)
+    return container and container.window
+end
+
+local function atualizarBotao(id)
+    if botoes[id] then
+        local janela = janelaDe(id)
+        botoes[id]:setOn(janela ~= nil and janela:isExplicitlyVisible())
+    end
+end
+
+local function querer(id, sim)
+    mostrar[id] = sim
+    g_settings.set(JANELAS[id].opcao, sim)
+end
+
+local function alternarJanela(id)
+    if not g_game.isOnline() then
+        return
+    end
+    local janela = janelaDe(id)
+    if janela and janela:isExplicitlyVisible() then
+        querer(id, false)
+        janela:hide()
+    else
+        querer(id, true)
+        if janela then
+            janela:show()
+            local painel = janela:getParent()
+            if painel and painel:getClassName() == 'UIMiniWindowContainer' then
+                painel:fitAll(janela)
+            else
+                janela:raise()
+            end
+        else
+            enviar('abrir')
+        end
+    end
+    atualizarBotao(id)
+end
+
+function alternar()
+    alternarJanela(ID_INVENTARIO)
+end
+
+function alternarMissao()
+    alternarJanela(ID_MISSAO)
 end
 
 local function nosso(container)
@@ -129,6 +186,22 @@ local function aoAbrir(container)
         ajustada = true
         container.window:setHeight(math.max(container.window:getHeight(), 215))
     end
+    container.window:setVisible(mostrar[container:getId()])
+    atualizarBotao(container:getId())
+end
+
+-- Fechar pelo X da janela tambem vale como escolha. Na reabertura o container antigo fecha, mas ja existe um novo no lugar.
+local function aoFechar(container)
+    local id = container:getId()
+    if not JANELAS[id] then
+        return
+    end
+    addEvent(function()
+        if g_game.isOnline() and not g_game.getContainer(id) then
+            querer(id, false)
+        end
+        atualizarBotao(id)
+    end)
 end
 
 local function aoMudar(container)
@@ -156,9 +229,17 @@ end
 
 function init()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
-    connect(Container, { onOpen = aoAbrir, onSizeChange = aoMudar, onUpdateItem = aoMudar })
+    for id, j in pairs(JANELAS) do
+        mostrar[id] = g_settings.getBoolean(j.opcao, true)
+        botoes[id] = modules.client_topmenu.addRightGameToggleButton(j.botao, tr(j.dica), '/modules/game_hud/images/icones/' .. j.icone,
+            function()
+                alternarJanela(id)
+            end)
+    end
+    connect(Container, { onOpen = aoAbrir, onClose = aoFechar, onSizeChange = aoMudar, onUpdateItem = aoMudar })
     connect(g_game, { onGameStart = aoEntrar })
-    g_keyboard.bindKeyDown('Ctrl+Shift+I', abrir)
+    g_keyboard.bindKeyDown('Ctrl+Shift+I', alternar)
+    g_keyboard.bindKeyDown('Ctrl+Shift+M', alternarMissao)
     if g_game.isOnline() then
         aoEntrar()
     end
@@ -166,7 +247,12 @@ end
 
 function terminate()
     disconnect(g_game, { onGameStart = aoEntrar })
-    disconnect(Container, { onOpen = aoAbrir, onSizeChange = aoMudar, onUpdateItem = aoMudar })
+    disconnect(Container, { onOpen = aoAbrir, onClose = aoFechar, onSizeChange = aoMudar, onUpdateItem = aoMudar })
+    for id, botao in pairs(botoes) do
+        botao:destroy()
+        botoes[id] = nil
+    end
     g_keyboard.unbindKeyDown('Ctrl+Shift+I')
+    g_keyboard.unbindKeyDown('Ctrl+Shift+M')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
 end
