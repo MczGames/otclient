@@ -1,3 +1,5 @@
+-- FusionTsu: clicar em qualquer ponto do mapa leva o personagem ANDANDO ate la, perto ou longe (IrAndando, irandando.lua).
+
 function UIMinimap:onCreate()
     self.autowalk = true
 end
@@ -99,14 +101,9 @@ end
 
 local function onFlagMouseRelease(widget, pos, button)
     if button == MouseLeftButton then
-        local player = g_game.getLocalPlayer()
-        if Position.distance(player:getPosition(), widget.pos) > 250 then
-            modules.game_textmessage.displayStatusMessage(tr('Destination is out of range.'))
-            return false
-        end
-
-        if widget:getParent().autowalk then
-            player:autoWalk(widget.pos)
+        -- FusionTsu: vai andando ate a marca, perto ou longe (IrAndando, irandando.lua); so o clique que comeca e termina nela
+        if widget:getParent().autowalk and IrAndando.cliqueValido(widget, pos, button) then
+            IrAndando.ir(widget.pos)
         end
         return true
 
@@ -166,6 +163,7 @@ function UIMinimap:addFlag(pos, icon, description, temporary)
     end
     flag:setTooltip(description)
     flag.onMouseRelease = onFlagMouseRelease
+    IrAndando.prepararClique(flag)
     flag.onDestroy = function()
         table.removevalue(self.flags, flag)
     end
@@ -281,17 +279,13 @@ function UIMinimap:onMouseRelease(pos, button)
     end
 
     if button == MouseLeftButton then
-        local player = g_game.getLocalPlayer()
         if g_game.getClientVersion() > 1288 and g_keyboard.isCtrlPressed() and g_keyboard.isShiftPressed() then
             return g_game.sendGmTeleport(mapPos)
         end
-        if Position.distance(player:getPosition(), mapPos) > 250 then
-            modules.game_textmessage.displayStatusMessage(tr('Destination is out of range.'))
-            return false
-        end
-
-        if self.autowalk then
-            player:autoWalk(mapPos)
+        -- FusionTsu: vai andando ate o ponto, perto ou longe (IrAndando, irandando.lua); soltar fora do mapa depois de
+        -- apertar nele nao conta
+        if self.autowalk and self:containsPoint(pos) then
+            IrAndando.ir(mapPos)
         end
         return true
     elseif button == MouseRightButton then
@@ -313,6 +307,7 @@ function UIMinimap:onMouseRelease(pos, button)
 end
 
 function UIMinimap:onDragEnter(pos)
+    self.allowNextRelease = false -- FusionTsu: arrastar o mapa nao e clique (senao o proximo soltar levava o personagem)
     self.dragReference = pos
     self.dragCameraReference = self:getCameraPosition()
     return true
