@@ -225,7 +225,7 @@ function calculateVisibleTime(text)
     return math.max(#text * 50, 4000)
 end
 
--- MMO JJK: o servidor (C++ do Canary) manda as mensagens de progressao em ingles e com os nomes de pericia do Tibia;
+-- Fusion Legacy: o servidor (C++ do Canary) manda as mensagens de progressao em ingles e com os nomes de pericia do Tibia;
 -- aqui elas viram portugues com os nomes do projeto (os mesmos da janela de Habilidades, via tr()).
 local PERICIA_EN = {
     ['fist fighting'] = 'Fist Fighting', ['club fighting'] = 'Club Fighting', ['sword fighting'] = 'Sword Fighting',

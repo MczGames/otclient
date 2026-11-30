@@ -146,7 +146,7 @@ void AttachedEffect::draw(const Point& dest, const bool isOnTop, LightView* ligh
                 g_drawPool.addTexturedRect(Rect(point, size), texture, rect, Color::white);
             }
         } else {
-            // Projeto JJK: mesmo tratamento de Effect::draw para efeitos "efx:" (aditivo/centro)
+            // Fusion Legacy: mesmo tratamento de Effect::draw para efeitos "efx:" (aditivo/centro)
             if (drawThing && thingType->isEfeitoAditivo())
                 g_drawPool.setCompositionMode(CompositionMode::ADITIVO, true);
             if (thingType->isEfeitoCentro()) {

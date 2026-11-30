@@ -99,7 +99,7 @@ void Effect::draw(const Point& dest, const bool drawThings, LightView* lightView
     if (drawThings && hasShader())
         g_drawPool.setShaderProgram(g_shaders.getShaderById(m_shaderId), true/*, shaderAction*/);
 
-    // Projeto JJK: brilho aditivo e sprite grande centralizado no tile (ver ThingType::isEfeitoCentro)
+    // Fusion Legacy: brilho aditivo e sprite grande centralizado no tile (ver ThingType::isEfeitoCentro)
     if (drawThings && thingType->isEfeitoAditivo())
         g_drawPool.setCompositionMode(CompositionMode::ADITIVO, true);
 

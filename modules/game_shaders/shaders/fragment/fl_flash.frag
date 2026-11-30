@@ -1,4 +1,4 @@
-// Projeto JJK: flash branco no alvo atingido por tecnica (o servidor liga por ~140 ms com creature:setShader).
+// Fusion Legacy: flash branco no alvo atingido por tecnica (o servidor liga por ~140 ms com creature:setShader).
 uniform sampler2D u_Tex0;
 varying vec2 v_TexCoord;
 

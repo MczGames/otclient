@@ -748,7 +748,7 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
         }
     end
 
-    -- MMO JJK: o login-server (opentibiabr, Go) manda o nome fixo do Tibia pelo id da vocacao; aqui vira a classe do projeto.
+    -- Fusion Legacy: o login-server (opentibiabr, Go) manda o nome fixo do Tibia pelo id da vocacao; aqui vira a classe do projeto.
     local CLASSE_DO_LOGIN = {
         ['None'] = 'Sem classe', ['Sorcerer'] = 'Guerreiro', ['Druid'] = 'Feiticeiro', ['Paladin'] = 'Arqueiro',
         ['Knight'] = 'Guardião',

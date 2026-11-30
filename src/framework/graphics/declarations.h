@@ -37,7 +37,7 @@ enum class CompositionMode
     REPLACE,
     DESTINATION_BLENDING,
     LIGHT,
-    ADITIVO   // projeto JJK: soma a luz do efeito ao que esta embaixo (src_alpha, one)
+    ADITIVO   // Fusion Legacy: soma a luz do efeito ao que esta embaixo (src_alpha, one)
 };
 
 enum class DrawMode
