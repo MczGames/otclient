@@ -69,16 +69,178 @@ EspacoJanela < EspacoMagia
 EspacoHud < EspacoMagia
   background-color: #000000b0
 
+// Pocão (barra.lua): o item no lugar do icone e a quantidade no canto.
+EspacoPocao < UIWidget
+  size: 68 68
+  background-color: #000000b0
+  border-width: 1
+  border-color: #6a5cff60
+  focusable: false
+  $hover:
+    background-color: #ffffff18
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 56 56
+    virtual: true
+    phantom: true
+
+  Label
+    id: tecla
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 2
+    text-auto-resize: true
+    padding: 1 3 1 3
+    font: verdana-11px-rounded
+    background-color: #000000b0
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: qtd
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 2
+    text-auto-resize: true
+    font: Verdana Bold-11px-outline
+    color: #ffffff
+    phantom: true
+
+// Engrenagem da barra: trocar as teclas e mover a barra (barra.lua).
+BarraEngrenagem < UIButton
+  size: 26 26
+  margin-left: 6
+  icon: /modules/game_hud/images/icones/opcoes
+  icon-size: 18 18
+  icon-offset: 4 4
+  background-color: #10142cd8
+  border-width: 1
+  border-color: #6a5cffa0
+  focusable: false
+  phantom: false
+  !tooltip: tr('Configurar a barra')
+  $hover:
+    border-color: #f2c14e
+  $pressed:
+    background-color: #6a5cffd0
+
+BarraMover < UIButton
+  background-color: #10142cc0
+  border-width: 2
+  border-color: #f2c14e
+  !text: tr('Arraste para mover. Toque para terminar.')
+  color: #f2c14e
+  focusable: false
+  phantom: false
+
+BarraCaptura < UIWidget
+  anchors.fill: parent
+  background-color: #05070fd0
+  focusable: true
+
+  Label
+    id: texto
+    anchors.centerIn: parent
+    text-auto-resize: true
+    text-align: center
+    font: Verdana Bold-13px
+    color: #f2c14e
+    phantom: true
+
+BarraConfigLinha < UIWidget
+  height: 28
+  phantom: true
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    width: 130
+    color: #ffffff
+
+  Label
+    id: tecla
+    anchors.left: nome.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 90
+    text-align: center
+    color: #f2c14e
+
+  Button
+    id: alterar
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    size: 84 24
+    !text: tr('Alterar')
+
+BarraConfigJanela < MainWindow
+  size: 360 396
+  !text: tr('Barra de atalhos')
+
+  Panel
+    id: lista
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 224
+    layout:
+      type: verticalBox
+
+  Label
+    id: aviso
+    anchors.top: lista.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    height: 28
+    text-wrap: true
+    text-align: center
+    color: #f2c14e
+
+  Button
+    id: mover
+    anchors.top: aviso.bottom
+    anchors.left: parent.left
+    margin-top: 2
+    size: 158 26
+    !text: tr('Mover a barra')
+
+  Button
+    id: lugarPadrao
+    anchors.top: mover.top
+    anchors.right: parent.right
+    size: 158 26
+    !text: tr('Lugar padrão')
+
+  Button
+    id: padrao
+    anchors.top: mover.bottom
+    anchors.left: parent.left
+    margin-top: 6
+    size: 158 26
+    !text: tr('Teclas padrão')
+
+  Button
+    id: fechar
+    anchors.top: padrao.top
+    anchors.right: parent.right
+    size: 158 26
+    !text: tr('Fechar')
+
 BarraMagiasHud < UIWidget
-  size: 428 68
-  anchors.horizontalCenter: parent.horizontalCenter
-  anchors.bottom: parent.bottom
-  margin-bottom: 170
+  id: barraMagiasHud
+  size: 572 68
   background-color: alpha
   layout:
     type: horizontalBox
     spacing: 4
 
+  EspacoPocao
+    id: pocao1
+  EspacoPocao
+    id: pocao2
   EspacoHud
     id: espaco1
   EspacoHud
@@ -229,7 +391,7 @@ LivroMagiasJanela < MainWindow
     anchors.right: parent.right
     text-auto-resize: true
     text-wrap: true
-    !text: tr('Arraste a magia para um dos 6 espaços da barra (teclas F3 a F8), aqui ou na tela do jogo. Só as magias da barra podem ser usadas.')
+    !text: tr('Arraste a magia para um dos 6 espaços da barra, aqui ou na tela do jogo. Só as magias da barra podem ser usadas.')
     color: #c8ccd4
 
   Panel
