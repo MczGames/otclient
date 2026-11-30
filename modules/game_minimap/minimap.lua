@@ -1,18 +1,61 @@
 local iconTopMenu = nil
 -- @ Minimap
-local minimapWidget = nil -- bot fix
 local otmm = true
 local oldPos = nil
 local fullscreenWidget
 local virtualFloor = 7
+local QUADROS_DIA, LARGURA_DIA, ALTURA_DIA = 48, 48, 44 -- images/dia: um quadro a cada meia hora do jogo
+local ANDAR_TERREO = 7
 local currentDayTime = {
     h = 12,
     m = 0
 }
 
+-- Nome do lugar mais perto (data/mundo_lugares.json), no cabecalho.
+local ALCANCE_LUGAR = { caca = 45, caverna = 12, bairro = 30, cidade = 70, estacao = 8, regiao = 260, zona_verde = 260, zona_amarela = 260,
+    zona_vermelha = 260, zona_preta = 260 }
+local lugares = nil
+
+local function lerLugares()
+    lugares = {}
+    if not g_resources.fileExists('/data/mundo_lugares.json') then
+        return
+    end
+    local ok, dados = pcall(function()
+        return json.decode(g_resources.readFileContents('/data/mundo_lugares.json'))
+    end)
+    for _, l in ipairs(ok and type(dados) == 'table' and dados.lugares or {}) do
+        if l.nome and ALCANCE_LUGAR[l.tipo] then
+            table.insert(lugares, l)
+        end
+    end
+end
+
+local function atualizarLugar(pos)
+    if not lugares then
+        lerLugares()
+    end
+    local nome, melhor = nil, 1
+    for _, l in ipairs(lugares) do
+        -- proporcional ao alcance: um lugar pequeno e perto ganha da regiao inteira
+        local d = math.max(math.abs(l.x - pos.x), math.abs(l.y - pos.y)) / ALCANCE_LUGAR[l.tipo]
+        if d < melhor and (l.z == pos.z or pos.z <= ANDAR_TERREO) then
+            nome, melhor = l.nome, d
+        end
+    end
+    if not nome then
+        nome = pos.z > ANDAR_TERREO and tr('Subsolo') or 'Eryndor'
+    end
+    nome = nome:gsub('%s*%(%d+%-%d+%)$', '')
+    local rotulo = mapController.ui.lugar
+    rotulo:setTooltip(nome)
+    local maximo = math.max(8, math.floor((mapController.ui:getWidth() - 70) / 7))
+    rotulo:setText(#nome > maximo and (nome:sub(1, maximo - 2) .. '..') or nome)
+end
+
 local function refreshVirtualFloors()
-    mapController.ui.layersPanel.layersMark:setMarginTop(((virtualFloor + 1) * 4) - 3)
-    mapController.ui.layersPanel.automapLayers:setImageClip((virtualFloor * 14) .. ' 0 14 67')
+    local diferenca = ANDAR_TERREO - virtualFloor
+    mapController.ui.andar:setText(diferenca == 0 and tr('Térreo') or string.format('%+d', diferenca))
 end
 
 local function onPositionChange()
@@ -38,6 +81,8 @@ local function onPositionChange()
     minimapWidget:setCrossPosition(pos)
     virtualFloor = pos.z
     refreshVirtualFloors()
+    mapController.ui.coordenada:setText(string.format('%d, %d', pos.x, pos.y))
+    atualizarLugar(pos)
 end
 
 mapController = Controller:new()
@@ -68,31 +113,9 @@ Canary: void ProtocolGame::sendTibiaTime(int32_t time)
         onChangeWorldTime(nextH, nextM)
     end, 30000, 'dayTime')
 
-    local position = math.floor((124 / (24 * 60)) * ((hour * 60) + minute))
-    local mainWidth = 31
-    local secondaryWidth = 0
-
-    if (position + 31) >= 124 then
-        secondaryWidth = ((position + 31) - 124) + 1
-        mainWidth = 31 - secondaryWidth
-    end
-
-    mapController.ui.rosePanel.ambients.main:setWidth(mainWidth)
-    mapController.ui.rosePanel.ambients.secondary:setWidth(secondaryWidth)
-
-    if secondaryWidth == 0 then
-        mapController.ui.rosePanel.ambients.secondary:hide()
-    else
-        mapController.ui.rosePanel.ambients.secondary:setImageClip('0 0 ' .. secondaryWidth .. ' 31')
-        mapController.ui.rosePanel.ambients.secondary:show()
-    end
-
-    if mainWidth == 0 then
-        mapController.ui.rosePanel.ambients.main:hide()
-    else
-        mapController.ui.rosePanel.ambients.main:setImageClip(position .. ' 0 ' .. mainWidth .. ' 31')
-        mapController.ui.rosePanel.ambients.main:show()
-    end
+    local quadro = math.floor((currentDayTime.h * 60 + currentDayTime.m) / (24 * 60 / QUADROS_DIA)) % QUADROS_DIA
+    mapController.ui.dia:setImageClip(string.format('%d 0 %d %d', quadro * LARGURA_DIA, LARGURA_DIA, ALTURA_DIA))
+    mapController.ui.dia:setTooltip(string.format('%02d:%02d', currentDayTime.h, currentDayTime.m))
 end
 
 function mapController:onInit()
@@ -156,6 +179,19 @@ function pontosDeBoss(minimap)
     filtrar(minimap)
 end
 
+-- Mapa em HD: o mundo desenhado com a arte do jogo (mmo-jjk tools/mundo/gerar_mapa_hd.py). Sem os arquivos, ou num andar sem
+-- eles, o motor desenha as cores de sempre.
+local ZOOM_HD, CHAVE_ZOOM_HD = 2, 'minimapaZoomHd'
+function ligarMapaHd(minimap)
+    g_satelliteMap.loadFloors(string.format('/data/things/%d', g_game.getClientVersion()), 0, 15)
+    minimap:setSatelliteMode(true)
+    minimap:setFloorSeparatorOpacity(1.0)
+    if not g_settings.getBoolean(CHAVE_ZOOM_HD, false) then -- primeira vez: perto o bastante para ver a arte
+        g_settings.set(CHAVE_ZOOM_HD, true)
+        minimap:setZoom(ZOOM_HD)
+    end
+end
+
 function mapController:onGameStart()
     mapController:registerEvents(g_game, {
         onChangeWorldTime = onChangeWorldTime
@@ -190,6 +226,7 @@ function mapController:onGameStart()
     end
 
     self.ui.minimapBorder.minimap:load()
+    ligarMapaHd(self.ui.minimapBorder.minimap)
     pontosDeBoss(self.ui.minimapBorder.minimap)
     if modules.game_zonas and modules.game_zonas.camadaZonas then
         modules.game_zonas.camadaZonas(self.ui.minimapBorder.minimap)
@@ -253,6 +290,13 @@ function openCyclopediaMap()
     end
 end
 
+-- Mapa tatico (zonas de risco em cor forte, com legenda): a aba do mapa da Enciclopedia.
+function abrirMapaTatico()
+    if modules.game_cyclopedia and modules.game_cyclopedia.abrirMapaTatico then
+        modules.game_cyclopedia.abrirMapaTatico()
+    end
+end
+
 function fullscreen()
     local minimapWidget = mapController.ui.minimapBorder.minimap
     if not minimapWidget then
@@ -308,26 +352,6 @@ function downLayer()
     refreshVirtualFloors()
 end
 
-function onClickRoseButton(dir)
-    if dir == 'north' then
-        mapController.ui.minimapBorder.minimap:move(0, 1)
-    elseif dir == 'north-east' then
-        mapController.ui.minimapBorder.minimap:move(-1, 1)
-    elseif dir == 'east' then
-        mapController.ui.minimapBorder.minimap:move(-1, 0)
-    elseif dir == 'south-east' then
-        mapController.ui.minimapBorder.minimap:move(-1, -1)
-    elseif dir == 'south' then
-        mapController.ui.minimapBorder.minimap:move(0, -1)
-    elseif dir == 'south-west' then
-        mapController.ui.minimapBorder.minimap:move(1, -1)
-    elseif dir == 'west' then
-        mapController.ui.minimapBorder.minimap:move(1, 0)
-    elseif dir == 'north-west' then
-        mapController.ui.minimapBorder.minimap:move(1, 1)
-    end
-end
-
 function resetMap()
     mapController.ui.minimapBorder.minimap:reset()
     local player = g_game.getLocalPlayer()
@@ -347,16 +371,12 @@ function extendedView(extendedView)
             iconTopMenu = modules.client_topmenu.addTopRightToggleButton('miniMap', tr('Show miniMap'),
                 '/images/topbuttons/minimap', toggle)
             iconTopMenu:setOn(mapController.ui:isVisible())
-            mapController.ui:setBorderColor('black')
-            mapController.ui:setBorderWidth(2)
         end
     else
         if iconTopMenu then
             iconTopMenu:destroy()
             iconTopMenu = nil
         end
-        mapController.ui:setBorderColor('alpha')
-        mapController.ui:setBorderWidth(0)
         local mainRightPanel = modules.game_interface.getMainRightPanel()
         if not mainRightPanel:hasChild(mapController.ui) then
             -- Projeto: o HUD (game_hud) leva o minimapa para o canto da tela; tira de la antes de voltar

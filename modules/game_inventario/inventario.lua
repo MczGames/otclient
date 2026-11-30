@@ -33,6 +33,34 @@ local function enviar(texto)
     end
 end
 
+-- Botao direito num equipamento do inventario: equipa; num que esta em uso: volta para o inventario. Ctrl + botao direito
+-- abre o menu do item. No celular o toque longo continua abrindo o menu. Devolve true se tratou o clique.
+local MAX_SLOT = 10
+function cliqueDireito(item, posMouse)
+    local pos = item:getPosition()
+    local slot = SlotsItens and SlotsItens[item:getId()]
+    if g_platform.isMobile() or not slot or not pos or pos.x ~= 65535 then
+        return false
+    end
+    if g_keyboard.isCtrlPressed() then
+        modules.game_interface.createThingMenu(posMouse, item, item, nil)
+        return true
+    end
+    if g_keyboard.getModifiers() ~= KeyboardNoModifier then
+        return false
+    end
+    if pos.y >= 1 and pos.y <= MAX_SLOT then
+        if not g_game.getContainer(ID_INVENTARIO) then
+            return false
+        end
+        -- indice 255: o servidor acha o espaco
+        g_game.move(item, { x = 65535, y = 64 + ID_INVENTARIO, z = 255 }, item:getCount())
+    else
+        g_game.move(item, { x = 65535, y = slot, z = 0 }, 1)
+    end
+    return true
+end
+
 local function janelaDe(id)
     local container = g_game.getContainer(id)
     return container and container.window
@@ -217,6 +245,11 @@ local function aoReceber(protocolo, opcode, msg)
     end
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
+    local barra = modules.game_healthcircle and modules.game_healthcircle.StatusIconBar
+    if barra then
+        local cheia = carga.cap > 0 and carga.peso >= carga.cap
+        barra.setSobrepeso(cheia and math.floor(100 * carga.peso / carga.cap) or nil, carga.velocidade)
+    end
 end
 
 local function aoEntrar()

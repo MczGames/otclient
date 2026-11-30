@@ -29,6 +29,7 @@
 #include <framework/graphics/image.h>
 #include <framework/graphics/texture.h>
 
+#include <algorithm>
 #include <lzma.h>
 
 SatelliteMap g_satelliteMap;
@@ -36,6 +37,10 @@ SatelliteMap g_satelliteMap;
 static constexpr std::string_view PREFIX_SATELLITE = "satellite";
 static constexpr std::string_view PREFIX_MINIMAP   = "minimap";
 static constexpr int SURFACE_FLOOR = 7;
+// Fusion Legacy: pedacos na memoria; acima disso saem os que nao aparecem ha mais tempo.
+static constexpr size_t MAX_CHUNK_TEXTURES = 160;
+// Cor do mar em volta dos pedacos (media da agua do jogo).
+static constexpr uint32_t SEA_COLOR = 0xFFB0622BU;
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -110,7 +115,7 @@ void SatelliteMap::buildFileCache(const std::string& dir)
         if (p != PREFIX_SATELLITE && p != PREFIX_MINIMAP)
             continue;
 
-        if (lod != 16 && lod != 32 && lod != 64)
+        if (lod != 4 && lod != 8 && lod != 16 && lod != 32 && lod != 64)
             continue;
 
         if (floor < 0 || floor > 15)
@@ -142,11 +147,12 @@ void SatelliteMap::draw(const Rect& screenRect, const Position& cameraPos, float
     
     // Match Minimap::draw(): widget color controls the background/alpha only.
     // Satellite chunks are drawn unmodulated to preserve the source imagery.
-    Color background = cameraPos.z == g_gameConfig.getMapSeaFloor() ? Color(0xFFA54C27U) : Color::black;
+    Color background = cameraPos.z <= g_gameConfig.getMapSeaFloor() ? Color(SEA_COLOR) : Color::black;
     background.setAlpha(background.aF() * color.aF());
     g_drawPool.addFilledRect(screenRect, background);
 
     const Point screenCenter = screenRect.center();
+    ++m_frame;
 
     // Composite floors from the surface (floor 7) down to the target floor.
     // Floor 7 is the solid base; higher floors (lower z) paint structures on top
@@ -154,9 +160,12 @@ void SatelliteMap::draw(const Rect& screenRect, const Position& cameraPos, float
     // Render the best LOD for the current scale plus one coarser for smooth transitions.
     const int targetFloor = cameraPos.z;
     const int bestLod    = pickLod(scale);
-    const int coarserLod = (bestLod == 16) ? 32 : 64;
+    const int coarserLod = std::min(bestLod * 2, 64);
 
-    for (int floor = SURFACE_FLOOR; floor >= targetFloor; --floor) {
+    // Underground floors are drawn alone, without the surface below them.
+    for (int floor = std::max(SURFACE_FLOOR, targetFloor); floor >= targetFloor; --floor) {
+        if (targetFloor > SURFACE_FLOOR && floor != targetFloor)
+            continue;
         // Target floor is always fully opaque.
         // Background floors (floor 7 and intermediaries) use floorSeparatorOpacity:
         //   0.0 = hidden → only target floor visible
@@ -216,6 +225,7 @@ void SatelliteMap::draw(const Rect& screenRect, const Position& cameraPos, float
                     }
                 }
 
+                info.lastFrame = m_frame;
                 g_drawPool.addTexturedRect(dest, info.texture, Rect(0, 0, 512, 512));
             }
         }
@@ -223,6 +233,7 @@ void SatelliteMap::draw(const Rect& screenRect, const Position& cameraPos, float
         if (applyOpacity && floorSeparatorOpacity < 1.0f)
             g_drawPool.resetOpacity();
     }
+    releaseOldTextures();
     g_drawPool.setClipRect(oldClipRect);
 }
 
@@ -245,7 +256,7 @@ void SatelliteMap::drawStaticMinimap(const Rect& screenRect, const Position& cam
 
     // Single-floor rendering — coarser LOD first so finer detail paints on top.
     const int bestLod    = pickLod(scale);
-    const int coarserLod = (bestLod == 16) ? 32 : 64;
+    const int coarserLod = std::min(bestLod * 2, 64);
     int seenLod = -1;
     for (const int lod : { coarserLod, bestLod }) {
         if (lod == seenLod) continue;
@@ -298,7 +309,7 @@ void SatelliteMap::drawStaticMinimap(const Rect& screenRect, const Position& cam
 bool SatelliteMap::hasChunksForFloor(const int floor) const
 {
     // Check any LOD
-    for (const int lod : { 16, 32, 64 }) {
+    for (const int lod : { 4, 8, 16, 32, 64 }) {
         if (m_index.count(floor * 100 + lod))
             return true;
     }
@@ -310,7 +321,7 @@ bool SatelliteMap::hasChunksForView(const int floor) const
     // Surface view composites floors [floor, SURFACE_FLOOR].
     // Returns true if any floor in that range has satellite chunks.
     if (floor > SURFACE_FLOOR)
-        return false;
+        return hasChunksForFloor(floor);
     for (int f = floor; f <= SURFACE_FLOOR; ++f) {
         if (hasChunksForFloor(f))
             return true;
@@ -320,7 +331,7 @@ bool SatelliteMap::hasChunksForView(const int floor) const
 
 bool SatelliteMap::hasMinimapChunksForFloor(const int floor) const
 {
-    for (const int lod : { 16, 32, 64 }) {
+    for (const int lod : { 4, 8, 16, 32, 64 }) {
         if (m_mmIndex.count(floor * 100 + lod))
             return true;
     }
@@ -335,14 +346,35 @@ int SatelliteMap::pickLod(const float scale)
 {
     // scale = screen pixels per tile; tilesPerPixel = 1/scale.
     // Native resolution of each LOD: lod/32 tiles per image pixel.
-    //   LOD-16: 0.5 tiles/px  (finest detail, 256-tile chunks)
+    //   LOD-4 : 8 px/tile     (64-tile chunks)
+    //   LOD-8 : 4 px/tile     (128-tile chunks)
+    //   LOD-16: 0.5 tiles/px  (256-tile chunks)
     //   LOD-32: 1.0 tiles/px  (medium,        512-tile chunks)
     //   LOD-64: 2.0 tiles/px  (coarsest,      1024-tile chunks)
     // Choose the finest LOD whose native resolution is not finer than the screen.
     const float tilesPerPixel = 1.f / scale;
+    if (tilesPerPixel <= 0.125f) return 4;
+    if (tilesPerPixel <= 0.25f) return 8;
     if (tilesPerPixel <= 0.5f) return 16;
     if (tilesPerPixel <= 1.0f) return 32;
     return 64;
+}
+
+void SatelliteMap::releaseOldTextures()
+{
+    std::vector<ChunkInfo*> loaded;
+    for (auto& [key, info] : m_chunks) {
+        if (info.texture)
+            loaded.push_back(&info);
+    }
+    if (loaded.size() <= MAX_CHUNK_TEXTURES)
+        return;
+
+    std::ranges::sort(loaded, {}, &ChunkInfo::lastFrame);
+    for (size_t i = 0; i < loaded.size() - MAX_CHUNK_TEXTURES; ++i) {
+        if (m_frame - loaded[i]->lastFrame > 120) // not drawn recently: also safe for frames still in the draw pool
+            loaded[i]->texture = nullptr;
+    }
 }
 
 TexturePtr SatelliteMap::loadChunkTexture(const std::string& path)

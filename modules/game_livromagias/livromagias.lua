@@ -6,7 +6,8 @@
 --   "1 barra a b c d e f"       pede a barra inteira (6 posicoes, "-" = vazio)
 --   "1 salvar n" / "1 aplicar n" grava a barra na build n (1 a 3) / troca a barra pela build n
 --   "1 aprimorar id"            sobe um nivel da magia (o servidor cobra fragmentos e ouro)
---   "1 conjurar id"             conjura a magia (o servidor valida barra, equipamento, mana e recarga)
+--   "1 conjurar id [x y z]"     conjura a magia (o servidor valida barra, equipamento, mana e recarga); x y z e o ponto da
+--                               mira, nas magias de area que caem no chao (campo mira do estado)
 -- Servidor -> cliente (JSON Latin-1): acao "estado" (retrato completo), "pendente" (troca com espera),
 -- "conjurada" (inicia a recarga) e "recusa" (motivo + mensagem).
 --
@@ -165,7 +166,95 @@ local function remover(i)
     pedirBarra(b)
 end
 
-function conjurarEspaco(i)
+-- Arrastar: da lista ou de um espaco para outro. Magia que ja esta na barra troca de lugar com a do destino.
+local function soltarNoEspaco(destino, id)
+    local m = magiaPorId(id)
+    if not m or not m.liberada then
+        return
+    end
+    local b = barraAtual()
+    local origem
+    for i = 1, ESPACOS do
+        if b[i] == id then
+            origem = i
+        end
+    end
+    if origem == destino then
+        return
+    end
+    if origem then
+        b[origem] = b[destino]
+    elseif m.suprema then
+        for i = 1, ESPACOS do
+            local outra = magiaPorId(b[i])
+            if outra and outra.suprema then
+                b[i] = nil
+            end
+        end
+    end
+    b[destino] = id
+    espacoEscolhido = nil
+    pedirBarra(b)
+end
+
+local fantasma = nil -- icone que segue o mouse enquanto a magia e arrastada
+
+local function moverFantasma(pos)
+    if fantasma then
+        fantasma:setPosition({ x = pos.x - 24, y = pos.y - 24 })
+    end
+end
+
+-- pegarId: devolve a magia que este widget leva (nil = nada para arrastar).
+local function tornarArrastavel(w, pegarId)
+    w:setDraggable(true)
+    w.onDragEnter = function(self, pos)
+        local id = pegarId()
+        if not id then
+            return false
+        end
+        self.magiaArrastada, self.arrastou = id, true
+        fantasma = g_ui.createWidget('UIWidget', rootWidget)
+        fantasma:setPhantom(true)
+        fantasma:setSize({ width = 48, height = 48 })
+        fantasma:setImageSource(PASTA_ICONES .. id)
+        fantasma:setOpacity(0.85)
+        moverFantasma(pos)
+        return true
+    end
+    w.onDragMove = function(_, pos)
+        moverFantasma(pos)
+        return true
+    end
+    w.onDragLeave = function(self)
+        self.magiaArrastada = nil
+        if fantasma then
+            fantasma:destroy()
+            fantasma = nil
+        end
+        -- o soltar do arrasto nao conta como clique
+        addEvent(function()
+            if not self:isDestroyed() then
+                self.arrastou = nil
+            end
+        end)
+        return true
+    end
+end
+
+local function aceitarMagia(w, i)
+    w.onDrop = function(_, arrastado)
+        local id = arrastado and arrastado.magiaArrastada
+        if not id then
+            return false
+        end
+        soltarNoEspaco(i, id)
+        return true
+    end
+end
+
+-- mirar: abre a mira mesmo com um alvo selecionado (botao direito no espaco).
+function conjurarEspaco(i, mirar)
     if not dados then
         return
     end
@@ -178,7 +267,25 @@ function conjurarEspaco(i)
         avisoNaTela(tr('Magia em recarga: %.1f s.', falta / 1000))
         return
     end
-    enviar('conjurar ' .. id)
+    local m = magiaPorId(id)
+    local gi = modules.game_interface
+    if not m or (m.mira or 0) <= 0 or not gi.iniciarMira then
+        enviar('conjurar ' .. id)
+        return
+    end
+    -- apertar a tecla de novo com a mira aberta lanca onde o mouse esta
+    if gi.mirando(id) then
+        gi.confirmarMira()
+        return
+    end
+    local alvo = g_game.getAttackingCreature()
+    if alvo and not mirar and not m.mira_sempre then
+        enviar('conjurar ' .. id)
+        return
+    end
+    gi.iniciarMira(id, function(pos)
+        enviar(string.format('conjurar %s %d %d %d', id, pos.x, pos.y, pos.z))
+    end)
 end
 
 function salvarBuild(n)
@@ -246,7 +353,9 @@ local function pintarEspaco(w, i, m, comTecla)
         nome:setColor(m.suprema and COR_SUPREMA or '#ffffff')
         w:setBorderColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
         w:setTooltip(string.format('%s\n%s  |  %d de mana  |  recarga %s s\n%s', m.nome, m.tipo_nome or '',
-            m.mana or 0, textoRecarga(m.recarga_ms or 0), m.descricao or ''))
+            m.mana or 0, textoRecarga(m.recarga_ms or 0), m.descricao or '') ..
+            ((m.mira or 0) > 0 and ('\n' .. (m.mira_sempre and tr('Clique no chão para lançar.') or
+                tr('Sem alvo, clique no chão para lançar (botão direito sempre abre a mira).'))) or ''))
         local falta = restanteMs(m.id)
         tempo:setVisible(falta > 0)
         tempo:setText(falta > 0 and textoTempo(falta) or '')
@@ -285,7 +394,7 @@ local function atualizarTroca()
         rotulo:setText(tr('Trocando a barra em %.1f s (não entre em combate).', falta / 1000))
         rotulo:setColor('#e0a040')
     else
-        rotulo:setText(tr('Troque a barra fora de combate e sem marca de PvP. Máximo de 1 Suprema.'))
+        rotulo:setText(tr('Arraste a magia para o espaço. Na zona protegida a troca é na hora; fora dela, só sem combate. Máximo de 1 Suprema.'))
         rotulo:setColor('#9fa6b2')
     end
 end
@@ -382,6 +491,9 @@ local function atualizarLista()
         eq.onClick = function()
             equipar(m.id)
         end
+        tornarArrastavel(linha, function()
+            return m.liberada and m.id or nil
+        end)
         linha.onDoubleClick = function()
             if m.liberada and not naBarra[m.id] then
                 equipar(m.id)
@@ -401,6 +513,9 @@ local function atualizarJanela()
         pintarEspaco(w, i, magiaPorId(id), false)
         w:setOn(espacoEscolhido == i)
         w.onClick = function()
+            if w.arrastou then
+                return
+            end
             espacoEscolhido = (espacoEscolhido ~= i) and i or nil
             atualizarJanela()
             if espacoEscolhido then
@@ -582,17 +697,41 @@ local function posicionarHud()
     for i = 1, ESPACOS do
         local w = barraHud:getChildById('espaco' .. i)
         w.onClick = function()
-            conjurarEspaco(i)
+            if not w.arrastou then
+                conjurarEspaco(i)
+            end
         end
+        w.onMouseRelease = function(self, pos, botaoMouse)
+            if botaoMouse == MouseRightButton and self:containsPoint(pos) then
+                conjurarEspaco(i, true)
+                return true
+            end
+            return false
+        end
+        tornarArrastavel(w, function()
+            return idNoEspaco(dados and dados.barra, i)
+        end)
+        aceitarMagia(w, i)
     end
     barraHud:setVisible(false)
+    if modules.game_healthcircle then
+        modules.game_healthcircle.StatusIconBar.updatePosition()
+    end
 end
 
 -- Distancia da barra ate o rodape do mapa (o layout do celular muda quando o chat abre ou fecha).
 function definirMargemHud(margem)
     if barraHud then
         barraHud:setMarginBottom(margem)
+        if modules.game_healthcircle then
+            modules.game_healthcircle.StatusIconBar.updatePosition()
+        end
     end
+end
+
+-- Para quem se posiciona em relacao a barra (mensagem de status, game_textmessage). nil sem a barra.
+function margemHud()
+    return barraHud and barraHud:getMarginBottom()
 end
 
 local function aoEntrar()
@@ -630,6 +769,13 @@ function init()
         linha:getChildById('aplicar').onClick = function()
             aplicarBuild(n)
         end
+    end
+    for i = 1, ESPACOS do
+        local w = janela:recursiveGetChildById('espaco' .. i)
+        tornarArrastavel(w, function()
+            return idNoEspaco(dados and dados.barra, i)
+        end)
+        aceitarMagia(w, i)
     end
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
     botao = modules.client_topmenu.addRightGameToggleButton('livroMagiasButton', tr('Livro de magias') .. ' (Ctrl+Shift+L)',

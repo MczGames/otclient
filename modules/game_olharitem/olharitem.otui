@@ -1,30 +1,21 @@
 // Descricao do item (game_olharitem): icone, nome, atributos e linhas. A altura segue o conteudo.
 
-OlharItemAtributo < UIWidget
-  height: 18
+OlharItemCampo < Label
+  text-wrap: true
+  text-vertical-auto-resize: true
+  text-align: topLeft
+  margin-top: 4
+  color: #ffffff
   phantom: true
 
-  Label
-    id: rotulo
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-top: 2
-    text-auto-resize: true
-    color: #9fa6b2
-    phantom: true
-
-  Label
-    id: valor
-    anchors.left: rotulo.right
-    anchors.right: parent.right
-    anchors.top: parent.top
-    margin-left: 10
-    margin-top: 2
-    text-align: topRight
-    text-wrap: true
-    text-vertical-auto-resize: true
-    color: #ffffff
-    phantom: true
+OlharItemAtributo < Label
+  text-wrap: true
+  text-vertical-auto-resize: true
+  text-align: topLeft
+  margin-top: 2
+  margin-left: 14
+  color: #d9d9e6
+  phantom: true
 
 OlharItemLinha < Label
   text-wrap: true

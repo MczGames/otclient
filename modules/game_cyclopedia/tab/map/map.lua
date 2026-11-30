@@ -203,7 +203,9 @@ local function ensureViewFloorsLoaded()
 
     -- Reset when switching game versions
     if assetsDir ~= loadedAssetsDir then
-        g_satelliteMap.clear()
+        if loadedAssetsDir then -- na primeira vez os pedacos ja podem ter sido listados pelo minimapa (game_minimap)
+            g_satelliteMap.clear()
+        end
         loadedFloorSet = {}
         loadedAssetsDir = assetsDir
     end
@@ -362,6 +364,20 @@ function Cyclopedia.alternarMapaTatico()
     end
     local viewBase = UI.InformationBase.InternalBase.DisplayBase.ViewBase1
     viewRadioGroup:selectWidget(taticoLigado and viewBase.MapCheck or viewBase.TaticoCheck)
+end
+
+-- Liga o mapa tatico (botao do minimapa). Devolve false se a aba do mapa nao esta aberta.
+function Cyclopedia.ligarMapaTatico()
+    if not UI or UI:isDestroyed() or not viewRadioGroup then
+        return false
+    end
+    viewRadioGroup:selectWidget(UI.InformationBase.InternalBase.DisplayBase.ViewBase1.TaticoCheck)
+    Cyclopedia.centralizarNoJogador()
+    return true
+end
+
+function Cyclopedia.taticoAberto()
+    return taticoLigado and UI ~= nil and not UI:isDestroyed()
 end
 
 function Cyclopedia.centralizarNoJogador()

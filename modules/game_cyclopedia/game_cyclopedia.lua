@@ -32,6 +32,18 @@ function toggle(defaultWindow)
     show(defaultWindow)
 end
 
+-- Botao do mapa tatico do minimapa: abre a aba do mapa ja no tatico; de novo, fecha.
+function abrirMapaTatico()
+    if not controllerCyclopedia.ui then
+        return
+    end
+    if controllerCyclopedia.ui:isVisible() and Cyclopedia.taticoAberto() then
+        return hide()
+    end
+    show('map')
+    Cyclopedia.ligarMapaTatico()
+end
+
 controllerCyclopedia = Controller:new()
 controllerCyclopedia:setUI('game_cyclopedia')
 

@@ -184,6 +184,9 @@ function UIItem:onMouseRelease(mousePosition, mouseButton)
         g_game.look(item)
         self.cancelNextRelease = true
         return true
+    elseif mouseButton == MouseRightButton and modules.game_inventario and
+        modules.game_inventario.cliqueDireito(item, mousePosition) then
+        return true
     elseif modules.game_interface.processMouseAction(mousePosition, mouseButton, nil, item, item, nil, nil) then
         return true
     end
