@@ -1,0 +1,103 @@
+// Descricao do item (game_olharitem): icone, nome, atributos e linhas. A altura segue o conteudo.
+
+OlharItemAtributo < UIWidget
+  height: 18
+  phantom: true
+
+  Label
+    id: rotulo
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 2
+    text-auto-resize: true
+    color: #9fa6b2
+    phantom: true
+
+  Label
+    id: valor
+    anchors.left: rotulo.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 10
+    margin-top: 2
+    text-align: topRight
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #ffffff
+    phantom: true
+
+OlharItemLinha < Label
+  text-wrap: true
+  text-vertical-auto-resize: true
+  text-align: topLeft
+  margin-top: 4
+  color: #d9cfa8
+  phantom: true
+
+OlharItemJanela < Window
+  id: olharItemWindow
+  width: 300
+  height: 160
+  focusable: false
+
+  UIButton
+    id: fechar
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -30
+    margin-right: -8
+    size: 18 18
+    text: X
+    color: #9fa6b2
+    font: verdana-11px-rounded
+    $hover:
+      color: #ffffff
+
+  UIWidget
+    id: quadro
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 72 72
+    background-color: #00000060
+    border-width: 1
+    border-color: #6a5cff60
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 64 64
+      virtual: true
+      phantom: true
+
+  Label
+    id: nome
+    anchors.top: quadro.top
+    anchors.left: quadro.right
+    anchors.right: parent.right
+    margin-left: 12
+    margin-top: 6
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: qtd
+    anchors.top: nome.bottom
+    anchors.left: nome.left
+    margin-top: 6
+    text-auto-resize: true
+    color: #9fa6b2
+    phantom: true
+
+  UIWidget
+    id: conteudo
+    anchors.top: quadro.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    phantom: true
+    layout:
+      type: verticalBox
+      fit-children: true

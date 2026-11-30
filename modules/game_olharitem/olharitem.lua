@@ -1,0 +1,117 @@
+-- Olhar um item que da para pegar abre esta janela com a descricao. Quem monta os textos e o servidor
+-- (datapack lib/core/olhar_item.lua, opcode estendido 129 v1, docs/protocolo.md do mmo-jjk).
+-- A janela nao pega o foco, para nao parar o personagem. Fecha no X ou com Esc.
+local OPCODE = 129
+local janela = nil
+local textoOlhado = nil -- texto do MESSAGE_LOOK que vem logo depois: fica so no log (game_textmessage)
+
+function fechar()
+    if janela then
+        janela:hide()
+    end
+end
+
+-- game_textmessage pergunta se este texto ja esta na janela (vale uma vez).
+function jaMostrado(texto)
+    if textoOlhado and textoOlhado == texto then
+        textoOlhado = nil
+        return true
+    end
+    return false
+end
+
+local function ajustarAltura()
+    if not janela then
+        return
+    end
+    local conteudo = janela:getChildById('conteudo')
+    local altura = janela:getPaddingTop() + 72 + janela:getPaddingBottom()
+    if conteudo:getChildCount() > 0 then
+        altura = altura + 10 + conteudo:getHeight()
+    end
+    if janela:getHeight() ~= altura then
+        janela:setHeight(altura)
+    end
+    janela:bindRectToParent()
+end
+
+local function porAtributo(conteudo, rotulo, valor)
+    local l = g_ui.createWidget('OlharItemAtributo', conteudo)
+    local r, v = l:getChildById('rotulo'), l:getChildById('valor')
+    r:setText(rotulo)
+    if rotulo == '' then
+        v:setTextAlign(AlignTopLeft)
+        v:setMarginLeft(0)
+    end
+    v.onGeometryChange = function()
+        l:setHeight(math.max(18, v:getHeight() + 4))
+    end
+    v:setText(valor)
+end
+
+local function pertoDoMouse()
+    local pai, mouse = janela:getParent(), g_window.getMousePosition()
+    local x = mouse.x + 24
+    if x + janela:getWidth() > pai:getX() + pai:getWidth() then
+        x = mouse.x - 24 - janela:getWidth()
+    end
+    janela:setPosition({ x = x, y = mouse.y - 40 })
+end
+
+local function aoReceber(protocolo, opcode, msg)
+    if type(msg) ~= 'table' or msg.acao ~= 'item' or not tonumber(msg.id) or not janela then
+        return
+    end
+    textoOlhado = msg.texto
+    local qtd = tonumber(msg.qtd) or 1
+    janela:setText(tr('Descrição do item'))
+    local item = janela:getChildById('quadro'):getChildById('item')
+    item:setItemId(tonumber(msg.id))
+    item:setItemCount(qtd)
+    item:setShowCount(false)
+    janela:getChildById('nome'):setText(msg.nome or '')
+    local q = janela:getChildById('qtd')
+    q:setText(qtd > 1 and tr('Quantidade: %d', qtd) or '')
+
+    local conteudo = janela:getChildById('conteudo')
+    conteudo:destroyChildren()
+    local estavaAberta = janela:isVisible()
+    janela:show()
+    janela:raise()
+    for _, a in ipairs(type(msg.atributos) == 'table' and msg.atributos or {}) do
+        porAtributo(conteudo, tostring(a[1] or ''), tostring(a[2] or ''))
+    end
+    for _, linha in ipairs(type(msg.linhas) == 'table' and msg.linhas or {}) do
+        g_ui.createWidget('OlharItemLinha', conteudo):setText(linha)
+    end
+    if not estavaAberta then
+        pertoDoMouse()
+    end
+    ajustarAltura()
+end
+
+local function aoSair()
+    textoOlhado = nil
+    fechar()
+end
+
+function init()
+    g_ui.importStyle('olharitem')
+    janela = g_ui.createWidget('OlharItemJanela', modules.game_interface.getRootPanel())
+    janela:hide()
+    janela:getChildById('fechar').onClick = fechar
+    janela:getChildById('conteudo').onGeometryChange = ajustarAltura
+    ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
+    g_keyboard.bindKeyDown('Escape', fechar, modules.game_interface.getRootPanel())
+    connect(g_game, { onGameEnd = aoSair })
+end
+
+function terminate()
+    disconnect(g_game, { onGameEnd = aoSair })
+    g_keyboard.unbindKeyDown('Escape', fechar, modules.game_interface.getRootPanel())
+    ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
+    if janela then
+        janela:destroy()
+        janela = nil
+    end
+end

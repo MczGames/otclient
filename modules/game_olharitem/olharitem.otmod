@@ -1,0 +1,7 @@
+Module
+  name: game_olharitem
+  description: Janela com a descricao do item aberta pelo Olhar. Servidor: opcode 129 v1.
+  sandboxed: true
+  scripts: [ olharitem ]
+  @onLoad: init()
+  @onUnload: terminate()

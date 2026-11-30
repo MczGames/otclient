@@ -297,6 +297,11 @@ function displayMessage(mode, text)
         end
     end
 
+    -- descricao de item aberta em janela (game_olharitem): o texto do Olhar fica so no log
+    if mode == MessageModes.Look and modules.game_olharitem and modules.game_olharitem.jaMostrado(text) then
+        return
+    end
+
     if msgtype.screenTarget then
         local label = messagesPanel:recursiveGetChildById(msgtype.screenTarget)
         if msgtype == MessageSettings.loot and not modules.client_options.getOption('showLootMessagesOnScreen') then
