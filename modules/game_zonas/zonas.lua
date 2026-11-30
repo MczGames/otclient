@@ -152,7 +152,7 @@ function camadaZonas(minimap)
         w:setPhantom(true)
         w:setFocusable(false)
         w:setBackgroundColor(COR_MAPA[r.zona] or '#ffffff20')
-        if BORDA_MAPA[r.zona] then
+        if BORDA_MAPA[r.zona] and r.borda ~= false then -- zona feita de varios retangulos (mapa novo): sem moldura
             w:setBorderWidth(1)
             w:setBorderColor(BORDA_MAPA[r.zona])
         end
