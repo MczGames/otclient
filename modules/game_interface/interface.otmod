@@ -40,6 +40,7 @@ Module
     - game_zonas
     - game_inventario
     - game_cacadas
+    - game_olharitem
     - game_instancias
     - game_dialogonpc
     - game_cooldown
