@@ -138,16 +138,20 @@ function controllerNpcTrader:initNpcWindow(creature, buttons)
     self.widthConsole = self.DEFAULT_CONSOLE_WIDTH
     self.isTradeOpen = false
     if creature then
-        self.creatureName = creature:getName() or "Unknown"
+        self.creatureName = creature:getName() or tr('Shop')
         self.outfit = creature:getOutfit()
     else
-        self.creatureName = "Unknown"
+        self.creatureName = tr('Shop')
         self.outfit = "/game_npctrade/assets/images/icon-npcdialog-multiplenpcs"
     end
     self.buttons = buttons or self.buttons or self.buttonsDefault
     self:updateChatButton()
     if not self.ui or not self.ui:isVisible() then
         self:loadHtml('templates/game_npctrader.html')
+    end
+    local busca = self:findWidget('.tradeSearchInput')
+    if busca then
+        busca:mergeStyle({ ['placeholder'] = tr('Type to search') })
     end
     self:setupWindowDragBehavior()
     local creatureOutfit = self:findWidget("#creatureOutfit")
