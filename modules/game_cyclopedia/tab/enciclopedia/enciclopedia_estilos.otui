@@ -1,0 +1,220 @@
+// Enciclopedia: abas Itens e Quests (tab/enciclopedia).
+EncTexto < Label
+  text-wrap: true
+  text-vertical-auto-resize: true
+  text-align: topLeft
+  margin-top: 3
+  margin-right: 8
+  color: #d9d9e6
+  phantom: true
+
+EncTitulo < EncTexto
+  font: verdana-11px-rounded
+  color: #f2c14e
+  margin-top: 10
+
+EncSubtitulo < EncTexto
+  font: verdana-11px-rounded
+  margin-top: 8
+
+EncLink < EncTexto
+  phantom: false
+  $hover:
+    color: #ffffff
+
+EncBotao < Button
+  height: 22
+  margin-top: 6
+  margin-right: 220
+
+EncCategoria < Button
+  height: 24
+  $on:
+    color: #f2c14e
+
+EncFaixa < UIWidget
+  phantom: true
+  margin-top: 3
+  margin-right: 8
+  layout:
+    type: grid
+    cell-size: 40 40
+    cell-spacing: 4
+    flow: true
+
+EncIcone < UIWidget
+  size: 40 40
+  background-color: #00000070
+  border-width: 1
+  border-color: #6a5cff60
+  $hover:
+    border-color: #f2c14e
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 34 34
+    virtual: true
+    phantom: true
+
+  Label
+    id: qtd
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 2
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+EncMonstro < UIWidget
+  height: 36
+  margin-top: 2
+  margin-right: 8
+  background-color: #ffffff08
+  phantom: true
+
+  UICreature
+    id: criatura
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 34 34
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: criatura.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: raridade
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    text-auto-resize: true
+    phantom: true
+
+EncTopoItem < UIWidget
+  height: 72
+  phantom: true
+
+  UIWidget
+    id: quadro
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 72 72
+    background-color: #00000060
+    border-width: 1
+    border-color: #6a5cff60
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 64 64
+      virtual: true
+      phantom: true
+
+  Label
+    id: nome
+    anchors.left: quadro.right
+    anchors.right: parent.right
+    anchors.verticalCenter: quadro.verticalCenter
+    margin-left: 12
+    text-wrap: true
+    text-vertical-auto-resize: true
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+EncLinhaItem < UIWidget
+  height: 40
+  background-color: alpha
+  focusable: false
+  $hover:
+    background-color: #ffffff12
+  $on:
+    background-color: #f2c14e22
+
+  UIItem
+    id: item
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    size: 34 34
+    virtual: true
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: item.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 5
+    height: 14
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: info
+    anchors.left: nome.left
+    anchors.right: parent.right
+    anchors.top: nome.bottom
+    margin-top: 2
+    height: 14
+    color: #9fa6b2
+    phantom: true
+
+EncLinhaQuest < UIWidget
+  height: 42
+  background-color: alpha
+  focusable: false
+  $hover:
+    background-color: #ffffff12
+  $on:
+    background-color: #f2c14e22
+
+  UIWidget
+    id: marca
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin-top: 6
+    margin-bottom: 6
+    margin-left: 4
+    width: 4
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: marca.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 6
+    height: 14
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: info
+    anchors.left: nome.left
+    anchors.right: parent.right
+    anchors.top: nome.bottom
+    margin-top: 2
+    height: 14
+    color: #9fa6b2
+    phantom: true
+
+EncPainel < ScrollablePanel
+  background-color: #0c1020c0
+  border-width: 1
+  border-color: #3a3a78
+  padding: 6
+  layout:
+    type: verticalBox
