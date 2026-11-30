@@ -59,7 +59,7 @@ void Missile::draw(const Point& dest, const bool drawThings, LightView* lightVie
     if (drawThings && hasShader())
         g_drawPool.setShaderProgram(g_shaders.getShaderById(m_shaderId), true/*, shaderAction*/);
 
-    // Projeto JJK: projeteis "efx:" com brilho aditivo e/ou sprite maior que o tile centralizado (ver ThingType::isEfeitoCentro)
+    // Fusion Legacy: projeteis "efx:" com brilho aditivo e/ou sprite maior que o tile centralizado (ver ThingType::isEfeitoCentro)
     if (drawThings && thingType->isEfeitoAditivo())
         g_drawPool.setCompositionMode(CompositionMode::ADITIVO, true);
     Point destino = dest + m_delta * fraction * g_drawPool.getScaleFactor();

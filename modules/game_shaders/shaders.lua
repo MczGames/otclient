@@ -85,13 +85,13 @@ local OUTFIT_SHADERS = { {
     useFramebuffer = true,
     frag = 'shaders/fragment/forge_failed.frag'
 }, {
-    -- Projeto JJK: flash do alvo atingido por tecnica (servidor: TecnicasAtivas.flash)
-    name = 'JJK - Flash',
-    frag = 'shaders/fragment/jjk_flash.frag'
+    -- Fusion Legacy: flash do alvo atingido por tecnica (servidor: TecnicasAtivas.flash)
+    name = 'FL - Flash',
+    frag = 'shaders/fragment/fl_flash.frag'
 }, {
-    name = 'JJK - Kokusen',
+    name = 'FL - Kokusen',
     useFramebuffer = true,
-    frag = 'shaders/fragment/jjk_kokusen.frag'
+    frag = 'shaders/fragment/fl_kokusen.frag'
 }, }
 
 local MOUNT_SHADERS = { {

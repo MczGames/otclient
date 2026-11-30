@@ -1,4 +1,4 @@
-// Projeto JJK: golpe final do combo que abre a janela do critico (Kokusen): corpo escurece e ganha contorno vermelho.
+// Fusion Legacy: golpe final do combo que abre a janela do critico (Kokusen): corpo escurece e ganha contorno vermelho.
 const float offset = 1.0 / 64.0;
 uniform sampler2D u_Tex0;
 varying vec2 v_TexCoord;

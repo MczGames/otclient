@@ -174,7 +174,7 @@ public:
 
     bool isItem() const { return m_category == ThingCategoryItem; }
     bool isEffect() const { return m_category == ThingCategoryEffect; }
-    // Projeto JJK: efeitos marcados pelo nome no appearances (gerar_assets.py). "efx:" seguido de
+    // Fusion Legacy: efeitos marcados pelo nome no appearances (gerar_assets.py). "efx:" seguido de
     // "aditivo" (mistura aditiva, brilho) e/ou "centro" (sprite maior que o tile desenhado centralizado no tile).
     bool isEfeitoAditivo() const { return m_efeitoAditivo; }
     bool isEfeitoCentro() const { return m_efeitoCentro; }

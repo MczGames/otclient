@@ -22,7 +22,7 @@ vocationBoxKnight = nil
 vocationBoxMonk = nil
 vocationBoxExtra = nil
 
--- MMO JJK: cada caixa de classe aponta para a vocacao do projeto (ids de vocations.xml; a 5, suporte_legado, nao aparece).
+-- Fusion Legacy: cada caixa de classe aponta para a vocacao do projeto (ids de vocations.xml; a 5, suporte_legado, nao aparece).
 -- Ordem: Lutador, Mestre das Armas, Mestre das Tecnicas, Controlador, Suporte, Restringido.
 local CAIXA_VOCACAO = {
     vocationBoxSorcerer = 1, vocationBoxDruid = 2, vocationBoxPaladin = 6,
@@ -71,7 +71,7 @@ local filters = {
     groupId = FILTER_GROUP_ANY
 }
 
--- MMO JJK: caixa "Evolucao da tecnica". O servidor (datapack lib/core/tecnicas_ativas.lua) manda o estado das tecnicas da classe
+-- Fusion Legacy: caixa "Evolucao da tecnica". O servidor (datapack lib/core/tecnicas_ativas.lua) manda o estado das tecnicas da classe
 -- pelo opcode estendido 125 (JSON): pontos livres, nivel de cada tecnica, o efeito atual, o ganho do proximo nivel e as variacoes.
 -- "Aumentar nivel" manda "subir N" e "Escolher A/B" manda "variacao N a|b"; o servidor responde com o estado novo. docs/protocolo.md.
 local OPCODE_TECNICAS = 125
@@ -582,7 +582,7 @@ function toggleFilter(widget, selectedWidget)
 end
 
 function resizeWindow()
-    -- MMO JJK: a descricao tem 300 px de largura (varias linhas); a janela precisa de no minimo 670 px
+    -- Fusion Legacy: a descricao tem 300 px de largura (varias linhas); a janela precisa de no minimo 670 px
     spelllistWindow:setWidth(math.max(670, SpelllistSettings['Default'].spellWindowWidth +
                                  SpelllistSettings[SpelllistProfile].iconSize.width - 32))
     spellList:setWidth(

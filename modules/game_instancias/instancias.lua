@@ -1,4 +1,4 @@
--- Janela "Entrada de Instancia". O servidor (datapack/data-jjk/scripts/movements/porta_instancia.lua) abre esta janela pelo opcode
+-- Janela "Entrada de Instancia". O servidor (datapack/data-fl/scripts/movements/porta_instancia.lua) abre esta janela pelo opcode
 -- estendido 121 (JSON) quando o jogador pisa ou usa uma porta de instancia, e reenvia a lista em "atualizar". O jogador escolhe uma
 -- copia e "Entrar" chama /instanciaentrar <masmorra> <n>. O que existe DENTRO da instancia e do servidor (lib/core/masmorra.lua).
 -- Protocolo: docs/protocolo.md.

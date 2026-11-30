@@ -1,7 +1,7 @@
 dofile 'neededtranslations'
 
 -- private variables
--- MMO JJK: portugues (pt-BR) e a lingua principal; ingles e a segunda. O idioma escolhido tambem vale para os textos do
+-- Fusion Legacy: portugues (pt-BR) e a lingua principal; ingles e a segunda. O idioma escolhido tambem vale para os textos do
 -- servidor (o cliente manda a lingua no opcode 1 ao entrar; o comando !idioma troca as duas).
 local defaultLocaleName = 'pt'
 local LINGUAS_DO_JOGO = { pt = true, en = true }
