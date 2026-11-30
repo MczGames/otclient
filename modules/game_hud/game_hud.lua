@@ -18,7 +18,9 @@ local IMG = '/modules/game_hud/images/'
 -- escondido na barra do topo enquanto o HUD esta ativo.
 local BOTOES = {
     { id = 'hudPersonagem',       icone = 'personagem' },
-    { id = 'inventory',           icone = 'inventario' },
+    { id = 'inventarioButton',    icone = 'inventario' },
+    { id = 'itensMissaoButton',   icone = 'itens_missao' },
+    { id = 'inventory',           icone = 'equipamentos' }, -- painel de equipamentos (game_inventory)
     { id = 'battleButton',        icone = 'batalha' },
     { id = 'vipListButton',       icone = 'amigos' },
     { id = 'questLogButton',      icone = 'missoes' },
