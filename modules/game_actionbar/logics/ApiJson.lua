@@ -938,21 +938,18 @@ end
 -- F1 a F12 nos 12 slots da barra 1, pocoes em F1 (vida) e F2 (energia) e as tecnicas padrao da classe
 -- de F3 em diante. Depois disso o perfil e do jogador: o que ele mudar fica salvo e nao e refeito.
 -- FUSIONTSU (28/11/2026): 4 classes. As magias ficam na barra de 6 do livro de magias (game_livromagias, F3 a F8);
--- a barra de acoes usa F1 (pocao de vida), F2 (pocao de mana) e F9 a F12.
+-- as pocoes (F1 e F2) tambem ficam nela (game_livromagias/barra.lua), e a barra de acoes usa F9 a F12.
 local PERFIL_POR_VOCACAO = {
     [1] = "guerreiro", [2] = "feiticeiro", [3] = "arqueiro", [4] = "guardiao"
 }
-local TECLAS_DO_LIVRO = { [3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true }
+local TECLAS_DO_LIVRO = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true }
 local POCAO_CURA, POCAO_ENERGIA = 10040, 10041
 -- palavras das magias (modules/gamelib/spells.lua); slots 3 a 12, na ordem
 local TECNICAS_PADRAO = { "t1", "t2", "t3", "t4", "ep", "ckt", "ds", "t5", "t6", "t7" }
 local TECNICAS_RESTRINGIDO = { "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8" }  -- sem energia: sem ep, ckt e ds
 
 local function montarPerfilDaClasse(nome)
-    local mapeamentos = {
-        { actionBar = 1, actionButton = 1, actionsetting = { useObject = POCAO_CURA, useType = "UseOnYourself" } },
-        { actionBar = 1, actionButton = 2, actionsetting = { useObject = POCAO_ENERGIA, useType = "UseOnYourself" } },
-    }
+    local mapeamentos = {}
     local tecnicas = {}
     for i, palavras in ipairs(tecnicas) do
         mapeamentos[#mapeamentos + 1] = {
@@ -971,7 +968,33 @@ local function montarPerfilDaClasse(nome)
         return lista
     end
 
-    return { actionBarOptions = { mappings = mapeamentos }, chatOff = teclas(), chatOn = teclas() }
+    return { actionBarOptions = { mappings = mapeamentos }, chatOff = teclas(), chatOn = teclas(), pocoesNaBarra = true }
+end
+
+-- Perfil criado antes das pocoes irem para a barra principal: tira dele as pocoes padrao e as teclas F1 e F2 (uma vez so), senao
+-- a mesma tecla usaria a pocao duas vezes. O que o jogador trocou nesses espacos fica.
+local function tirarPocoesDoPerfil(perfil)
+    if perfil.pocoesNaBarra then
+        return false
+    end
+    perfil.pocoesNaBarra = true
+    local mapas = perfil.actionBarOptions and perfil.actionBarOptions.mappings or {}
+    for i = #mapas, 1, -1 do
+        local m = mapas[i]
+        local padrao = m.actionButton == 1 and POCAO_CURA or (m.actionButton == 2 and POCAO_ENERGIA or nil)
+        if m.actionBar == 1 and padrao and m.actionsetting and m.actionsetting.useObject == padrao then
+            table.remove(mapas, i)
+        end
+    end
+    for _, modo in ipairs({ "chatOn", "chatOff" }) do
+        local lista = perfil[modo] or {}
+        for i = #lista, 1, -1 do
+            if lista[i].keysequence == "F1" or lista[i].keysequence == "F2" then
+                table.remove(lista, i)
+            end
+        end
+    end
+    return true
 end
 
 --- Garante e seleciona o perfil da classe. Retorna o nome do perfil (ou nil) e se o perfil atual mudou.
@@ -1005,8 +1028,9 @@ function ApiJson.garantirPerfilDaClasse(vocacao)
         end
     end
 
+    local migrou = tirarPocoesDoPerfil(hotkeySets[nome])
     local atual = options.currentHotkeySetName or hotkeyOptions.currentHotkeySetName
-    if atual == nome and options.currentHotkeySet == hotkeySets[nome] then
+    if not migrou and atual == nome and options.currentHotkeySet == hotkeySets[nome] then
         return nome, false
     end
 

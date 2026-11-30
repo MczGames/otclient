@@ -1163,7 +1163,7 @@ locale = {
     ["Bought %sx %s for %s %s."] = "Você comprou %sx %s por %s %s.",
     ["Sold %sx %s for %s gold."] = "Você vendeu %sx %s por %s de ouro.",
     ["Sold %sx %s for %s %s."] = "Você vendeu %sx %s por %s %s.",
-    ["%s gold transferred to your bank."] = "%s de ouro foram para o seu banco.",
+    ["%s gold transferred to your bank."] = "Você recebeu %s de ouro.",
   }
 }
 

@@ -22,6 +22,7 @@ local tabStack = {}
 local previousType = nil
 local windowTypes = {}
 local magicalArchives = nil
+local quests = nil
 function toggle(defaultWindow)
     if not controllerCyclopedia.ui then
         return
@@ -48,6 +49,7 @@ controllerCyclopedia = Controller:new()
 controllerCyclopedia:setUI('game_cyclopedia')
 
 function controllerCyclopedia:onInit()
+    Cyclopedia.iniciarEnciclopedia()
     -- pre m_gameInitialized
     self:registerEvents(g_game, {
         onParseCyclopediaTracker = function(trackerType, data)
@@ -77,6 +79,7 @@ function controllerCyclopedia:onGameStart()
         contentContainer = controllerCyclopedia.ui:recursiveGetChildById('contentContainer')
         buttonSelection = controllerCyclopedia.ui:recursiveGetChildById('buttonSelection')
         items = buttonSelection:recursiveGetChildById('items')
+        quests = buttonSelection:recursiveGetChildById('quests')
         bestiary = buttonSelection:recursiveGetChildById('bestiary')
         charms = buttonSelection:recursiveGetChildById('charms')
         map = buttonSelection:recursiveGetChildById('map')
@@ -87,7 +90,8 @@ function controllerCyclopedia:onGameStart()
         magicalArchives = buttonSelection:recursiveGetChildById('magicalArchives')
 
         windowTypes = {
-            items = { obj = items, func = showItems },
+            items = { obj = items, func = showItens }, -- tab/enciclopedia
+            quests = { obj = quests, func = showQuests },
             bestiary = { obj = bestiary, func = showBestiary },
             charms = { obj = charms, func = showCharms },
             map = { obj = map, func = showMap },
@@ -100,6 +104,7 @@ function controllerCyclopedia:onGameStart()
 
         g_ui.importStyle("cyclopedia_widgets")
         g_ui.importStyle("cyclopedia_pages")
+        g_ui.importStyle("tab/enciclopedia/enciclopedia_estilos")
 
         controllerCyclopedia:registerEvents(g_game, {
             onResourcesBalanceChange = Cyclopedia.onResourcesBalanceChange,
@@ -315,6 +320,7 @@ end
 
 function controllerCyclopedia:onGameEnd()
     hide()
+    Cyclopedia.esquecerAndamento()
     
     if Cyclopedia.saveTrackerFilters then
         Cyclopedia.saveTrackerFilters("bestiary")
@@ -330,6 +336,7 @@ function controllerCyclopedia:onGameEnd()
 end
 
 function controllerCyclopedia:onTerminate()
+    Cyclopedia.terminarEnciclopedia()
     if trackerButton then
         trackerButton:destroy()
         trackerButton = nil
@@ -458,7 +465,7 @@ function SelectWindow(type, isBackButtonPress)
         end
     end
     if CyclopediaButton then
-        CyclopediaButton:setOn(type == "items" or type == "charms" or type == "map" or type == "houses" or type == "character" or type == "magicalArchives")
+        CyclopediaButton:setOn(type == "items" or type == "quests" or type == "charms" or type == "map" or type == "houses" or type == "character" or type == "magicalArchives")
     end
     if ButtonBossSlot then
         ButtonBossSlot:setOn(type == "bossSlot")

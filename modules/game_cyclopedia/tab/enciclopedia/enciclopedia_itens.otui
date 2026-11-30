@@ -1,0 +1,78 @@
+UIWidget
+  id: enciclopediaItens
+  anchors.fill: parent
+  margin-bottom: 40
+
+  Panel
+    id: categorias
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    width: 130
+    layout:
+      type: verticalBox
+      spacing: 2
+
+  TextEdit
+    id: busca
+    anchors.top: parent.top
+    anchors.left: categorias.right
+    margin-left: 8
+    size: 190 22
+    !placeholder: tr('Buscar item')
+    placeholder-color: #6E706F
+
+  ComboBox
+    id: classe
+    anchors.top: parent.top
+    anchors.left: busca.right
+    margin-left: 8
+    size: 150 22
+
+  CheckBox
+    id: meuNivel
+    anchors.verticalCenter: busca.verticalCenter
+    anchors.left: classe.right
+    margin-left: 10
+    size: 200 16
+    !text: tr('Só até o meu nível')
+
+  EncPainel
+    id: lista
+    anchors.top: busca.bottom
+    anchors.left: categorias.right
+    anchors.bottom: parent.bottom
+    margin-top: 6
+    margin-left: 8
+    width: 330
+    padding-right: 18
+    vertical-scrollbar: listaBarra
+
+  VerticalScrollBar
+    id: listaBarra
+    anchors.top: lista.top
+    anchors.bottom: lista.bottom
+    anchors.right: lista.right
+    margin: 1
+    step: 40
+    pixels-scroll: true
+
+  EncPainel
+    id: detalhe
+    anchors.top: busca.bottom
+    anchors.left: lista.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 6
+    margin-left: 8
+    padding-right: 18
+    vertical-scrollbar: detalheBarra
+
+  VerticalScrollBar
+    id: detalheBarra
+    anchors.top: detalhe.top
+    anchors.bottom: detalhe.bottom
+    anchors.right: detalhe.right
+    margin: 1
+    step: 40
+    pixels-scroll: true

@@ -1,0 +1,48 @@
+UIWidget
+  id: enciclopediaQuests
+  anchors.fill: parent
+  margin-bottom: 40
+
+  ComboBox
+    id: filtro
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 200 22
+
+  EncPainel
+    id: listaQuests
+    anchors.top: filtro.bottom
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-top: 6
+    width: 340
+    padding-right: 18
+    vertical-scrollbar: listaQuestsBarra
+
+  VerticalScrollBar
+    id: listaQuestsBarra
+    anchors.top: listaQuests.top
+    anchors.bottom: listaQuests.bottom
+    anchors.right: listaQuests.right
+    margin: 1
+    step: 40
+    pixels-scroll: true
+
+  EncPainel
+    id: detalheQuest
+    anchors.top: parent.top
+    anchors.left: listaQuests.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 8
+    padding-right: 18
+    vertical-scrollbar: detalheQuestBarra
+
+  VerticalScrollBar
+    id: detalheQuestBarra
+    anchors.top: detalheQuest.top
+    anchors.bottom: detalheQuest.bottom
+    anchors.right: detalheQuest.right
+    margin: 1
+    step: 40
+    pixels-scroll: true
