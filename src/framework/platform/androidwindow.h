@@ -29,6 +29,7 @@
 #include <android/native_window_jni.h>
 #include <jni.h>
 #include <EGL/egl.h>
+#include <atomic>
 #include <queue>
 #include <game-activity/native_app_glue/android_native_app_glue.h>
 
@@ -85,10 +86,6 @@ class AndroidWindow : public PlatformWindow
     void internalDestroySurface();
 
     void processNativeInputEvents();
-
-    void onNativeTouch(int actionType,
-                       uint32_t pointerIndex,
-                       GameActivityMotionEvent* motionEvent);
 
     void processKeyDownOrUp();
     void processTextInput();
@@ -149,6 +146,16 @@ private:
 
     ticks_t m_lastPress = 0;
     bool m_isDragging = false;
+
+    // Varios dedos: o primeiro e o "mouse" (analogico, arrastar). Os outros valem como um toque rapido, sem soltar o
+    // primeiro (andar e usar magia ao mesmo tempo).
+    static constexpr int32_t NO_POINTER = -1;
+    int32_t m_primaryPointer = NO_POINTER;
+    float m_primaryX = 0.f;
+    float m_primaryY = 0.f;
+    std::atomic_bool m_primaryDown = false;
+
+    void pushTouch(EventType type, float x, float y) { m_events.push(NativeEvent(type, x, y)); }
 
     float m_baseDisplayDensity{ DEFAULT_DISPLAY_DENSITY };
     bool m_hasBaseDisplayDensity{ false };

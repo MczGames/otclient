@@ -4,16 +4,27 @@ GameAction < UIButton
 
   UIButton
     id: image
-    size: 48 48
+    size: 58 45
     anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
+    anchors.top: parent.top
     phantom: true
     $checked:
       opacity: 1.0
       background: #00FF0033
     $!checked:
-      opacity: 0.6
+      opacity: 0.85
       background: alpha
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 14
+    text-align: center
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
 
 UIWidget
   anchors.fill: parent
@@ -41,25 +52,33 @@ UIWidget
         anchors.top: parent.top
         margin-left: 15
         margin-top: 4
-        @onSetup: self.image:setImageSource("/images/game/mobile/attack")
+        @onSetup: |
+          self.image:setImageSource("/images/game/mobile/attack")
+          self.nome:setText('Atacar')
       GameAction
         id: look
         anchors.left: parent.left
         anchors.top: attack.bottom
         margin-left: 15
         margin-top: 14
-        @onSetup: self.image:setImageSource("/images/game/mobile/look")
+        @onSetup: |
+          self.image:setImageSource("/images/game/mobile/look")
+          self.nome:setText('Olhar')
       GameAction
         id: follow
         anchors.right: parent.right
         anchors.top: parent.top
         margin-right: 15
         margin-top: 4
-        @onSetup: self.image:setImageSource("/images/game/mobile/follow")
+        @onSetup: |
+          self.image:setImageSource("/images/game/mobile/follow")
+          self.nome:setText('Seguir')
       GameAction
         id: use
         anchors.right: parent.right
         anchors.top: follow.bottom
         margin-right: 15
         margin-top: 14
-        @onSetup: self.image:setImageSource("/images/game/mobile/use")
+        @onSetup: |
+          self.image:setImageSource("/images/game/mobile/use")
+          self.nome:setText('Usar')

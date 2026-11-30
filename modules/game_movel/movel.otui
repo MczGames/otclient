@@ -1,0 +1,109 @@
+MovelBotao < UIButton
+  size: 54 54
+  background-color: #10142cd8
+  border-width: 1
+  border-color: #6a5cffa0
+  focusable: false
+  phantom: false
+
+  $pressed:
+    background-color: #6a5cffd0
+
+  UIWidget
+    id: icone
+    size: 32 32
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-top: 4
+    phantom: true
+
+  Label
+    id: texto
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-bottom: 3
+    height: 13
+    text-align: center
+    font: verdana-9px-bold
+    color: #e6e0ff
+    phantom: true
+
+MovelItemMenu < UIButton
+  size: 116 74
+  background-color: #1b2044
+  border-width: 1
+  border-color: #6a5cff70
+  focusable: false
+
+  $on:
+    border-color: #f2c14e
+
+  $pressed:
+    background-color: #6a5cffd0
+
+  UIWidget
+    id: icone
+    size: 36 36
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-top: 6
+    phantom: true
+
+  Label
+    id: texto
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: icone.bottom
+    anchors.bottom: parent.bottom
+    margin: 2 3 2 3
+    text-align: center
+    text-wrap: true
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+MovelBarra < UIWidget
+  height: 54
+  phantom: true
+  focusable: false
+  layout:
+    type: horizontalBox
+    spacing: 5
+
+MovelMenu < UIWidget
+  id: movelMenu
+  anchors.fill: parent
+  background-color: #05070fd0
+  focusable: false
+  visible: false
+
+  Label
+    id: titulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 14 0 0 24
+    text-auto-resize: true
+    font: Verdana Bold-13px
+    color: #f2c14e
+    phantom: true
+
+  MovelBotao
+    id: fechar
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 6 12 0 0
+    size: 110 44
+
+  ScrollablePanel
+    id: grade
+    anchors.top: fechar.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 8 20 8 20
+    layout:
+      type: grid
+      cell-size: 116 74
+      cell-spacing: 8
+      flow: true

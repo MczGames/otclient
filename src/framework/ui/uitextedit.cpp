@@ -36,6 +36,12 @@
 #include <framework/platform/platformwindow.h>
 #ifdef ANDROID
 #include <framework/platform/androidmanager.h>
+
+namespace {
+    // only compared, never dereferenced
+    const UITextEdit* s_inputTarget = nullptr;
+    const UIWidget* s_inputParent = nullptr;
+}
 #endif
 
 UITextEdit::UITextEdit()
@@ -1369,20 +1375,28 @@ void UITextEdit::onFocusChange(const bool focused, const Fw::FocusReason reason)
                 parent->focusChild(child, reason);
         }
 #ifdef ANDROID
-        // Only show keyboard on user interaction (mouse/touch), not programmatic focus
-        if (getProp(PropEditable) && reason == Fw::MouseFocusReason) {
-            g_androidManager.showKeyboardSoft();
+        // Only show keyboard on user interaction (mouse/touch), not programmatic focus. With the keyboard already
+        // open, a programmatic focus inside the same window ("next field") only retargets the input bar.
+        const UIWidget* parentWidget = getParent().get();
+        if (getProp(PropEditable) && (reason == Fw::MouseFocusReason || (s_inputTarget && s_inputParent == parentWidget && isVisible()))) {
+            s_inputTarget = this;
+            s_inputParent = parentWidget;
+            if (reason == Fw::MouseFocusReason)
+                g_androidManager.showKeyboardSoft();
             // TODO: widget rect is passed for future smart toolbar positioning
             // (toolbar tries above/below/left/right of the input before falling back to above-keyboard)
             const auto& rect = getRect();
-            g_androidManager.showInputPreview(getPreviewText(), rect.x(), rect.y(), rect.width(), rect.height());
+            g_androidManager.showInputPreview(getPreviewText(), rect.x(), rect.y(), rect.width(), rect.height(), isTextHidden());
         }
 #endif
     } else if (getProp(PropSelectable))
         clearSelection();
 #ifdef ANDROID
-    if (!focused && getProp(PropEditable))
+    // the next field is focused before this one loses focus: only the current target closes the input bar
+    if (!focused && s_inputTarget == this) {
+        s_inputTarget = nullptr;
         g_androidManager.hideInputPreview();
+    }
 #endif
     UIWidget::onFocusChange(focused, reason);
 }
@@ -1639,9 +1653,11 @@ bool UITextEdit::onMousePress(const Point& mousePos, const Fw::MouseButton butto
     if (button == Fw::MouseLeftButton) {
 #ifdef ANDROID
         if (getProp(PropEditable)) {
+            s_inputTarget = this;
+            s_inputParent = getParent().get();
             g_androidManager.showKeyboardSoft();
             const auto& rect = getRect();
-            g_androidManager.showInputPreview(getPreviewText(), rect.x(), rect.y(), rect.width(), rect.height());
+            g_androidManager.showInputPreview(getPreviewText(), rect.x(), rect.y(), rect.width(), rect.height(), isTextHidden());
         }
 #endif
         const int pos = getTextPos(mousePos);

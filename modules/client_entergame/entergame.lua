@@ -299,6 +299,10 @@ function EnterGame.init()
 
     updateLabelText()
 
+    if g_platform.isMobile() then
+        EnterGame.layoutMovel()
+    end
+
     enterGame:hide()
 
     connect(g_game, {
@@ -311,6 +315,79 @@ function EnterGame.init()
 
     if g_app.isRunning() and not g_game.isOnline() then
         enterGame:show()
+    end
+end
+
+-- Celular: campos e botoes altos, so o que o jogador usa. O endereco do servidor fica na ultima linha.
+function EnterGame.layoutMovel()
+    local function pos(id, altura, ancoras, margens)
+        local w = enterGame:getChildById(id)
+        w:breakAnchors()
+        for _, a in ipairs(ancoras) do
+            w:addAnchor(a[1], a[2], a[3])
+        end
+        w:setMarginTop(margens.cima or 0)
+        w:setMarginLeft(margens.esq or 0)
+        w:setMarginRight(margens.dir or 0)
+        if altura then
+            w:setHeight(altura)
+        end
+        return w
+    end
+    local TOPO, ESQ, DIR, BASE, MEIO = AnchorTop, AnchorLeft, AnchorRight, AnchorBottom, AnchorVerticalCenter
+    local ROTULO = 78
+
+    for _, w in ipairs(enterGame:getChildren()) do
+        local id = w:getId()
+        if id == 'clientLabel' or id == 'clientComboBox' or id == 'portLabel' or id == 'serverPortTextEdit' or
+            id == 'httpLoginBox' or id == 'autoLoginBox' or id == 'stayLoggedBox' or id == 'rememberEmailTip' or
+            id == 'Forgot_password_email' or id == 'serverListButton' or w:getStyleName() == 'HorizontalSeparator' then
+            w:hide()
+        end
+    end
+
+    enterGame:setSize({ width = 480, height = 250 })
+    local conta = pos('accountNameTextEdit', 42, { { TOPO, 'parent', TOPO }, { ESQ, 'parent', ESQ }, { DIR, 'parent', DIR } }, { esq = ROTULO, cima = 2 })
+    local senha = pos('accountPasswordTextEdit', 42, { { TOPO, 'accountNameTextEdit', BASE }, { ESQ, 'parent', ESQ }, { DIR, 'parent', DIR } }, { esq = ROTULO, cima = 10 })
+    for _, w in ipairs({ conta, senha }) do
+        w:setFont('Verdana Bold-13px')
+        w:setTextAlign(AlignLeftCenter)
+        w:setTextOffset({ x = 4, y = 0 })
+    end
+    local email = pos('emailLabel', nil, { { MEIO, 'accountNameTextEdit', MEIO }, { ESQ, 'parent', ESQ } }, {})
+    local rotuloSenha = pos('passwordLabel', nil, { { MEIO, 'accountPasswordTextEdit', MEIO }, { ESQ, 'parent', ESQ } }, {})
+    for _, w in ipairs({ email, rotuloSenha }) do
+        w:setFont('Verdana Bold-13px')
+        w:setTextAutoResize(true)
+    end
+    local olho = conta:getChildren()[#conta:getChildren()]
+    if olho and olho.setChecked then
+        olho:setMarginRight(4)
+    end
+
+    local lembrar = pos('rememberEmailBox', 48, { { TOPO, 'accountPasswordTextEdit', BASE }, { ESQ, 'parent', ESQ } }, { cima = 12 })
+    lembrar:setWidth(220)
+    lembrar:setText('Lembrar e-mail e senha')
+    lembrar:setImageRect({ x = 0, y = 12, width = 24, height = 24 })
+    lembrar:setTextOffset({ x = 32, y = 0 })
+
+    local entrar = pos('botaoEntrar', 48, { { TOPO, 'accountPasswordTextEdit', BASE }, { DIR, 'parent', DIR } }, { cima = 12 })
+    entrar:setWidth(180)
+    entrar:setFont('Verdana Bold-13px')
+
+    local servidor = pos('serverHostTextEdit', 30, { { TOPO, 'rememberEmailBox', BASE }, { ESQ, 'parent', ESQ }, { DIR, 'parent', DIR } }, { esq = ROTULO, cima = 12 })
+    servidor:setTextAlign(AlignLeftCenter)
+    servidor:setTextOffset({ x = 2, y = 0 })
+    pos('serverLabel', nil, { { MEIO, 'serverHostTextEdit', MEIO }, { ESQ, 'parent', ESQ } }, {})
+    enterGame:getChildById('serverInfoLabel'):hide()
+
+    -- Enter no e-mail vai para a senha; na senha, entra (o OK do teclado vale como Enter)
+    conta.onKeyPress = function(w, tecla)
+        if tecla == KeyEnter and #senha:getText() == 0 then
+            senha:focus()
+            return true
+        end
+        return false
     end
 end
 

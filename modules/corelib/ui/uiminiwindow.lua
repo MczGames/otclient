@@ -85,7 +85,36 @@ function UIMiniWindow:maximize(dontSave)
     signalcall(self.onMaximize, self)
 end
 
+-- Celular: os botoes do cabecalho tem 12 px no PC, impossiveis de acertar com o dedo.
+local function ampliarCabecalho(janela)
+    local LADO = 24
+    for _, id in ipairs({ 'closeButton', 'minimizeButton', 'toggleFilterButton', 'contextMenuButton', 'newWindowButton', 'lockButton' }) do
+        local b = janela:getChildById(id)
+        if b and b:getWidth() > 0 then
+            b:setSize({ width = LADO, height = LADO })
+            b:setImageSize({ width = LADO, height = LADO })
+        end
+    end
+    -- janela estreita: no celular ficam so fechar, minimizar e o filtro/menu
+    for _, id in ipairs({ 'newWindowButton', 'lockButton' }) do
+        local b = janela:getChildById(id)
+        if b then
+            b:hide()
+        end
+    end
+    for _, id in ipairs({ 'miniwindowHeader', 'miniwindowTopBar' }) do
+        local w = janela:getChildById(id)
+        if w then
+            w:setHeight(LADO + 2)
+        end
+    end
+    janela.minimizedHeight = LADO + 6
+end
+
 function UIMiniWindow:setup()
+    if g_platform.isMobile() then
+        ampliarCabecalho(self)
+    end
     self:getChildById('closeButton').onClick = function()
         self:close()
     end

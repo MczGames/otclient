@@ -486,7 +486,7 @@ end
 local function colocarPainel()
     local salvo = g_settings.getNode(CHAVE_POS)
     local tela = rootWidget:getSize()
-    local x, y = tonumber(salvo and salvo.x) or 12, tonumber(salvo and salvo.y) or 110
+    local x, y = tonumber(salvo and salvo.x) or (g_platform.isMobile() and 184 or 12), tonumber(salvo and salvo.y) or (g_platform.isMobile() and 28 or 110)
     painel:setPosition({ x = math.max(0, math.min(x, tela.width - painel:getWidth())), y = math.max(0, math.min(y, tela.height - 40)) })
 end
 

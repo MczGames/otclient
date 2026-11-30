@@ -1787,6 +1787,11 @@ function getBottomSplitter()
 end
 
 function findContentPanelAvailable(child, minContentHeight)
+    -- celular: o lado direito e do minimapa e dos atalhos de toque; as janelas abrem a esquerda
+    if g_platform.isMobile() and gameLeftPanel:isVisible() and gameLeftPanel:fits(child, minContentHeight, 0) >= 0 then
+        return gameLeftPanel
+    end
+
     if gameSelectedPanel and gameSelectedPanel:isVisible() and gameSelectedPanel:fits(child, minContentHeight, 0) >= 0 then
         return gameSelectedPanel
     end
@@ -1970,7 +1975,7 @@ function applyExtendedViewLayout(extendedView)
             gameBottomPanel:bindRectToParent()
             gameBottomPanel:setDraggable(true)
         else
-            gameBottomPanel:setWidth(g_window.getWidth() - mobileConfig.mobileWidthJoystick -
+            gameBottomPanel:setWidth(rootWidget:getWidth() - mobileConfig.mobileWidthJoystick -
                 mobileConfig.mobileWidthShortcuts)
             gameBottomPanel:setPosition({
                 x = mobileConfig.mobileWidthJoystick,

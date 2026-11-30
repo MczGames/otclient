@@ -245,6 +245,20 @@ local function onCancelWalk(player)
     player:lockWalk(50)
 end
 
+--- Analogico do celular: passa pelo mesmo controle de passos do teclado. Antes ele mandava um pacote a cada 20 ms e o
+--- servidor derrubava a conexao (limite de pacotes por segundo).
+local INTERVALO_ANALOGICO = 90
+local ultimoAnalogico = 0
+
+local function andarAnalogico(dir)
+    local agora = g_clock.millis()
+    if agora - ultimoAnalogico < INTERVALO_ANALOGICO then
+        return
+    end
+    ultimoAnalogico = agora
+    walk(dir)
+end
+
 --- Initializes the WalkController.
 function WalkController:onInit()
     bindKeys()
@@ -269,7 +283,7 @@ function WalkController:onGameStart()
     })
 
     modules.game_interface.getRootPanel().onFocusChange = stopSmartWalk
-    modules.game_joystick.addOnJoystickMoveListener(function(dir) g_game.walk(dir) end)
+    modules.game_joystick.addOnJoystickMoveListener(andarAnalogico)
 
     if not g_game.isOfficialTibia() then
         g_game.enableFeature(GameForceFirstAutoWalkStep)

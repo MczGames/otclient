@@ -38,7 +38,7 @@ public:
     void hideKeyboard();
 
     // Input preview toolbar: positioned near the focused widget
-    void showInputPreview(const std::string& text, int widgetX = -1, int widgetY = -1, int widgetW = -1, int widgetH = -1);
+    void showInputPreview(const std::string& text, int widgetX = -1, int widgetY = -1, int widgetW = -1, int widgetH = -1, bool hidden = false);
     void updateInputPreview(const std::string& text);
     void hideInputPreview();
 

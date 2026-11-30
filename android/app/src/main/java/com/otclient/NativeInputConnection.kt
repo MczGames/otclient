@@ -38,8 +38,18 @@ class NativeInputConnection(
         return super.sendKeyEvent(event)
     }
 
+    // Tecla de acao do teclado (OK): vale como Enter no jogo
+    override fun performEditorAction(actionCode: Int): Boolean {
+        targetView.enter()
+        return true
+    }
+
     // Typed text
     override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
+        if (text.toString() == "\n") {
+            targetView.enter()
+            return true
+        }
         nativeCommitText(text.toString())
         return super.commitText(text, newCursorPosition)
     }
