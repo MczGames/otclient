@@ -42,6 +42,12 @@
                 android:name="android.app.lib_name"
                 android:value="otclient" />
         </activity>
+        <activity
+            android:name="com.otclient.RestartActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:process=":reinicio"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 
 </manifest>

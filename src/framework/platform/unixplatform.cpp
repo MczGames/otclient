@@ -28,6 +28,9 @@
 #include <unistd.h>
 #include <framework/stdext/stdext.h>
 #include <framework/core/eventdispatcher.h>
+#ifdef ANDROID
+#include <framework/platform/androidmanager.h>
+#endif
 
 #include <sys/stat.h>
 
@@ -148,7 +151,10 @@ bool Platform::openUrl(std::string url, bool now)
         url.insert(0, "http://");
 
     const auto& action = [url] {
-#if defined(__APPLE__)
+#if defined(ANDROID)
+        g_androidManager.openUrl(url);
+        return true;
+#elif defined(__APPLE__)
         return system(fmt::format("open {}", url).c_str()) == 0;
 #else
         return system(fmt::format("xdg-open {}", url).c_str()) == 0;

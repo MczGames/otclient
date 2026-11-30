@@ -39,6 +39,9 @@
 #include "framework/platform/crashhandler.h"
 #include "framework/platform/platform.h"
 #include "framework/proxy/proxy.h"
+#ifdef ANDROID
+#include <framework/platform/androidmanager.h>
+#endif
 
 #ifdef FRAMEWORK_NET
 #ifdef __EMSCRIPTEN__
@@ -201,8 +204,12 @@ void Application::close()
 void Application::restart()
 {
     g_lua.callGlobalField<bool>("g_app", "onRestart");
+#ifdef ANDROID
+    g_androidManager.restartApp();
+#else
     g_platform.spawnProcess(g_resources.getBinaryPath(), m_startupArgs);
     exit();
+#endif
 }
 
 std::string Application::getOs()
