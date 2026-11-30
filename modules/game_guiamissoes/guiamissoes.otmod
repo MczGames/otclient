@@ -1,0 +1,7 @@
+Module
+  name: game_guiamissoes
+  description: Guia de missoes da Ilha Inicial: icones nos NPCs e no minimapa, areas dos monstros, seta e painel. Servidor: opcode 131 v1.
+  sandboxed: true
+  scripts: [ guiamissoes ]
+  @onLoad: init()
+  @onUnload: terminate()

@@ -242,6 +242,11 @@ local function planejar(pos, destino)
     return nil
 end
 
+-- Pontos de passagem de pos ate destino (para a seta do guia de missoes), ou nil sem caminho a pe.
+function IrAndando.planejar(pos, destino)
+    return planejar(pos, destino)
+end
+
 local function andar_ate(alvo)
     local player = g_game.getLocalPlayer()
     if not player then

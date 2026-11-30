@@ -165,7 +165,7 @@ local infoPopUp = {
     [eventCategory.CLIENT_EVENT_TYPE_LEVEL] = {
         {
             title = "Nível %d!",
-            description = "Sua vida, energia amaldiçoada e capacidade aumentaram.",
+            description = "Sua vida, mana e capacidade aumentaram.",
             img = "/game_notifications/assets/images/nodo/icon-infobanner-levelup"
         }
     },

@@ -579,6 +579,9 @@ function Cyclopedia.loadMap()
     end
 
     criarNomesDoMundo(minimapWidget)
+    if modules.game_guiamissoes and modules.game_guiamissoes.camada then -- missoes: icones e areas
+        modules.game_guiamissoes.camada(minimapWidget)
+    end
     configurarFerramentas()
 
     refreshVirtualFloors()

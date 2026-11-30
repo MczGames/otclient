@@ -1,0 +1,135 @@
+// Guia de missoes (game_guiamissoes): icone sobre o NPC, marcas do minimapa, seta na tela do jogo e painel.
+
+GuiaMarca < UIWidget
+  size: 18 18
+  image-smooth: true
+  focusable: false
+
+GuiaArea < UIWidget
+  phantom: true
+  focusable: false
+  image-smooth: true
+
+GuiaSeta < UIWidget
+  size: 64 64
+  phantom: true
+  focusable: false
+  image-smooth: true
+  visible: false
+
+  Label
+    id: distancia
+    anchors.top: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+GuiaLinha < UIWidget
+  height: 60
+  background-color: #ffffff0a
+  border-width: 1
+  border-color: #ffffff18
+
+  $on:
+    background-color: #f2b82e22
+    border-color: #f2b82e90
+
+  UIWidget
+    id: icone
+    size: 24 24
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin: 5 0 0 5
+    image-smooth: true
+    phantom: true
+
+  Label
+    id: titulo
+    anchors.left: icone.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 5 5 0 6
+    font: verdana-11px-rounded
+    color: #ffe9a0
+    phantom: true
+
+  Label
+    id: texto
+    anchors.left: titulo.left
+    anchors.right: parent.right
+    anchors.top: titulo.bottom
+    margin-top: 2
+    margin-right: 5
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #d8dce6
+    phantom: true
+
+  UIWidget
+    id: ir
+    size: 92 18
+    anchors.left: titulo.left
+    anchors.bottom: parent.bottom
+    margin-bottom: 4
+    background-color: #2c3a56
+    border-width: 1
+    border-color: #6f86b8
+    text-align: center
+    color: #ffffff
+    $hover:
+      background-color: #3c5078
+
+  Label
+    id: lugar
+    anchors.left: ir.right
+    anchors.right: parent.right
+    anchors.verticalCenter: ir.verticalCenter
+    margin-left: 6
+    margin-right: 4
+    color: #9fb0cc
+    phantom: true
+
+GuiaPainel < UIWidget
+  width: 290
+  height: 40
+  background-color: #0b0e16d8
+  border-width: 1
+  border-color: #f2b82e80
+  draggable: true
+  focusable: false
+  visible: false
+
+  Label
+    id: cabecalho
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin: 6 0 0 8
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #f2c860
+    phantom: true
+
+  UIWidget
+    id: recolher
+    size: 18 18
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 3 4 0 0
+    text-align: center
+    color: #ffffff
+    background-color: #ffffff14
+    $hover:
+      background-color: #ffffff30
+
+  UIWidget
+    id: lista
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 26 5 0 5
+    height: 10
+    layout:
+      type: verticalBox
+      spacing: 4
