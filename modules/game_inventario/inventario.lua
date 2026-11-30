@@ -245,6 +245,11 @@ local function aoReceber(protocolo, opcode, msg)
     end
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
+    local barra = modules.game_healthcircle and modules.game_healthcircle.StatusIconBar
+    if barra then
+        local cheia = carga.cap > 0 and carga.peso >= carga.cap
+        barra.setSobrepeso(cheia and math.floor(100 * carga.peso / carga.cap) or nil, carga.velocidade)
+    end
 end
 
 local function aoEntrar()

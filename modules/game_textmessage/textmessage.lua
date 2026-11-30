@@ -208,7 +208,9 @@ local function posicionarStatus()
     local livro = modules.game_livromagias
     local margem = livro and livro.margemHud and livro.margemHud()
     if label and margem then
-        label:setMarginBottom(math.max(7, margem - FOLGA_STATUS - label:getHeight()))
+        local barra = modules.game_healthcircle and modules.game_healthcircle.StatusIconBar
+        local alturaBarra = barra and barra.altura() or 0
+        label:setMarginBottom(math.max(7, margem - FOLGA_STATUS - alturaBarra - label:getHeight()))
         messagesPanel:raise()
     end
 end

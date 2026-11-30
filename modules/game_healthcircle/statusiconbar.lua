@@ -1,5 +1,5 @@
 -- Status Icon Bar Module
--- Vertical dynamic bar for player state icons, positioned to the left of health circle.
+-- Barra de status: icones de condicao em linha, no mapa, logo abaixo das magias equipadas (game_livromagias).
 ConditionsHUD = {}
 StatusIconBar = {}
 
@@ -12,14 +12,13 @@ local hudRetryEvents = {}
 local config = {
     maxIcons = 8,
     iconSize = 20,
-    topBottomSize = 10,
-    baseMarginRight = 10,
-    shrinkTime = 220,
-    shrinkInterval = 30
+    folga = 4,      -- entre as magias e a barra
+    margemPadrao = 60 -- sem a barra de magias
 }
 
 local SETTINGS_FILE = '/settings_conditions_hud.json'
-local DECORATIVE_CHILD_COUNT = 2
+local DECORATIVE_CHILD_COUNT = 0
+local sobrepeso = false
 local SELECTED_COLOR = '#585858'
 local ROW_COLOR_ODD = '#484848'
 local ROW_COLOR_EVEN = '#414141'
@@ -458,7 +457,21 @@ local function hasAnyGoshnarState(states)
                Player.isStateActive(states, PlayerStates.GoshnarTaint5)
 end
 
+-- Carga em 100% ou mais: pct da carga e velocidade em %. nil tira o icone.
+function StatusIconBar.setSobrepeso(pct, velocidade)
+    sobrepeso = pct ~= nil
+    local condition = conditionLookup['condition_sobrepeso']
+    if condition and sobrepeso then
+        condition.tooltip = string.format('Sobrepeso: carga em %d%%. Velocidade: %d%%.\nAcima de 100%%, o peso deixa o personagem mais lento.', pct, velocidade)
+    end
+    StatusIconBar.refreshIcons()
+end
+
 function StatusIconBar.isConditionActive(player, condition, states)
+    if condition.id == 'condition_sobrepeso' then
+        return sobrepeso
+    end
+
     if condition.skull then
         return player:getSkull() == condition.skull
     end
@@ -522,27 +535,10 @@ local function applyIconWidgetStyle(container, condition)
     end
 end
 
-local function cancelWidgetEvent(widget, eventName)
-    if widget and widget[eventName] then
-        removeEvent(widget[eventName])
-        widget[eventName] = nil
-    end
-end
-
-local function setWidgetIconOpacity(widget, opacity)
-    local icon = widget and widget:getChildById('icon')
-    if icon then
-        icon:setOpacity(opacity)
-    end
-end
-
 local function removeIconWidget(widget)
     if not widget or not statusIconPanel or not statusIconPanel:hasChild(widget) then
         return
     end
-
-    cancelWidgetEvent(widget, 'shrinkInEvent')
-    cancelWidgetEvent(widget, 'shrinkOutEvent')
 
     if widget.conditionId then
         activeIcons[widget.conditionId] = nil
@@ -555,70 +551,11 @@ local function removeIconWidget(widget)
         statusIconPanel:setVisible(false)
     end
 
-    StatusIconBar.updateWidgetHeight()
-end
-
-function StatusIconBar.shrinkIn(widget, time)
-    if not widget or not statusIconPanel or not statusIconPanel:hasChild(widget) then
-        return
-    end
-
-    cancelWidgetEvent(widget, 'shrinkInEvent')
-    cancelWidgetEvent(widget, 'shrinkOutEvent')
-
-    widget.realHeight = widget.realHeight or widget:getHeight()
-    local progress = math.min(1, math.max(0, time / config.shrinkTime))
-    local height = math.max(1, math.floor(widget.realHeight * progress))
-
-    widget:setHeight(height)
-    setWidgetIconOpacity(widget, progress)
-
-    if progress >= 1 then
-        cancelWidgetEvent(widget, 'shrinkInEvent')
-        widget:setHeight(widget.realHeight)
-        setWidgetIconOpacity(widget, 1.0)
-        StatusIconBar.updateWidgetHeight()
-        return
-    end
-
-    widget.shrinkInEvent = scheduleEvent(function()
-        StatusIconBar.shrinkIn(widget, time + config.shrinkInterval)
-    end, config.shrinkInterval)
-
-    StatusIconBar.updateWidgetHeight()
-end
-
-function StatusIconBar.shrinkOut(widget, time)
-    if not widget or not statusIconPanel or not statusIconPanel:hasChild(widget) then
-        return
-    end
-
-    cancelWidgetEvent(widget, 'shrinkInEvent')
-    cancelWidgetEvent(widget, 'shrinkOutEvent')
-
-    widget.realHeight = widget.realHeight or widget:getHeight()
-    local opacity = time / config.shrinkTime
-    local height = math.floor(widget.realHeight * math.min((time / config.shrinkTime) * 1.5, 1))
-
-    if opacity <= 0 or height <= 0 then
-        removeIconWidget(widget)
-        return
-    end
-
-    setWidgetIconOpacity(widget, opacity)
-    widget:setHeight(height)
-
-    widget.shrinkOutEvent = scheduleEvent(function()
-        StatusIconBar.shrinkOut(widget, time - config.shrinkInterval)
-    end, config.shrinkInterval)
-
-    StatusIconBar.updateWidgetHeight()
+    StatusIconBar.updatePosition()
 end
 
 function StatusIconBar.clearAll()
     for _, container in pairs(activeIcons) do
-        cancelWidgetEvent(container, 'shrinkInEvent')
-        cancelWidgetEvent(container, 'shrinkOutEvent')
         if statusIconPanel and statusIconPanel:hasChild(container) then
             container:destroy()
         end
@@ -630,44 +567,22 @@ function StatusIconBar.clearAll()
     end
 end
 
-function StatusIconBar.updatePosition()
-    if not statusIconPanel or not healthCircle or not g_game.isOnline() then
-        return
+-- Altura ocupada entre as magias e a mensagem de status (game_textmessage); 0 com a barra vazia.
+function StatusIconBar.altura()
+    if not statusIconPanel or not statusIconPanel:isExplicitlyVisible() then
+        return 0
     end
-
-    local healthX = healthCircle:getX()
-    local healthY = healthCircle:getY()
-    local healthHeight = imageSizeBroad or 0
-
-    local panelWidth = statusIconPanel:getWidth()
-    local panelHeight = statusIconPanel:getHeight()
-
-    local x = healthX - panelWidth - config.baseMarginRight
-    local y = healthY + (healthHeight / 2) - (panelHeight / 2)
-
-    statusIconPanel:setX(x)
-    statusIconPanel:setY(y)
+    return statusIconPanel:getHeight() + config.folga
 end
 
-function StatusIconBar.updateWidgetHeight()
+function StatusIconBar.updatePosition()
     if not statusIconPanel then
         return
     end
-
-    local height = 0
-    local childCount = statusIconPanel:getChildCount()
-    for i = 1, childCount do
-        local child = statusIconPanel:getChildByIndex(i)
-        if child then
-            height = height + child:getHeight()
-            if i > 1 then
-                height = height + 1
-            end
-        end
-    end
-
-    statusIconPanel:setHeight(height)
-    StatusIconBar.updatePosition()
+    local livro = modules.game_livromagias
+    local margem = livro and livro.margemHud and livro.margemHud()
+    margem = margem and (margem - config.folga - statusIconPanel:getHeight()) or config.margemPadrao
+    statusIconPanel:setMarginBottom(math.max(0, margem))
 end
 
 function StatusIconBar.refreshIcons()
@@ -706,14 +621,7 @@ function StatusIconBar.refreshIcons()
 
     for conditionId, container in pairs(activeIcons) do
         if not activeById[conditionId] then
-            if not container.shrinkOutEvent and statusIconPanel:hasChild(container) then
-                StatusIconBar.shrinkOut(container, config.shrinkTime)
-            end
-        elseif container.shrinkOutEvent then
-            cancelWidgetEvent(container, 'shrinkOutEvent')
-            local currentHeight = container:getHeight()
-            local currentTime = math.floor((currentHeight / math.max(container.realHeight or 1, 1)) * config.shrinkTime)
-            StatusIconBar.shrinkIn(container, currentTime)
+            removeIconWidget(container)
         end
     end
 
@@ -723,13 +631,7 @@ function StatusIconBar.refreshIcons()
             container = g_ui.createWidget('StatusIconContainer', statusIconPanel)
             container:setId('stateicon_' .. condition.id)
             container.conditionId = condition.id
-            container.realHeight = container:getHeight()
-            container:setHeight(1)
-            setWidgetIconOpacity(container, 0.0)
             activeIcons[condition.id] = container
-            StatusIconBar.shrinkIn(container, 0)
-        else
-            container.realHeight = container.realHeight or container:getHeight()
         end
 
         container:setTooltip(condition.tooltip or '')
@@ -739,12 +641,12 @@ function StatusIconBar.refreshIcons()
     for index, condition in ipairs(activeConditions) do
         local container = activeIcons[condition.id]
         if container then
-            statusIconPanel:moveChildToIndex(container, index + 1)
+            statusIconPanel:moveChildToIndex(container, index)
         end
     end
 
     statusIconPanel:setVisible(statusIconPanel:getChildCount() > DECORATIVE_CHILD_COUNT)
-    StatusIconBar.updateWidgetHeight()
+    StatusIconBar.updatePosition()
 end
 
 local function ensureHudSetup(retries)
@@ -785,6 +687,7 @@ function StatusIconBar.onGameStart()
 end
 
 function StatusIconBar.onGameEnd()
+    sobrepeso = false
     StatusIconBar.clearAll()
 end
 
@@ -795,10 +698,7 @@ function StatusIconBar.init()
 
     if not statusIconPanel then
         statusIconPanel = g_ui.createWidget('StatusIconPanel', mapPanel)
-        g_ui.createWidget('StatusIconTop', statusIconPanel)
-        g_ui.createWidget('StatusIconBottom', statusIconPanel)
         statusIconPanel:setVisible(false)
-        statusIconPanel:setHeight(config.topBottomSize * 2 + 1)
         StatusIconBar.updatePosition()
     end
 

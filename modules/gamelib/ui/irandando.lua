@@ -121,6 +121,38 @@ local function alcanca(de, ate)
     return resultado == PathFindResults.Ok
 end
 
+-- Destino ocupado (NPC, criatura, balcao...): o tile livre e alcancavel mais perto dele. Sem isto o motor diz que nao ha caminho
+-- ate um NPC, e o personagem ia pelos pontos de passagem, dando uma volta grande.
+local RAIO_LIVRE = 2
+local function destino_livre(pos, destino)
+    local tile = pos.z == destino.z and g_map.getTile(destino)
+    if not tile or tile:isWalkable(false) or dist(pos, destino) <= 1 then
+        return destino
+    end
+    local lista = {}
+    for dy = -RAIO_LIVRE, RAIO_LIVRE do
+        for dx = -RAIO_LIVRE, RAIO_LIVRE do
+            local p = { x = destino.x + dx, y = destino.y + dy, z = destino.z }
+            local t = g_map.getTile(p)
+            if t and (t:isWalkable(false) or dist(p, pos) == 0) then
+                lista[#lista + 1] = { p = p, anel = dist(p, destino), d = math.abs(p.x - pos.x) + math.abs(p.y - pos.y) }
+            end
+        end
+    end
+    table.sort(lista, function(a, b)
+        if a.anel ~= b.anel then
+            return a.anel < b.anel
+        end
+        return a.d < b.d
+    end)
+    for _, c in ipairs(lista) do
+        if alcanca(pos, c.p) then
+            return c.p
+        end
+    end
+    return destino
+end
+
 -- A* nos pontos de passagem (custo = distancia em linha reta entre os pontos)
 local function achar_rota(ini, fim)
     local nos, viz = rotas.nos, rotas.viz
@@ -261,6 +293,10 @@ local function mirar()
     local salto = rota.falhas >= 2 and 1 or PASSO
     rota.alvo = math.min(rota.feito + salto, #rota.pontos)
     local p = rota.pontos[rota.alvo]
+    local jogador = g_game.getLocalPlayer()
+    if jogador and rota.alvo == #rota.pontos then
+        p = destino_livre(jogador:getPosition(), p)
+    end
     registro('ponto %d de %d: %d, %d (falhas %d)', rota.alvo, #rota.pontos, p.x, p.y, rota.falhas)
     andar_ate(p)
 end
@@ -340,6 +376,7 @@ function IrAndando.ir(destino)
         aviso('Esse lugar fica em outro andar: va ate a escada ou a entrada e clique de novo.')
         return true
     end
+    destino = destino_livre(pos, destino)
     if dist(pos, destino) <= PERTO and alcanca(pos, destino) then
         andar_ate(destino)
         return true

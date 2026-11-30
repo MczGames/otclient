@@ -1,37 +1,28 @@
+// Barra de status (icones de condicao), abaixo das magias equipadas.
 StatusIconPanel < UIWidget
   id: statusIconPanel
-  size: 20 20
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  size: 26 26
+  padding: 2 3 2 3
   phantom: true
   focusable: false
-
-StatusIconTop < UIWidget
-  size: 20 10
-  image-source: images/bar_top.png
-  anchors.left: parent.left
-  anchors.top: parent.top
-  opacity: 0.85
-
-StatusIconBottom < UIWidget
-  size: 20 10
-  margin-top: 1
-  image-source: images/bar_bottom.png
-  anchors.left: parent.left
-  anchors.top: prev.bottom
-  opacity: 0.85
+  image-source: /modules/game_minimap/images/etiqueta
+  image-border: 8
+  layout:
+    type: horizontalBox
+    spacing: 2
+    fit-children: true
 
 StatusIconContainer < UIWidget
-  size: 20 20
-  margin-top: 1
+  size: 22 22
   phantom: false
-  image-source: images/bar_box.png
-  anchors.left: parent.left
-  anchors.top: prev.bottom
-  opacity: 0.85
+  focusable: false
 
   UIWidget
     id: icon
-    size: 16 16
+    size: 20 20
     anchors.centerIn: parent
     image-source: /images/game/states/player-state-flags
-    image-size: 16 16
+    image-size: 20 20
     phantom: true

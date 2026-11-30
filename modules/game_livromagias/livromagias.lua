@@ -714,12 +714,18 @@ local function posicionarHud()
         aceitarMagia(w, i)
     end
     barraHud:setVisible(false)
+    if modules.game_healthcircle then
+        modules.game_healthcircle.StatusIconBar.updatePosition()
+    end
 end
 
 -- Distancia da barra ate o rodape do mapa (o layout do celular muda quando o chat abre ou fecha).
 function definirMargemHud(margem)
     if barraHud then
         barraHud:setMarginBottom(margem)
+        if modules.game_healthcircle then
+            modules.game_healthcircle.StatusIconBar.updatePosition()
+        end
     end
 end
 

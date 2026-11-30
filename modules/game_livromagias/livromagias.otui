@@ -73,7 +73,7 @@ BarraMagiasHud < UIWidget
   size: 428 68
   anchors.horizontalCenter: parent.horizontalCenter
   anchors.bottom: parent.bottom
-  margin-bottom: 150
+  margin-bottom: 170
   background-color: alpha
   layout:
     type: horizontalBox

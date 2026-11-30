@@ -496,6 +496,9 @@ ConditionIcons = {
     [40] = { state = PlayerStates.GoshnarTaint4, clip = 25, tooltip = tr('You are GoshnarTaint'),  id = 'condition_GoshnarTaint4', hidden = true },
     [41] = { state = PlayerStates.GoshnarTaint5, clip = 26, tooltip = tr('You are GoshnarTaint'),  id = 'condition_GoshnarTaint5', hidden = true },
     [42] = { state = PlayerStates.Rewards, clip = 30, tooltip = tr('Rewards'),  id = 'condition_Rewards', hidden = true },
+    -- Fusion Legacy: carga do inventario em 100% ou mais (game_inventario avisa a barra de status)
+    [43] = { name = 'sobrepeso', path = 'images/conditions/sobrepeso.png', id = 'condition_sobrepeso', tooltip = '',
+        visibleHud = true, visibleBar = false },
 }
 
 for _, condition in ipairs(ConditionIcons) do
