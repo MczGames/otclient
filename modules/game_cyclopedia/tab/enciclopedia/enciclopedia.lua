@@ -6,11 +6,13 @@ local TIPO = { principal = 'Principal', secundaria = 'Secundária', contrato = 'C
 local COR_RARIDADE = { ['Comum'] = '#d9d9e6', ['Incomum'] = '#7fd18a', ['Raro'] = '#6fa8ff', ['Muito raro'] = '#d59bff' }
 local NOME_CLASSE = { 'Guerreiro', 'Feiticeiro', 'Arqueiro', 'Guardião' }
 local SEM_CLASSE = 'Todas as classes'
+local SEM_TIER = 'Todos os tiers'
+local MAX_TIER = 8
 local MAX_DROPS = 14
 
 local UI = nil
 local porId = nil
-local categoria, buscaTexto, classe, soMeuNivel = 'todos', '', SEM_CLASSE, false
+local categoria, buscaTexto, classe, soMeuNivel, tier = 'todos', '', SEM_CLASSE, false, SEM_TIER
 local itemAberto = nil
 local andamento, questAberta, filtroQuest = {}, nil, 'todas'
 
@@ -141,6 +143,8 @@ local function mostrarItem(id)
     local topo = g_ui.createWidget('EncTopoItem', p)
     topo:getChildById('quadro'):getChildById('item'):setItemId(id)
     topo:getChildById('nome'):setText(it.nome)
+    campo(p, 'Tier', it.tier and string.format('T%d %s', it.tier, EnciclopediaTiers[it.tier]) or nil)
+    campo(p, 'Poder do item', it.pi)
     campo(p, 'Level', it.nivel and it.nivel > 0 and it.nivel or nil)
     campo(p, 'Classe', it.classes)
     if it.atr and #it.atr > 0 then
@@ -161,6 +165,8 @@ local function serve(it, nivel)
     if categoria ~= 'todos' and it.cat ~= categoria then
         return false
     elseif buscaTexto ~= '' and not it.nome:lower():find(buscaTexto, 1, true) then
+        return false
+    elseif tier ~= SEM_TIER and 'T' .. (it.tier or 0) ~= tier then
         return false
     elseif classe ~= SEM_CLASSE and it.classes and it.classes ~= '' and it.classes ~= 'Todas' and not it.classes:find(classe, 1, true) then
         return false
@@ -238,6 +244,15 @@ function showItens()
         classe = s
         listarItens()
     end
+    UI.tier:addOption(SEM_TIER)
+    for t = 1, MAX_TIER do
+        UI.tier:addOption('T' .. t)
+    end
+    UI.tier:setCurrentOption(tier, true)
+    UI.tier.onOptionChange = function(_, s)
+        tier = s
+        listarItens()
+    end
     UI.meuNivel:setChecked(soMeuNivel)
     UI.meuNivel.onCheckChange = function(_, v)
         soMeuNivel = v
@@ -251,7 +266,7 @@ function Cyclopedia.abrirItem(id)
     if not indice()[id] then
         return
     end
-    categoria, buscaTexto, classe, soMeuNivel, itemAberto = indice()[id].cat, '', SEM_CLASSE, false, id
+    categoria, buscaTexto, classe, soMeuNivel, itemAberto, tier = indice()[id].cat, '', SEM_CLASSE, false, id, SEM_TIER
     if not Cyclopedia.openTab('items') and vivo() and UI.lista then
         escolherCategoria(categoria)
     end

@@ -16,6 +16,13 @@ function guardarTexto(texto)
     textoOlhado = texto
 end
 
+-- Marcas de tier, encantamento, qualidade, refino e raridade no icone da janela (game_inventario).
+function marcarPeca(widget, peca)
+    if modules.game_inventario and modules.game_inventario.marcarJanela then
+        modules.game_inventario.marcarJanela(widget, tostring(peca or ''))
+    end
+end
+
 -- game_textmessage pergunta se este texto ja esta na janela (vale uma vez).
 function jaMostrado(texto)
     if textoOlhado and textoOlhado == texto then
@@ -73,6 +80,7 @@ local function aoReceber(protocolo, opcode, msg)
     janela:setText(tr('Descrição do item'))
     local item = janela:getChildById('quadro'):getChildById('item')
     item:setItemId(tonumber(msg.id))
+    marcarPeca(item, msg.peca)
     item:setItemCount(qtd)
     item:setShowCount(false)
     janela:getChildById('nome'):setText(msg.nome or '')

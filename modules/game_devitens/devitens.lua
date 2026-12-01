@@ -12,14 +12,18 @@ local CATEGORIAS = {
 local SERIES = {
     { '', 'Todas as series' }, { 'turno', 'de Turno (1)' }, { 'cais', 'do Cais (8)' }, { 'campos', 'dos Campos (15)' },
     { 'ruinas', 'das Ruinas (22)' }, { 'jardim', 'do Jardim (30)' }, { 'centelha', 'da Centelha (40)' }, { 'vesper', 'de Vesper (50)' },
-    { 'unico', 'Unicos' }, { 'comum', 'Comum' }, { 'forte', 'Forte' },
+    { 'unico', 'Unicos' }, { 'despertar', 'T3 Despertar (60)' }, { 'ressonancia', 'T4 Ressonancia (80)' }, { 'veios', 'T5 Veios (110)' },
+    { 'fendas', 'T6 Fendas (150)' }, { 'limiar', 'T7 Limiar (200)' }, { 'legado', 'T8 Legado (260)' },
+    { 'comum', 'Comum' }, { 'forte', 'Forte' },
 }
+local ENCANTAMENTOS = { { 0, 'Sem encantamento' }, { 1, '.1 Tocado' }, { 2, '.2 Vivo' }, { 3, '.3 Fulgente' }, { 4, '.4 Sublime' } }
+local QUALIDADES = { { 0, 'Normal' }, { 1, 'Boa' }, { 2, 'Superior' }, { 3, 'Excelente' }, { 4, 'Obra-prima' } }
 local CLASSES = {
     { '', 'Todas as classes' }, { 'guerreiro', 'Guerreiro' }, { 'feiticeiro', 'Feiticeiro' }, { 'arqueiro', 'Arqueiro' }, { 'guardiao', 'Guardiao' },
 }
 local ORDENS = {
     { 'nome', 'Ordem: nome' }, { 'id', 'Ordem: id' }, { 'atk', 'Maior ataque' }, { 'df', 'Maior defesa' },
-    { 'arm', 'Maior armadura' }, { 'peso', 'Menor peso' },
+    { 'arm', 'Maior armadura' }, { 'peso', 'Menor peso' }, { 'pi', 'Maior poder' },
 }
 local MAX_LINHAS = 400
 
@@ -42,6 +46,7 @@ local function temClasse(lista, classe)
 end
 
 local filtro = { cat = 'todos', tipo = '', serie = '', classe = '', ordem = 'nome' }
+local variante = { enc = 0, qual = 0 } -- encantamento e qualidade da peca entregue
 local carregando = false
 
 local function combo(id)
@@ -76,6 +81,7 @@ end
 
 local function detalhe(it)
     local p = {}
+    if it.tier then p[#p + 1] = string.format('T%d  |  PI %d  |  nivel %d', it.tier, it.pi, it.nivel) end
     if it.atk > 0 then p[#p + 1] = 'Atq ' .. it.atk end
     if it.df > 0 then p[#p + 1] = 'Def ' .. it.df end
     if it.arm > 0 then p[#p + 1] = 'Arm ' .. it.arm end
@@ -96,7 +102,10 @@ local function pegar(it)
     if not g_game.isOnline() then
         return
     end
-    g_game.talk('/itensdar ' .. it.id .. ' ' .. quantidade())
+    -- cada peca aceita um limite (servidor): o que passar dele vai sem a variante
+    local enc = math.min(variante.enc, it.enc or 0)
+    local qual = math.min(variante.qual, it.qual or 0)
+    g_game.talk(string.format('/itensdar %d %d %d %d', it.id, quantidade(), enc, qual))
 end
 
 local function passa(it, busca)
@@ -129,7 +138,8 @@ function atualizar()
         elseif o == 'peso' then
             if a.peso ~= b.peso then return a.peso < b.peso end
         elseif o ~= 'id' then
-            if a[o] ~= b[o] then return a[o] > b[o] end
+            local x, y = a[o] or 0, b[o] or 0
+            if x ~= y then return x > y end
         end
         return a.id < b.id
     end)
@@ -158,6 +168,12 @@ function aoMudarFiltro()
     filtro.classe = valor('classe', '')
     filtro.ordem = valor('ordem', 'nome')
     atualizar()
+end
+
+function aoMudarVariante()
+    if carregando or not janela then return end
+    variante.enc = combo('encantamento'):getCurrentOption().data or 0
+    variante.qual = combo('qualidade'):getCurrentOption().data or 0
 end
 
 local function escolherCategoria(cat)
@@ -189,6 +205,9 @@ local function abrir(dados)
     preencherCombo(combo('serie'), SERIES)
     preencherCombo(combo('classe'), CLASSES)
     preencherCombo(combo('ordem'), ORDENS)
+    preencherCombo(combo('encantamento'), ENCANTAMENTOS)
+    preencherCombo(combo('qualidade'), QUALIDADES)
+    variante = { enc = 0, qual = 0 }
     filtro = { cat = 'todos', tipo = '', serie = '', classe = '', ordem = 'nome' }
     janela:recursiveGetChildById('busca'):setText('')
     escolherCategoria('todos')

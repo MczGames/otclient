@@ -18,7 +18,7 @@ UIWidget
     anchors.top: parent.top
     anchors.left: categorias.right
     margin-left: 8
-    size: 190 22
+    size: 170 22
     !placeholder: tr('Buscar item')
     placeholder-color: #6E706F
 
@@ -29,10 +29,17 @@ UIWidget
     margin-left: 8
     size: 150 22
 
+  ComboBox
+    id: tier
+    anchors.top: parent.top
+    anchors.left: classe.right
+    margin-left: 8
+    size: 110 22
+
   CheckBox
     id: meuNivel
     anchors.verticalCenter: busca.verticalCenter
-    anchors.left: classe.right
+    anchors.left: tier.right
     margin-left: 10
     size: 200 16
     !text: tr('Só até o meu nível')
