@@ -23,6 +23,7 @@ local BOTOES = {
     { id = 'inventory',           icone = 'equipamentos' }, -- painel de equipamentos (game_inventory)
     { id = 'battleButton',        icone = 'batalha' },
     { id = 'vipListButton',       icone = 'amigos' },
+    { id = 'fusionLiveButton',    icone = 'live' },
     { id = 'questLogButton',      icone = 'missoes' },
     { id = 'QuestLogTracker',     icone = 'rastreador' },
     { id = 'analyzerButton',      icone = 'analisador' },

@@ -1,0 +1,7 @@
+Module
+  name: game_fusionlive
+  description: Fusion Live - a bola de cristal Lumenyx (lista de lives, transmitir e assistir). Servidor: opcode 140 v1.
+  sandboxed: true
+  scripts: [ fusionlive ]
+  @onLoad: init()
+  @onUnload: terminate()

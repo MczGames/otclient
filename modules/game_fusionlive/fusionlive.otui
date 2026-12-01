@@ -1,0 +1,311 @@
+// Fusion Live (game_fusionlive): a janela da bola de cristal Lumenyx, a moldura do mapa e a barra de quem assiste.
+
+LiveQuadro < UIWidget
+  size: 68 68
+  background-color: #00000060
+  border-width: 1
+  border-color: #3aa0ff70
+  phantom: true
+
+  UICreature
+    id: bicho
+    anchors.centerIn: parent
+    size: 62 62
+    phantom: true
+
+LiveLinha < UIWidget
+  height: 80
+  background-color: #0a1a3a50
+  border-width: 1
+  border-color: #3aa0ff30
+
+  LiveQuadro
+    id: quadro
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+
+  Button
+    id: assistir
+    !text: tr('Assistir')
+    width: 92
+    height: 24
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+
+  Label
+    id: nome
+    anchors.left: quadro.right
+    anchors.top: parent.top
+    margin-left: 10
+    margin-top: 9
+    text-auto-resize: true
+    color: #ffffff
+
+  Label
+    id: ficha
+    anchors.left: nome.right
+    anchors.verticalCenter: nome.verticalCenter
+    margin-left: 10
+    text-auto-resize: true
+    color: #9fb4d8
+
+  Label
+    id: titulo
+    anchors.left: quadro.right
+    anchors.right: assistir.left
+    anchors.top: nome.bottom
+    margin-left: 10
+    margin-right: 10
+    margin-top: 6
+    height: 16
+    color: #7fdcff
+
+  Label
+    id: zona
+    anchors.left: quadro.right
+    anchors.top: titulo.bottom
+    margin-left: 10
+    margin-top: 5
+    text-auto-resize: true
+    color: #7fd18a
+
+  Label
+    id: publico
+    anchors.left: zona.right
+    anchors.verticalCenter: zona.verticalCenter
+    margin-left: 14
+    text-auto-resize: true
+    color: #9fb4d8
+
+LiveJanela < MainWindow
+  id: fusionLiveWindow
+  !text: 'Lumenyx - Fusion Live'
+  size: 640 530
+  @onEscape: modules.game_fusionlive.fechar()
+
+  UIWidget
+    id: orbe
+    size: 96 96
+    image-source: /images/fusionlive/orbe
+    image-smooth: true
+    anchors.left: parent.left
+    anchors.top: parent.top
+    phantom: true
+
+  Label
+    id: nomeOrbe
+    anchors.left: orbe.right
+    anchors.top: parent.top
+    margin-left: 12
+    margin-top: 2
+    text-auto-resize: true
+    !text: tr('Lumenyx, a Esfera das Mil Jornadas')
+    color: #7fdcff
+
+  UIWidget
+    id: minha
+    anchors.left: orbe.right
+    anchors.right: parent.right
+    anchors.top: nomeOrbe.bottom
+    anchors.bottom: orbe.bottom
+    margin-left: 12
+    margin-top: 6
+    background-color: #0a1a3a50
+    border-width: 1
+    border-color: #3aa0ff30
+
+    Label
+      id: rotulo
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 8
+      margin-top: 10
+      text-auto-resize: true
+      !text: tr('Minha live')
+      color: #f2c14e
+
+    Button
+      id: ligar
+      !text: tr('Iniciar live')
+      width: 104
+      height: 24
+      anchors.right: parent.right
+      anchors.verticalCenter: rotulo.verticalCenter
+      margin-right: 8
+
+    TextEdit
+      id: titulo
+      anchors.left: rotulo.right
+      anchors.right: ligar.left
+      anchors.verticalCenter: rotulo.verticalCenter
+      margin-left: 10
+      margin-right: 8
+      height: 22
+      color: #ffffff
+      !placeholder: tr('Título da live (opcional)')
+
+      $disabled:
+        color: #7fdcff
+
+    Label
+      id: situacao
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: rotulo.bottom
+      anchors.bottom: parent.bottom
+      margin-left: 8
+      margin-right: 8
+      margin-top: 9
+      text-wrap: true
+      text-align: topLeft
+      color: #9fb4d8
+
+  Label
+    id: subtitulo
+    anchors.left: parent.left
+    anchors.top: orbe.bottom
+    margin-top: 12
+    text-auto-resize: true
+    !text: tr('Lives no ar')
+    color: #f2c14e
+
+  ScrollablePanel
+    id: lista
+    anchors.left: parent.left
+    anchors.right: rolagem.left
+    anchors.top: subtitulo.bottom
+    anchors.bottom: fecharBotao.top
+    margin-top: 6
+    margin-bottom: 10
+    margin-right: 4
+    vertical-scrollbar: rolagem
+    layout:
+      type: verticalBox
+      spacing: 6
+
+  VerticalScrollBar
+    id: rolagem
+    anchors.top: subtitulo.bottom
+    anchors.bottom: fecharBotao.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-bottom: 10
+    step: 40
+    pixels-scroll: true
+
+  Label
+    id: vazio
+    anchors.centerIn: lista
+    text-auto-resize: true
+    text-align: center
+    !text: tr('A névoa está quieta: ninguém está ao vivo agora.')
+    color: #9fb4d8
+    phantom: true
+
+  Label
+    id: dica
+    anchors.left: parent.left
+    anchors.right: fecharBotao.left
+    anchors.verticalCenter: fecharBotao.verticalCenter
+    margin-right: 10
+    height: 16
+    color: #9fb4d8
+
+  Button
+    id: fecharBotao
+    !text: tr('Fechar')
+    width: 80
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_fusionlive.fechar()
+
+// Olhar pela bola de cristal: luz azul e nevoa negra nas bordas do mapa. Nao e phantom de proposito: segura os cliques no mapa.
+LiveMoldura < UIWidget
+  anchors.fill: parent
+  image-source: /images/fusionlive/moldura
+  image-smooth: true
+  focusable: false
+
+LiveBarra < UIWidget
+  size: 560 84
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 54
+  background-color: #050a1ad8
+  border-width: 1
+  border-color: #3aa0ff
+  focusable: false
+
+  UIWidget
+    id: icone
+    size: 68 68
+    image-source: /images/fusionlive/orbe
+    image-smooth: true
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    phantom: true
+
+  Button
+    id: voltar
+    !text: tr('Voltar ao treino')
+    width: 122
+    height: 24
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 10
+    margin-top: 14
+
+  Button
+    id: outras
+    !text: tr('Outras lives')
+    width: 122
+    height: 24
+    anchors.right: parent.right
+    anchors.top: voltar.bottom
+    margin-right: 10
+    margin-top: 8
+
+  Label
+    id: nome
+    anchors.left: icone.right
+    anchors.top: parent.top
+    margin-left: 10
+    margin-top: 8
+    text-auto-resize: true
+    color: #7fdcff
+
+  Label
+    id: ficha
+    anchors.left: icone.right
+    anchors.right: voltar.left
+    anchors.top: nome.bottom
+    margin-left: 10
+    margin-right: 8
+    margin-top: 3
+    height: 15
+    color: #d7e6ff
+
+  Label
+    id: titulo
+    anchors.left: icone.right
+    anchors.right: voltar.left
+    anchors.top: ficha.bottom
+    margin-left: 10
+    margin-right: 8
+    margin-top: 2
+    height: 15
+    color: #f2c14e
+
+  Label
+    id: treino
+    anchors.left: icone.right
+    anchors.right: voltar.left
+    anchors.top: titulo.bottom
+    margin-left: 10
+    margin-right: 8
+    margin-top: 3
+    height: 15
+    color: #7fd18a
