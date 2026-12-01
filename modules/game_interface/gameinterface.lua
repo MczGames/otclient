@@ -24,10 +24,10 @@ bottomSplitter = nil
 -- defined here so it is always present whenever this module is loaded
 lastManualWalk = 0
 limitedZoom = false
--- mmo-jjk (27/11/2026, pedido do Adriano): a camera do jogo fica SEMPRE nesta medida, 15 tiles de altura (o boneco menor
+-- mmo-jjk (27/11/2026, pedido do Adriano): a camera do jogo fica SEMPRE nesta medida em tiles de altura (o boneco menor
 -- e mais mapa na tela, como no Tibia e no PKA). O Ctrl+= / Ctrl+- nao mudam mais o zoom. Vale para o jogo normal e para o
 -- prototipo HD (tile de 64 px): o tamanho do tile nao muda quantos tiles aparecem.
-ZOOM_FIXO = 15
+ZOOM_FIXO = 13 -- 30/11/2026, pedido do Robson: era 15, aproximado 1 sqm de cada lado
 currentViewMode = 0
 leftIncreaseSidePanels = nil
 leftDecreaseSidePanels = nil
