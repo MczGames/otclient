@@ -131,6 +131,9 @@ local function preencherMenu()
     local originais = botoesOriginais()
     for _, id in ipairs(ORDEM_MENU) do
         local b, info = originais[id], MENU[id]
+        if id == 'profissoesButton' and not modules.game_profissoes.disponivel() then
+            b = nil
+        end
         if b and info then
             local item = g_ui.createWidget('MovelItemMenu', grade)
             item:getChildById('icone'):setImageSource(ICONES .. info[1])

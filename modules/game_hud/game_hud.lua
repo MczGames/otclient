@@ -48,7 +48,8 @@ local SUB_PERSONAGEM = {
     { id = 'cacadasButton', icone = 'missoes', dica = 'Caçadas do dia (Ctrl+Shift+J)',
       abrir = function() modules.game_cacadas.alternar() end },
     { id = 'profissoesButton', icone = 'profissoes', dica = 'Profissões (Ctrl+Shift+O)',
-      abrir = function() modules.game_profissoes.alternar() end },
+      abrir = function() modules.game_profissoes.alternar() end,
+      visivel = function() return modules.game_profissoes.disponivel() end },
     { id = 'guiaMissoesButton', icone = 'rastreador', dica = 'Guia de missões (Ctrl+Shift+G)',
       abrir = function() modules.game_guiamissoes.alternar() end },
     { id = 'skillsButton',    icone = 'habilidades', dica = 'Habilidades (Alt+S)',
@@ -135,7 +136,7 @@ local function atualizarSubmenu()
         local w = submenu:getChildById('sub_' .. b.id)
         local orig = botaoOriginal(b.id)
         if w then
-            w:setVisible(orig ~= nil)
+            w:setVisible(orig ~= nil and (not b.visivel or b.visivel()))
             w:setOn(orig ~= nil and orig:isOn())
         end
     end

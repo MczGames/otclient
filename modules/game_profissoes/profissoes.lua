@@ -3,6 +3,19 @@
 local OPCODE = 133
 
 local janela, botao, dados, pedido = nil, nil, nil, nil
+local liberada = false -- o servidor diz se a coleta vale para este jogador (opcode 127, campo "coleta")
+
+-- O HUD e o menu do celular so mostram a janela quando ela serve para alguma coisa.
+function disponivel()
+    return liberada
+end
+
+function definirDisponivel(sim)
+    liberada = sim
+    if not sim and janela and janela:isVisible() then
+        fechar()
+    end
+end
 
 local function enviar(texto)
     local protocolo = g_game.getProtocolGame()
@@ -81,6 +94,10 @@ function abrir()
     if not g_game.isOnline() or not janela then
         return
     end
+    if not liberada then
+        modules.game_textmessage.displayFailureMessage(tr('A coleta ainda não está disponível.'))
+        return
+    end
     janela:show()
     janela:raise()
     janela:focus()
@@ -106,6 +123,7 @@ local function aoSair()
     end
     fechar()
     dados = nil
+    liberada = false
 end
 
 function init()

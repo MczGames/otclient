@@ -286,6 +286,9 @@ local function aoReceber(protocolo, opcode, msg)
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
     mostrarMarcas(msg.poder == true)
+    if modules.game_profissoes then
+        modules.game_profissoes.definirDisponivel(msg.coleta == true)
+    end
     if ordena ~= (msg.ordenar == true) then
         ordena = msg.ordenar == true
         local aberto = g_game.getContainer(ID_INVENTARIO)
