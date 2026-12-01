@@ -8,7 +8,7 @@ local CHAVE_TECLAS, CHAVE_POCOES = 'barraTeclas', 'barraPocoes'
 local CHAVE_POSICAO = g_platform.isMobile() and 'barraPosicaoMovel' or 'barraPosicao'
 local NUM_POCOES = 2
 local LADO, VAO = 68, 4
-local MARGEM_MOVEL = { direita = 183, baixo = 70 } -- à esquerda dos botões Atacar, Seguir, Olhar e Usar
+local MARGEM_MOVEL = { direita = 183, baixo = 14 } -- à esquerda dos botões Atacar, Seguir, Olhar e Usar
 local RECUSADAS = { Escape = true, Enter = true, Tab = true, Up = true, Down = true, Left = true, Right = true, Backspace = true }
 
 local barra, engrenagem, mover, janela, captura = nil, nil, nil, nil, nil
@@ -72,21 +72,6 @@ end
 -- Tecla da magia i (1 a 6), para o rótulo do espaço.
 function teclaDaMagia(i)
     return not g_platform.isMobile() and teclas[i + NUM_POCOES] or ''
-end
-
-local function usadaNaBarraDeBaixo(tecla)
-    local api = modules.game_actionbar and modules.game_actionbar.ApiJson
-    if not api or not api.hasCurrentHotkeySet() then
-        return false
-    end
-    for _, modo in ipairs({ 'chatOn', 'chatOff' }) do
-        for _, e in ipairs(api.getHotkeyEntries(modo)) do
-            if e.keysequence and e.actionsetting and e.keysequence:lower() == tecla:lower() then
-                return true
-            end
-        end
-    end
-    return false
 end
 
 -- ---------------------------------------------------------------- poções
@@ -170,6 +155,17 @@ local function menuDaPocao(i, pos)
     menu:display(pos)
 end
 
+-- A barra fica dentro do painel do mapa: o clique que ela não segura chega ao mapa, e o personagem anda até o tile embaixo.
+-- Os espaços passam o clique para a barra, que termina aqui (o onClick deles não depende disso).
+local function segurarClique(w)
+    w.onMousePress = function()
+        return true
+    end
+    w.onMouseRelease = function()
+        return true
+    end
+end
+
 -- ---------------------------------------------------------------- posição
 
 -- A coluna da direita (minimapa, painéis e, no celular, os botões de ação) fica por cima do mapa: a barra não entra embaixo
@@ -190,7 +186,7 @@ local function espacoLivre()
 end
 
 -- margemBaixo: do centro, no PC (definirMargemHud).
-local margemBaixo = 170
+local margemBaixo = 130
 
 function posicionarBarra()
     if not barra then
@@ -233,7 +229,7 @@ end
 
 function definirMargemHud(margem)
     if g_platform.isMobile() then
-        MARGEM_MOVEL.baixo = margem -- acima da barra de ações de baixo, que sobe com o chat aberto (game_shortcuts)
+        MARGEM_MOVEL.baixo = margem -- acima do rodapé, que sobe com o chat aberto (game_shortcuts)
     else
         margemBaixo = margem
     end
@@ -272,6 +268,7 @@ local function comecarAMover()
     mover:addAnchor(AnchorLeft, barra:getId(), AnchorLeft)
     mover:addAnchor(AnchorRight, barra:getId(), AnchorRight)
     mover:addAnchor(AnchorBottom, barra:getId(), AnchorBottom)
+    segurarClique(mover)
     mover:raise()
     mover:setDraggable(true)
     local inicio
@@ -346,9 +343,6 @@ local function definirTecla(i, tecla)
         end
     end
     teclas[i] = tecla
-    if not extra and tecla ~= '' and usadaNaBarraDeBaixo(tecla) then
-        extra = tr('Atenção: %s também está na barra de atalhos de baixo.', tecla)
-    end
     aplicar()
     aviso(extra)
 end
@@ -436,6 +430,7 @@ end
 
 function montarBarra(painel)
     barra = g_ui.createWidget('BarraMagiasHud', painel)
+    segurarClique(barra)
     if g_platform.isMobile() then
         local grade = UIGridLayout.create(barra)
         grade:setCellSize({ width = LADO, height = LADO })
@@ -462,6 +457,7 @@ function montarBarra(painel)
         end
     end
     engrenagem = g_ui.createWidget('BarraEngrenagem', painel)
+    segurarClique(engrenagem)
     engrenagem:addAnchor(AnchorLeft, barra:getId(), AnchorRight)
     engrenagem:addAnchor(AnchorVerticalCenter, barra:getId(), AnchorVerticalCenter)
     if g_platform.isMobile() then -- encostada em cima, para não sair da tela

@@ -59,8 +59,7 @@ for _, b in ipairs(SUB_PERSONAGEM) do
 end
 local submenu = nil
 
-local SLOTS_BARRA = 12          -- slots visiveis da barra de habilidades
-local LARGURA_SLOT = 36         -- ActionButton (34) + margem (2)
+local LARGURA_HUD = 472         -- painel de vida, mana e experiencia no rodape
 local LARGURA_CHAT = 440
 local ALTURA_CHAT = 200
 local MARGEM = 6
@@ -382,96 +381,7 @@ local function layoutTopo(estendido)
     end
 end
 
--- ------------------------------------------------------------------ barra de habilidades
-
--- botoes + e - ao lado da barra: ligam/desligam as barras de baixo 2 e 3
--- (as mesmas opcoes de Opcoes > Barras de acao)
-local BARRAS_BAIXO = { 'actionBarShowBottom1', 'actionBarShowBottom2', 'actionBarShowBottom3' }
-local botaoMais, botaoMenos = nil, nil
-
-local function barrasLigadas()
-    local n = 0
-    for _, chave in ipairs(BARRAS_BAIXO) do
-        if modules.client_options.getOption(chave) then
-            n = n + 1
-        end
-    end
-    return n
-end
-
-local function atualizarBotoesBarra()
-    if not botaoMais then
-        return
-    end
-    local n = barrasLigadas()
-    botaoMais:setVisible(ativo and n < #BARRAS_BAIXO)
-    botaoMenos:setVisible(ativo and n > 1)
-end
-
-local function mudarBarras(ligar)
-    local opcoes = modules.client_options
-    if ligar then
-        if not opcoes.getOption('allActionBar13') then
-            opcoes.setOption('allActionBar13', true)
-        end
-        for _, chave in ipairs(BARRAS_BAIXO) do
-            if not opcoes.getOption(chave) then
-                opcoes.setOption(chave, true)
-                break
-            end
-        end
-    else
-        -- tira a ultima ligada, mas sempre deixa a primeira
-        for i = #BARRAS_BAIXO, 2, -1 do
-            if opcoes.getOption(BARRAS_BAIXO[i]) then
-                opcoes.setOption(BARRAS_BAIXO[i], false)
-                break
-            end
-        end
-    end
-    addEvent(atualizarBotoesBarra)
-end
-
-local function criarBotoesBarra()
-    if botaoMais then
-        return
-    end
-    local root = modules.game_interface.getRootPanel()
-    botaoMais = g_ui.createWidget('HudBotaoBarra', root)
-    botaoMais:setId('hudBarraMais')
-    botaoMais:setText('+')
-    botaoMais:setTooltip('Adicionar barra')
-    botaoMais:addAnchor(AnchorLeft, 'lockPanel', AnchorRight)
-    botaoMais:addAnchor(AnchorBottom, 'gameBottomActionPanel', AnchorBottom)
-    botaoMais:setMarginLeft(3)
-    botaoMais:setMarginBottom(8)
-    botaoMais.onClick = function() mudarBarras(true) end
-
-    botaoMenos = g_ui.createWidget('HudBotaoBarra', root)
-    botaoMenos:setId('hudBarraMenos')
-    botaoMenos:setText('-')
-    botaoMenos:setTooltip('Remover barra')
-    botaoMenos:addAnchor(AnchorLeft, 'hudBarraMais', AnchorLeft)
-    botaoMenos:addAnchor(AnchorBottom, 'hudBarraMais', AnchorTop)
-    botaoMenos:setMarginBottom(2)
-    botaoMenos.onClick = function() mudarBarras(false) end
-end
-
-local function destruirBotoesBarra()
-    if botaoMenos then
-        botaoMenos:destroy()
-        botaoMenos = nil
-    end
-    if botaoMais then
-        botaoMais:destroy()
-        botaoMais = nil
-    end
-end
-
-local function barrasDeAcao()
-    local painel = modules.game_interface.getBottomActionPanel()
-    return painel and painel:getChildren() or {}
-end
+-- ------------------------------------------------------------------ recargas acima do HUD
 
 local function layoutAcoes(estendido)
     local gi = modules.game_interface
@@ -484,48 +394,24 @@ local function layoutAcoes(estendido)
     acoes:breakAnchors()
     cooldown:breakAnchors()
     if estendido then
-        local largura = SLOTS_BARRA * LARGURA_SLOT + 40
         acoes:addAnchor(AnchorBottom, 'hudPainel', AnchorTop)
         acoes:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
         acoes:setMarginBottom(4)
         acoes:setMarginRight(0)
-        acoes:setWidth(largura)
+        acoes:setWidth(LARGURA_HUD)
         cooldown:addAnchor(AnchorBottom, 'gameBottomActionPanel', AnchorTop)
         cooldown:addAnchor(AnchorLeft, 'gameBottomActionPanel', AnchorLeft)
         cooldown:addAnchor(AnchorRight, 'gameBottomActionPanel', AnchorRight)
-        for _, barra in ipairs(barrasDeAcao()) do
-            barra:setImageSource('')
-        end
-        local trava = root:recursiveGetChildById('lockPanel')
-        if trava then
-            trava:setImageSource('')
-            trava:setBorderWidthTop(0)
-        end
     else
         acoes:addAnchor(AnchorLeft, 'bottomSplitter', AnchorLeft)
         acoes:addAnchor(AnchorRight, 'bottomSplitter', AnchorRight)
         acoes:addAnchor(AnchorTop, 'gameBottomStatsBarPanel', AnchorBottom)
         acoes:setMarginBottom(0)
-        acoes:setMarginRight(12)
+        acoes:setMarginRight(0)
         cooldown:addAnchor(AnchorLeft, 'bottomSplitter', AnchorLeft)
         cooldown:addAnchor(AnchorRight, 'bottomSplitter', AnchorRight)
         cooldown:addAnchor(AnchorTop, 'gameBottomActionPanel', AnchorBottom)
-        for _, barra in ipairs(barrasDeAcao()) do
-            barra:setImageSource('/images/ui/actionbar/actionbar_background-light')
-        end
-        local trava = root:recursiveGetChildById('lockPanel')
-        if trava then
-            trava:setImageSource('/images/ui/actionbar/background-dark')
-            trava:setBorderWidthTop(1)
-        end
     end
-    if modules.game_actionbar and modules.game_actionbar.updateVisibleWidgets then
-        addEvent(modules.game_actionbar.updateVisibleWidgets)
-    end
-    if estendido then
-        criarBotoesBarra()
-    end
-    atualizarBotoesBarra()
 end
 
 -- ------------------------------------------------------------------ chat
@@ -841,7 +727,7 @@ function aplicarLayout(estendido)
         hud:addAnchor(AnchorBottom, 'parent', AnchorBottom)
         hud:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
         hud:setMarginBottom(MARGEM)
-        hud:setWidth(SLOTS_BARRA * LARGURA_SLOT + 40)
+        hud:setWidth(LARGURA_HUD)
     end
     hud:setVisible(estendido)
     esconderBarrasOriginais(estendido)
@@ -932,7 +818,6 @@ function terminate()
     })
     disconnect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = fecharSubmenu })
     removerPersonagem()
-    destruirBotoesBarra()
     local tabBar = barraDeAbas()
     if tabBar then
         disconnect(tabBar, { onTabChange = aoMudarAba })

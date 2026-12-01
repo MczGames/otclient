@@ -3,11 +3,11 @@ local shortcuts
 local shortcutIcons
 local eventoLayout
 
--- Fusion Legacy, tela de jogo no celular: o chat comeca fechado (botao de chat acima dos atalhos) e as barras de
--- acao e de magias descem para o rodape. Com o chat aberto, as barras sobem junto.
-local RODAPE_FECHADO = 62
-local RODAPE_ABERTO = 200
-local ALTURA_BARRA_ACOES = 8
+-- Fusion Legacy, tela de jogo no celular: o chat comeca fechado (botao de chat acima dos atalhos) e a barra de
+-- pocoes e magias desce para o rodape. Com o chat aberto, ela sobe junto.
+local RODAPE_FECHADO = 6
+local RODAPE_ABERTO = 146
+local FOLGA_BARRA = 8
 
 local function ajustarRodape()
   local gi = modules.game_interface
@@ -16,7 +16,7 @@ local function ajustarRodape()
   local rodape = chat:isVisible() and RODAPE_ABERTO or RODAPE_FECHADO
   divisor:setMarginBottom(rodape)
   if modules.game_livromagias and modules.game_livromagias.definirMargemHud then
-    modules.game_livromagias.definirMargemHud(rodape + ALTURA_BARRA_ACOES)
+    modules.game_livromagias.definirMargemHud(rodape + FOLGA_BARRA)
   end
 end
 
