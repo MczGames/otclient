@@ -1,7 +1,7 @@
 // Janela das profissoes: uma linha por profissao, com nivel, experiencia, bonus e o tier que ela libera.
 
 ProfissaoLinha < UIWidget
-  height: 66
+  height: 62
   background-color: #ffffff08
   border-width: 1
   border-color: #ffffff14
@@ -112,7 +112,7 @@ ProfissoesJanela < MainWindow
     margin-bottom: 8
     layout:
       type: verticalBox
-      spacing: 4
+      spacing: 3
 
   Button
     id: fecharBotao
