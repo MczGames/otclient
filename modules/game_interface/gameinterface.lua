@@ -24,10 +24,10 @@ bottomSplitter = nil
 -- defined here so it is always present whenever this module is loaded
 lastManualWalk = 0
 limitedZoom = false
--- mmo-jjk (27/11/2026, pedido do Adriano): a camera do jogo fica SEMPRE nesta medida, 15 tiles de altura (o boneco menor
+-- mmo-jjk (27/11/2026, pedido do Adriano): a camera do jogo fica SEMPRE nesta medida em tiles de altura (o boneco menor
 -- e mais mapa na tela, como no Tibia e no PKA). O Ctrl+= / Ctrl+- nao mudam mais o zoom. Vale para o jogo normal e para o
 -- prototipo HD (tile de 64 px): o tamanho do tile nao muda quantos tiles aparecem.
-ZOOM_FIXO = 15
+ZOOM_FIXO = 13 -- 30/11/2026, pedido do Robson: era 15, aproximado 1 sqm de cada lado
 currentViewMode = 0
 leftIncreaseSidePanels = nil
 leftDecreaseSidePanels = nil
@@ -37,9 +37,6 @@ rightDecreaseSidePanels = nil
 gameBottomActionPanel = nil
 gameLeftActionPanel = nil
 gameRightActionPanel = nil
-gameBottomLockPanel = nil
-gameRightLockPanel = nil
-gameLeftLockPanel = nil
 
 hookedMenuOptions = {}
 focusReason = {}
@@ -95,11 +92,6 @@ function setSidePanelVisible(panel, visible)
 
     updateSidePanelButtons()
 
-    if modules.game_actionbar and modules.game_actionbar.updateVisibleWidgetsExternal then
-        addEvent(function()
-            modules.game_actionbar.updateVisibleWidgetsExternal()
-        end)
-    end
 end
 
 -- Called by client_options once every persisted option has been applied, so the
@@ -173,9 +165,6 @@ function init()
     gameBottomActionPanel = gameRootPanel:getChildById('gameBottomActionPanel')
     gameRightActionPanel = gameRootPanel:getChildById('gameRightActionPanel')
     gameLeftActionPanel = gameRootPanel:getChildById('gameLeftActionPanel')
-    gameBottomLockPanel = gameRootPanel:recursiveGetChildById('bottomLock')
-    gameRightLockPanel = gameRootPanel:recursiveGetChildById('rightLock')
-    gameLeftLockPanel = gameRootPanel:recursiveGetChildById('leftLock')
 
     updateSidePanelButtons()
     applyMobileMargins()
@@ -514,12 +503,6 @@ function updateStretchShrink()
 
         -- Set gameMapPanel size to height = 11 * 32 + 2
         bottomSplitter:setMarginBottom(bottomSplitter:getMarginBottom() + (gameMapPanel:getHeight() - 32 * 11) - 10)
-    end
-    -- Update action bar layout when window geometry changes
-    if modules.game_actionbar and modules.game_actionbar.updateVisibleWidgetsExternal then
-        addEvent(function()
-            modules.game_actionbar.updateVisibleWidgetsExternal()
-        end)
     end
 end
 
@@ -1814,18 +1797,6 @@ function getRightActionPanel()
     return gameRightActionPanel
 end
 
-function getBottomLockPanel()
-    return gameBottomLockPanel
-end
-
-function getRightLockPanel()
-    return gameRightLockPanel
-end
-
-function getLeftLockPanel()
-    return gameLeftLockPanel
-end
-
 function getBottomSplitter()
     return bottomSplitter
 end
@@ -2033,19 +2004,11 @@ function applyExtendedViewLayout(extendedView)
         gameMainRightPanel:setImageColor('alpha')
         gameBottomPanel:addAnchor(AnchorTop, 'gameBottomActionPanel', AnchorBottom)
         gameBottomPanel:addAnchor(AnchorBottom, 'parent', AnchorBottom)
-        gameLeftActionPanel:setImageSource(nil)
-        gameRightActionPanel:setImageSource(nil)
-        gameLeftActionPanel:setBorderWidthRight(0)
-        gameRightActionPanel:setBorderWidthLeft(0)
     else
         -- Reset to normal view
         gameMainRightPanel:setHeight(200)
         gameMainRightPanel:setMarginTop(0)
         gameMainRightPanel:setImageColor('white')
-        gameLeftActionPanel:setImageSource('/images/ui/actionbar/actionbar_background-light')
-        gameRightActionPanel:setImageSource('/images/ui/actionbar/actionbar_background-light')
-        gameLeftActionPanel:setBorderWidthRight(1)
-        gameRightActionPanel:setBorderWidthLeft(1)
         for _, btn in ipairs(buttons) do
             btn:setMarginTop(0)
             btn:show()

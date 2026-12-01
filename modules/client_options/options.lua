@@ -48,9 +48,6 @@ local buttons = { {
     }, {
         text = "Console",
         open = "interfaceConsole"
-    }, {
-        text = "Action Bars",
-        open = "actionbars"
     } }
 }, {
     text = "Graphics",
@@ -423,7 +420,6 @@ function controller:onInit()
     panels.interface = g_ui.loadUI('styles/interface/interface', controller.ui.optionsTabContent)
     panels.interfaceConsole = g_ui.loadUI('styles/interface/console', controller.ui.optionsTabContent)
     panels.interfaceHUD = g_ui.loadUI('styles/interface/HUD', controller.ui.optionsTabContent)
-    panels.actionbars = g_ui.loadUI('styles/interface/actionbars', controller.ui.optionsTabContent)
 
     panels.soundPanel = g_ui.loadUI('styles/sound/sound', controller.ui.optionsTabContent)
     panels.battleSoundsPanel = g_ui.loadUI('styles/sound/battleSounds', controller.ui.optionsTabContent)
