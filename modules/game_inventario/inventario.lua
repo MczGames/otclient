@@ -1,7 +1,7 @@
 -- Inventario do personagem: conteineres 14 (itens) e 15 (missao), abertos pelo servidor (canary-jjk
 -- Player::openCharacterContainers; datapack lib/core/inventario.lua). Aqui: filtro por tipo, so os espacos usados mais uma folga
 -- para soltar itens, e a carga (opcode estendido 127 v1, docs/protocolo.md do mmo-jjk).
--- Cliente -> servidor: "1 pedir" (carga atual) e "1 abrir" (reabre as janelas).
+-- Cliente -> servidor: "1 pedir" (carga atual), "1 abrir" (reabre as janelas) e "1 ordenar" (o servidor poe os itens em ordem).
 -- Botoes do topo: inventario (Ctrl+Shift+I) e itens de missao (Ctrl+Shift+M). O painel de equipamentos e o game_inventory.
 -- O "abrir" do servidor abre as duas janelas juntas; a que o jogador nao quer ver fica escondida (mostrar[id]).
 
@@ -10,7 +10,7 @@ local ID_INVENTARIO, ID_MISSAO = 14, 15
 local FOLGA = 5 -- espacos vazios mostrados depois do ultimo item
 local FILTROS = {
     { 'todos', 'Todos' }, { 'arma', 'Armas' }, { 'armadura', 'Armaduras' }, { 'acessorio', 'Acessórios' },
-    { 'consumivel', 'Consumíveis' }, { 'outro', 'Outros' },
+    { 'consumivel', 'Consumíveis' }, { 'recurso', 'Recursos' }, { 'ferramenta', 'Ferramentas' }, { 'outro', 'Outros' },
 }
 
 local filtro = 'todos'
@@ -18,6 +18,8 @@ local filtroTier = 0 -- 0 = todos
 local MAX_TIER = 8
 local ajustada = false
 local carga = nil -- { peso, cap, velocidade }
+local ordena = false -- o servidor sabe ordenar o inventario (motor novo)
+local alturaAntes = nil -- altura da janela ao pedir para ordenar: a reabertura a encolheria ate as linhas ocupadas
 
 local JANELAS = {
     [ID_INVENTARIO] = { botao = 'inventarioButton', dica = 'Mostrar inventário (Ctrl+Shift+I)', icone = 'inventario',
@@ -176,7 +178,14 @@ local function porFiltro(container)
             w:setVisible(paginas)
         end
     end
-    if container:getId() ~= ID_INVENTARIO or painel:getChildById('filtroTipo') then
+    if container:getId() ~= ID_INVENTARIO then
+        return
+    end
+    local botaoOrdenar = painel:getChildById('ordenar')
+    if botaoOrdenar then
+        botaoOrdenar:setVisible(ordena)
+    end
+    if painel:getChildById('filtroTipo') then
         return
     end
     local function porCombo(id, largura, recuo, opcoes, atual, aoEscolher)
@@ -184,6 +193,8 @@ local function porFiltro(container)
         combo:setId(id)
         combo:setWidth(largura)
         combo:setHeight(18)
+        combo:setFont('verdana-11px-antialised') -- "Ferramentas" cabe
+        combo:setTextOffset({ x = -7, y = 1 })
         combo:breakAnchors()
         combo:addAnchor(AnchorTop, 'parent', AnchorTop)
         combo:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
@@ -207,12 +218,27 @@ local function porFiltro(container)
     for t = 1, MAX_TIER do
         tiers[#tiers + 1] = { t, 'T' .. t }
     end
-    porCombo('filtroTipo', 88, -29, tipos, filtro, function(dado)
+    porCombo('filtroTipo', 94, -37, tipos, filtro, function(dado)
         filtro = dado
     end)
-    porCombo('filtroTier', 54, 46, tiers, filtroTier, function(dado)
+    porCombo('filtroTier', 46, 35, tiers, filtroTier, function(dado)
         filtroTier = dado
     end)
+    local b = g_ui.createWidget('UIButton', painel)
+    b:setId('ordenar')
+    b:setSize({ width = 22, height = 18 })
+    b:breakAnchors()
+    b:addAnchor(AnchorTop, 'parent', AnchorTop)
+    b:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+    b:setMarginLeft(71)
+    b:setImageSource('/modules/game_inventario/images/ordenar')
+    b:setTooltip(tr('Ordenar o inventário'))
+    b.onClick = function()
+        local janela = janelaDe(ID_INVENTARIO)
+        alturaAntes = janela and janela:getHeight()
+        enviar('ordenar')
+    end
+    b:setVisible(ordena)
 end
 
 local function aoAbrir(container)
@@ -230,6 +256,10 @@ local function aoAbrir(container)
     if container:getId() == ID_INVENTARIO and not ajustada then
         ajustada = true
         container.window:setHeight(math.max(container.window:getHeight(), 215))
+    end
+    if container:getId() == ID_INVENTARIO and alturaAntes then
+        container.window:setHeight(alturaAntes)
+        alturaAntes = nil
     end
     container.window:setVisible(mostrar[container:getId()])
     atualizarBotao(container:getId())
@@ -263,6 +293,16 @@ local function aoReceber(protocolo, opcode, msg)
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
     mostrarMarcas(msg.poder == true)
+    if modules.game_profissoes then
+        modules.game_profissoes.definirDisponivel(msg.coleta == true)
+    end
+    if ordena ~= (msg.ordenar == true) then
+        ordena = msg.ordenar == true
+        local aberto = g_game.getContainer(ID_INVENTARIO)
+        if aberto and aberto.window then
+            porFiltro(aberto)
+        end
+    end
     local barra = modules.game_healthcircle and modules.game_healthcircle.StatusIconBar
     if barra then
         local cheia = carga.cap > 0 and carga.peso >= carga.cap
@@ -273,6 +313,7 @@ end
 local function aoEntrar()
     carga = nil
     ajustada = false
+    alturaAntes = nil
     scheduleEvent(function()
         enviar('pedir')
     end, 900)

@@ -99,6 +99,10 @@ local function ondeConseguir(p, it)
         texto(p, string.format('Compra: %s, por %d de ouro', l[1], l[2]))
         algo = true
     end
+    for _, linha in ipairs(it.coleta or {}) do
+        texto(p, linha)
+        algo = true
+    end
     for _, id in ipairs(it.quests or {}) do
         local q = questPorId(id)
         if q then
@@ -144,7 +148,10 @@ local function mostrarItem(id)
     topo:getChildById('quadro'):getChildById('item'):setItemId(id)
     topo:getChildById('nome'):setText(it.nome)
     campo(p, 'Tier', it.tier and string.format('T%d %s', it.tier, EnciclopediaTiers[it.tier]) or nil)
+    campo(p, 'Encantamento', it.enc)
     campo(p, 'Poder do item', it.pi)
+    campo(p, 'Profissão', it.prof)
+    campo(p, 'Durabilidade', it.dur)
     campo(p, 'Level', it.nivel and it.nivel > 0 and it.nivel or nil)
     campo(p, 'Classe', it.classes)
     if it.atr and #it.atr > 0 then

@@ -1,0 +1,7 @@
+Module
+  name: game_coleta
+  description: Barra da coleta (tempo do ciclo, cargas, ferramenta). Servidor: opcode 134 v1.
+  sandboxed: true
+  scripts: [ coleta ]
+  @onLoad: init()
+  @onUnload: terminate()
