@@ -19,6 +19,7 @@ local MAX_TIER = 8
 local ajustada = false
 local carga = nil -- { peso, cap, velocidade }
 local ordena = false -- o servidor sabe ordenar o inventario (motor novo)
+local alturaAntes = nil -- altura da janela ao pedir para ordenar: a reabertura a encolheria ate as linhas ocupadas
 
 local JANELAS = {
     [ID_INVENTARIO] = { botao = 'inventarioButton', dica = 'Mostrar inventário (Ctrl+Shift+I)', icone = 'inventario',
@@ -233,6 +234,8 @@ local function porFiltro(container)
     b:setImageSource('/modules/game_inventario/images/ordenar')
     b:setTooltip(tr('Ordenar o inventário'))
     b.onClick = function()
+        local janela = janelaDe(ID_INVENTARIO)
+        alturaAntes = janela and janela:getHeight()
         enviar('ordenar')
     end
     b:setVisible(ordena)
@@ -253,6 +256,10 @@ local function aoAbrir(container)
     if container:getId() == ID_INVENTARIO and not ajustada then
         ajustada = true
         container.window:setHeight(math.max(container.window:getHeight(), 215))
+    end
+    if container:getId() == ID_INVENTARIO and alturaAntes then
+        container.window:setHeight(alturaAntes)
+        alturaAntes = nil
     end
     container.window:setVisible(mostrar[container:getId()])
     atualizarBotao(container:getId())
@@ -306,6 +313,7 @@ end
 local function aoEntrar()
     carga = nil
     ajustada = false
+    alturaAntes = nil
     scheduleEvent(function()
         enviar('pedir')
     end, 900)
