@@ -71,10 +71,15 @@ local function canChangeFloor(pos, deltaZ)
     return fromTile and fromTile:hasElevation(3) and toTile:isWalkable()
 end
 
+--- Fusion Live: o mapa na tela e o de outro jogador (game_fusionlive).
+local function assistindoLive()
+    return modules.game_fusionlive ~= nil and modules.game_fusionlive.assistindo()
+end
+
 --- Makes the player walk in the given direction.
 local function walk(dir)
     local player = g_game.getLocalPlayer()
-    if not player or g_game.isDead() or player:isDead() then
+    if not player or g_game.isDead() or player:isDead() or assistindoLive() then
         return
     end
 
@@ -178,7 +183,7 @@ end
 --- Handles turning the player.
 local function turn(dir, repeated)
     local player = g_game.getLocalPlayer()
-    if player:isWalking() and player:getDirection() == dir then
+    if (player:isWalking() and player:getDirection() == dir) or assistindoLive() then
         return
     end
 

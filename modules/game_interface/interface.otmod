@@ -42,6 +42,7 @@ Module
     - game_guiamissoes
     - game_inventario
     - game_cacadas
+    - game_fusionlive
     - game_olharitem
     - game_instancias
     - game_dialogonpc
