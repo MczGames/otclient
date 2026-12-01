@@ -14,6 +14,8 @@ local FILTROS = {
 }
 
 local filtro = 'todos'
+local filtroTier = 0 -- 0 = todos
+local MAX_TIER = 8
 local ajustada = false
 local carga = nil -- { peso, cap, velocidade }
 
@@ -139,7 +141,7 @@ local function aplicarFiltro(container)
     if not painel then
         return
     end
-    local soFiltro = container:getId() == ID_INVENTARIO and filtro ~= 'todos'
+    local soFiltro = container:getId() == ID_INVENTARIO and (filtro ~= 'todos' or filtroTier > 0)
     local ultimo = -1
     for slot = 0, container:getCapacity() - 1 do
         if container:getItem(slot) then
@@ -152,7 +154,8 @@ local function aplicarFiltro(container)
             local item = container:getItem(slot)
             local mostrar
             if item then
-                mostrar = not soFiltro or (CategoriasItens[item:getId()] or 'outro') == filtro
+                mostrar = not soFiltro or ((filtro == 'todos' or (CategoriasItens[item:getId()] or 'outro') == filtro) and
+                    (filtroTier == 0 or TiersItens[item:getId()] == filtroTier))
             else
                 mostrar = slot <= ultimo + FOLGA
             end
@@ -176,26 +179,40 @@ local function porFiltro(container)
     if container:getId() ~= ID_INVENTARIO or painel:getChildById('filtroTipo') then
         return
     end
-    local combo = g_ui.createWidget('ComboBox', painel)
-    combo:setId('filtroTipo')
-    combo:setWidth(110)
-    combo:setHeight(18)
-    combo:breakAnchors()
-    combo:addAnchor(AnchorTop, 'parent', AnchorTop)
-    combo:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-    for _, f in ipairs(FILTROS) do
-        combo:addOption(tr(f[2]), f[1])
-        if f[1] == filtro then
-            combo:setCurrentOptionByData(f[1], true)
+    local function porCombo(id, largura, recuo, opcoes, atual, aoEscolher)
+        local combo = g_ui.createWidget('ComboBox', painel)
+        combo:setId(id)
+        combo:setWidth(largura)
+        combo:setHeight(18)
+        combo:breakAnchors()
+        combo:addAnchor(AnchorTop, 'parent', AnchorTop)
+        combo:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+        combo:setMarginLeft(recuo)
+        for _, o in ipairs(opcoes) do
+            combo:addOption(o[2], o[1])
+        end
+        combo:setCurrentOptionByData(atual, true)
+        combo.onOptionChange = function(_, _, dado)
+            aoEscolher(dado)
+            local aberto = g_game.getContainer(ID_INVENTARIO)
+            if aberto then
+                aplicarFiltro(aberto)
+            end
         end
     end
-    combo.onOptionChange = function(_, _, dado)
+    local tipos, tiers = {}, { { 0, tr('Tier') } }
+    for i, f in ipairs(FILTROS) do
+        tipos[i] = { f[1], tr(f[2]) }
+    end
+    for t = 1, MAX_TIER do
+        tiers[#tiers + 1] = { t, 'T' .. t }
+    end
+    porCombo('filtroTipo', 88, -29, tipos, filtro, function(dado)
         filtro = dado
-        local aberto = g_game.getContainer(ID_INVENTARIO)
-        if aberto then
-            aplicarFiltro(aberto)
-        end
-    end
+    end)
+    porCombo('filtroTier', 54, 46, tiers, filtroTier, function(dado)
+        filtroTier = dado
+    end)
 end
 
 local function aoAbrir(container)
@@ -245,6 +262,7 @@ local function aoReceber(protocolo, opcode, msg)
     end
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
+    mostrarMarcas(msg.poder == true)
     local barra = modules.game_healthcircle and modules.game_healthcircle.StatusIconBar
     if barra then
         local cheia = carga.cap > 0 and carga.peso >= carga.cap
@@ -261,6 +279,7 @@ local function aoEntrar()
 end
 
 function init()
+    iniciarMarcas()
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
     for id, j in pairs(JANELAS) do
         mostrar[id] = g_settings.getBoolean(j.opcao, true)

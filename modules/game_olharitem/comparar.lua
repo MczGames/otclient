@@ -64,6 +64,7 @@ local function pintarCartao(cartao, dados)
         return
     end
     item:setItemId(tonumber(dados.id) or 0)
+    marcarPeca(item, dados.peca)
     cartao:getChildById('nome'):setText(dados.nome or '')
     cartao:getChildById('usando'):setText(dados.equipado and tr('Equipado') or '')
 end
@@ -183,6 +184,7 @@ local function abrir()
         local w = g_ui.createWidget('CompararOpcao', opcoes)
         w.dados = dados
         w:getChildById('item'):setItemId(tonumber(dados.id) or 0)
+        marcarPeca(w:getChildById('item'), dados.peca)
         w:getChildById('emUso'):setVisible(dados.equipado == true)
         w:setTooltip(dados.nome .. (dados.equipado and (' (' .. tr('Equipado') .. ')') or ''))
         w.onClick = function()

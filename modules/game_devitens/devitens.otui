@@ -49,7 +49,7 @@ DevItemLinha < UIWidget
 MainWindow
   id: devItensWindow
   !text: 'Itens (dev) - todos a 0 gold'
-  size: 860 560
+  size: 900 560
   @onEscape: fechar()
 
   Panel
@@ -86,7 +86,7 @@ MainWindow
 
     ComboBox
       id: serie
-      width: 105
+      width: 130
       @onOptionChange: aoMudarFiltro()
 
     ComboBox
@@ -135,6 +135,24 @@ MainWindow
     anchors.left: prev.right
     anchors.verticalCenter: prev.verticalCenter
     margin-left: 6
+
+  ComboBox
+    id: encantamento
+    width: 130
+    anchors.left: prev.right
+    anchors.verticalCenter: prev.verticalCenter
+    margin-left: 14
+    !tooltip: 'Encantamento da peca entregue (armas, mao secundaria e armaduras, do T4 em diante)'
+    @onOptionChange: aoMudarVariante()
+
+  ComboBox
+    id: qualidade
+    width: 100
+    anchors.left: prev.right
+    anchors.verticalCenter: prev.verticalCenter
+    margin-left: 6
+    !tooltip: 'Qualidade da peca entregue (acessorio nao tem)'
+    @onOptionChange: aoMudarVariante()
 
   Label
     id: contagem
