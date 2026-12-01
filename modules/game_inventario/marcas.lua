@@ -1,7 +1,8 @@
 -- Marcas das pecas no icone: tier e encantamento em numero (4 ou 4.2), qualidade em simbolo, refino (+3) e raridade em pontos.
 -- A forma e o numero dizem tudo; a cor so reforca. O tier sai do id (TiersItens, categorias.lua); o resto, do texto que o servidor
 -- manda junto com cada item (recurso 117 do cliente, item:getTooltip(); docs/protocolo.md do mmo-jjk): letra e numero, so o que for
--- diferente do comum. e = encantamento, q = qualidade, r = raridade (1 = incomum), f = refino.
+-- diferente do comum. e = encantamento, q = qualidade, r = raridade (1 = incomum), f = refino, d = durabilidade da ferramenta em %.
+-- O encantamento do recurso sai do id (EncItens, categorias.lua): cada um e um item, para empilhar.
 -- Quem chama: widgets/uiitem.lua, a cada troca de item. O servidor liga e desliga pela chave poder_item (opcode 127, campo "poder").
 
 local OPCAO = 'pecas_marcas'
@@ -53,7 +54,7 @@ function marcar(widget)
         widget.marcas = m
     end
     local peca = lerPeca(textoDe(widget))
-    local enc, qual, rar, ref = peca.e or 0, math.min(4, peca.q or 0), math.min(4, peca.r or 0), peca.f or 0
+    local enc, qual, rar, ref = peca.e or EncItens[id] or 0, math.min(4, peca.q or 0), math.min(4, peca.r or 0), peca.f or 0
     local t = m:getChildById('tier')
     t:setText(enc > 0 and (tier .. '.' .. enc) or tostring(tier))
     t:setColor(COR_ENCANTAMENTO[enc] or COR_ENCANTAMENTO[0])
@@ -62,6 +63,15 @@ function marcar(widget)
     f:setText(ref > 0 and ('+' .. ref) or '')
     porImagem(m:getChildById('qualidade'), 'qualidade', qual, 12)
     porImagem(m:getChildById('raridade'), 'raridade', rar, rar * 5 + 1)
+    -- ferramenta gasta: trilho embaixo do icone
+    local trilho = m:getChildById('durabilidade')
+    trilho:setVisible(peca.d ~= nil)
+    if peca.d then
+        local cheio = trilho:getChildById('cheio')
+        cheio:setWidth(math.max(peca.d > 0 and 1 or 0, math.floor(trilho:getWidth() * peca.d / 100)))
+        cheio:setBackgroundColor(peca.d > 30 and '#7fd18a' or (peca.d > 10 and '#f2c14e' or '#ff6a55'))
+        trilho:setBorderColor(peca.d > 0 and '#00000000' or '#ff6a55')
+    end
     m:setVisible(true)
 end
 
@@ -78,8 +88,12 @@ function dica(item)
         return ''
     end
     local peca, partes = lerPeca(item:getTooltip()), { string.format('T%d %s', tier, NomesPecas.tier[tier]) }
+    peca.e = peca.e or EncItens[item:getId()]
     for _, letra in ipairs({ 'e', 'q', 'r' }) do
         partes[#partes + 1] = NomesPecas[letra][peca[letra] or 0]
+    end
+    if peca.d then
+        partes[#partes + 1] = peca.d > 0 and tr('Durabilidade: %d%%', peca.d) or tr('Quebrada: peça o conserto a um armeiro')
     end
     if peca.f then
         partes[#partes + 1] = '+' .. peca.f

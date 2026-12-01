@@ -1,0 +1,123 @@
+// Barra da coleta: ferramenta, ponto, cargas, tempo do ciclo e o botao de parar. Fica abaixo do personagem, no meio do mapa.
+
+BarraColeta < UIWidget
+  size: 312 50
+  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.verticalCenter: parent.verticalCenter
+  margin-top: 156
+  background-color: #0b0a14d8
+  border-width: 1
+  border-color: #6a5cff90
+  visible: false
+
+  UIItem
+    id: ferramenta
+    size: 36 36
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    phantom: true
+
+  UIWidget
+    id: trilhoDur
+    anchors.left: ferramenta.left
+    anchors.right: ferramenta.right
+    anchors.bottom: parent.bottom
+    margin-bottom: 3
+    height: 4
+    background-color: #000000b0
+    phantom: true
+
+    UIWidget
+      id: dur
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      width: 1
+      background-color: #7fd18a
+      phantom: true
+
+  UIButton
+    id: parar
+    size: 28 28
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    background-color: #ffffff14
+    border-width: 1
+    border-color: #ffffff40
+    font: verdana-11px-rounded
+    color: #ffb4a8
+    text: X
+    !tooltip: tr('Parar de coletar')
+
+    $hover:
+      background-color: #ff6a5540
+
+  Label
+    id: nome
+    anchors.left: ferramenta.right
+    anchors.top: parent.top
+    anchors.right: cargas.left
+    margin-left: 8
+    margin-top: 6
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: cargas
+    anchors.right: parar.left
+    anchors.top: parent.top
+    margin-right: 8
+    margin-top: 6
+    font: verdana-11px-rounded
+    color: #f2c14e
+    text-auto-resize: true
+    phantom: true
+
+  UIWidget
+    id: trilho
+    anchors.left: ferramenta.right
+    anchors.right: parar.left
+    anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-right: 8
+    margin-bottom: 8
+    height: 14
+    background-color: #00000090
+    border-width: 1
+    border-color: #ffffff24
+    phantom: true
+
+    UIWidget
+      id: cheio
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      margin: 1
+      width: 1
+      background-color: #4c8de0
+      phantom: true
+
+    Label
+      id: aviso
+      anchors.fill: parent
+      text-align: center
+      font: verdana-11px-rounded
+      color: #ffffff
+      phantom: true
+
+  Label
+    id: motivo
+    anchors.left: ferramenta.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin: 4 8 4 8
+    text-wrap: true
+    text-align: left
+    font: verdana-11px-rounded
+    color: #ffb4a8
+    phantom: true
+    visible: false

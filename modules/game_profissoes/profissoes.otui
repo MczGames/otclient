@@ -1,0 +1,123 @@
+// Janela das profissoes: uma linha por profissao, com nivel, experiencia, bonus e o tier que ela libera.
+
+ProfissaoLinha < UIWidget
+  height: 66
+  background-color: #ffffff08
+  border-width: 1
+  border-color: #ffffff14
+
+  UIItem
+    id: icone
+    size: 44 44
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 10
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: icone.right
+    anchors.top: parent.top
+    margin-left: 12
+    margin-top: 8
+    text-auto-resize: true
+    color: #ffffff
+
+  Label
+    id: nivel
+    anchors.left: nome.right
+    anchors.verticalCenter: nome.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    color: #f2c14e
+
+  Label
+    id: tier
+    anchors.right: parent.right
+    anchors.verticalCenter: nome.verticalCenter
+    margin-right: 10
+    text-auto-resize: true
+    color: #c8ccd4
+
+  UIWidget
+    id: trilho
+    anchors.left: icone.right
+    anchors.right: parent.right
+    anchors.top: nome.bottom
+    margin-left: 12
+    margin-right: 10
+    margin-top: 5
+    height: 14
+    background-color: #00000090
+    border-width: 1
+    border-color: #ffffff20
+
+    UIWidget
+      id: cheio
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      margin: 1
+      width: 1
+      background-color: #3a9a5e
+      phantom: true
+
+    Label
+      id: conta
+      anchors.fill: parent
+      text-align: center
+      color: #ffffff
+      phantom: true
+
+  Label
+    id: bonus
+    anchors.left: icone.right
+    anchors.top: trilho.bottom
+    margin-left: 12
+    margin-top: 4
+    text-auto-resize: true
+    color: #9fa6b2
+
+ProfissoesJanela < MainWindow
+  id: profissoesWindow
+  !text: tr('Profissões')
+  size: 560 500
+  @onEscape: modules.game_profissoes.fechar()
+
+  Label
+    id: grupo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+    color: #f2c14e
+
+  Label
+    id: vazio
+    anchors.top: grupo.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 12
+    !text: tr('Use um ponto de coleta com a ferramenta certa para ganhar experiência.')
+    text-auto-resize: true
+    color: #9fa6b2
+    visible: false
+
+  Panel
+    id: lista
+    anchors.top: grupo.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: fecharBotao.top
+    margin-top: 6
+    margin-bottom: 8
+    layout:
+      type: verticalBox
+      spacing: 4
+
+  Button
+    id: fecharBotao
+    !text: tr('Fechar')
+    width: 90
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_profissoes.fechar()

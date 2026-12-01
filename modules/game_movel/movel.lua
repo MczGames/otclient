@@ -32,6 +32,7 @@ local MENU = {
     skillsButton = { 'habilidades', 'Per\237cias' },
     passivasButton = { 'passivas', 'Passivas' },
     cacadasButton = { 'missoes', 'Ca\231adas do dia' },
+    profissoesButton = { 'profissoes', 'Profiss\245es' },
     vipListButton = { 'amigos', 'Amigos' },
     fusionLiveButton = { 'live', 'Fusion Live' },
     analyzerButton = { 'analisador', 'Analisador' },
@@ -48,7 +49,7 @@ local MENU = {
 -- Ferramentas de desenvolvimento e telas que o jogo nao usa (mesma lista do HUD do PC, por exclusao)
 local ORDEM_MENU = {
     'inventarioButton', 'itensMissaoButton', 'inventory', 'battleButton', 'livroMagiasButton', 'skillsButton',
-    'passivasButton', 'guiaMissoesButton', 'questLogButton', 'cacadasButton', 'vipListButton', 'fusionLiveButton', 'CyclopediaButton',
+    'passivasButton', 'guiaMissoesButton', 'questLogButton', 'cacadasButton', 'profissoesButton', 'vipListButton', 'fusionLiveButton', 'CyclopediaButton',
     'analyzerButton', 'highscore', 'miniMap', 'healthMana', 'optionsButton', 'audioButton', 'logoutButton',
 }
 

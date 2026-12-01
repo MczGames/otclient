@@ -1,0 +1,7 @@
+Module
+  name: game_profissoes
+  description: Janela das profissoes (nivel, experiencia e bonus). Servidor: opcode 133 v1.
+  sandboxed: true
+  scripts: [ profissoes ]
+  @onLoad: init()
+  @onUnload: terminate()

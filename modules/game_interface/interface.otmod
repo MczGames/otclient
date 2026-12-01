@@ -40,6 +40,8 @@ Module
     - game_movel
     - game_guiamissoes
     - game_inventario
+    - game_profissoes
+    - game_coleta
     - game_cacadas
     - game_fusionlive
     - game_olharitem

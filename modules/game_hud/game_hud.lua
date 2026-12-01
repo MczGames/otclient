@@ -47,6 +47,8 @@ local SUB_PERSONAGEM = {
       abrir = function() modules.game_livromagias.alternar() end },
     { id = 'cacadasButton', icone = 'missoes', dica = 'Caçadas do dia (Ctrl+Shift+J)',
       abrir = function() modules.game_cacadas.alternar() end },
+    { id = 'profissoesButton', icone = 'profissoes', dica = 'Profissões (Ctrl+Shift+O)',
+      abrir = function() modules.game_profissoes.alternar() end },
     { id = 'guiaMissoesButton', icone = 'rastreador', dica = 'Guia de missões (Ctrl+Shift+G)',
       abrir = function() modules.game_guiamissoes.alternar() end },
     { id = 'skillsButton',    icone = 'habilidades', dica = 'Habilidades (Alt+S)',

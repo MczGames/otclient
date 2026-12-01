@@ -7,7 +7,7 @@ local CATEGORIAS = {
     { 'todos', 'Todos' }, { 'armas', 'Armas' }, { 'escudos', 'Escudos' }, { 'armaduras', 'Armaduras' },
     { 'calcas', 'Calcas' }, { 'botas', 'Botas' }, { 'capacetes', 'Capacetes' }, { 'colares', 'Colares' },
     { 'aneis', 'Aneis' }, { 'potions', 'Potions' }, { 'comidas', 'Comidas' }, { 'backpacks', 'Backpacks' },
-    { 'outros', 'Outros' },
+    { 'recursos', 'Recursos' }, { 'ferramentas', 'Ferramentas' }, { 'outros', 'Outros' },
 }
 local SERIES = {
     { '', 'Todas as series' }, { 'turno', 'de Turno (1)' }, { 'cais', 'do Cais (8)' }, { 'campos', 'dos Campos (15)' },
