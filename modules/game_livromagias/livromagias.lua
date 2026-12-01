@@ -13,12 +13,11 @@
 --
 -- Regras que a interface mostra (quem decide e o servidor): 6 espacos, no maximo 1 Suprema por barra, troca so fora
 -- de combate e sem marca de PvP com 5 s de espera, recarga de 60 s compartilhada entre as Supremas.
--- Janela: menu Personagem do HUD, botao do topo ou Ctrl+Shift+L. Barra na tela: teclas F3 a F8 (F1 e F2 ficam com as pocoes).
+-- Janela: menu Personagem do HUD, botao do topo ou Ctrl+Shift+L. Barra na tela: barra.lua (pocoes em F1 e F2, magias de F3 a F8; teclas trocaveis).
 
 local OPCODE = 125
 local VERSAO = '1 '
 local ESPACOS = 6
-local TECLAS = { 'F3', 'F4', 'F5', 'F6', 'F7', 'F8' }
 
 local COR_TIPO = {
     dano = '#e0603c', area = '#e08a2c', controle = '#9a6cff',
@@ -337,7 +336,8 @@ local function pintarEspaco(w, i, m, comTecla)
     local icone = w:getChildById('icone')
     local tempo = w:getChildById('tempo')
     if comTecla then
-        w:getChildById('tecla'):setText(TECLAS[i])
+        w:getChildById('tecla'):setText(teclaDaMagia(i))
+        w:getChildById('tecla'):setVisible(teclaDaMagia(i) ~= '')
     else
         w:getChildById('tecla'):setText(tostring(i))
     end
@@ -377,7 +377,8 @@ local function atualizarHud()
         return
     end
     -- antes de pintar: mudar a visibilidade reaplica o estilo e apagaria as cores
-    barraHud:setVisible(g_game.isOnline() and dados ~= nil)
+    mostrarBarra(g_game.isOnline() and dados ~= nil)
+    atualizarPocoes()
     for i = 1, ESPACOS do
         local id = idNoEspaco(dados and dados.barra, i)
         pintarEspaco(barraHud:getChildById('espaco' .. i), i, magiaPorId(id), true)
@@ -693,7 +694,7 @@ local function posicionarHud()
     if not painel then
         return
     end
-    barraHud = g_ui.createWidget('BarraMagiasHud', painel)
+    barraHud = montarBarra(painel) -- barra.lua
     for i = 1, ESPACOS do
         local w = barraHud:getChildById('espaco' .. i)
         w.onClick = function()
@@ -713,25 +714,11 @@ local function posicionarHud()
         end)
         aceitarMagia(w, i)
     end
-    barraHud:setVisible(false)
-    if modules.game_healthcircle then
-        modules.game_healthcircle.StatusIconBar.updatePosition()
-    end
 end
 
--- Distancia da barra ate o rodape do mapa (o layout do celular muda quando o chat abre ou fecha).
-function definirMargemHud(margem)
-    if barraHud then
-        barraHud:setMarginBottom(margem)
-        if modules.game_healthcircle then
-            modules.game_healthcircle.StatusIconBar.updatePosition()
-        end
-    end
-end
-
--- Para quem se posiciona em relacao a barra (mensagem de status, game_textmessage). nil sem a barra.
-function margemHud()
-    return barraHud and barraHud:getMarginBottom()
+-- Depois de trocar as teclas (barra.lua).
+function atualizarBarraDeMagias()
+    atualizarHud()
 end
 
 local function aoEntrar()
@@ -750,9 +737,7 @@ local function aoSair()
     pararRelogio()
     dados = nil
     recargaAte = {}
-    if barraHud then
-        barraHud:setVisible(false)
-    end
+    mostrarBarra(false)
 end
 
 function init()
@@ -781,11 +766,7 @@ function init()
     botao = modules.client_topmenu.addRightGameToggleButton('livroMagiasButton', tr('Livro de magias') .. ' (Ctrl+Shift+L)',
         '/images/options/button_spells', alternar)
     g_keyboard.bindKeyDown('Ctrl+Shift+L', alternar)
-    for i, tecla in ipairs(TECLAS) do
-        g_keyboard.bindKeyDown(tecla, function()
-            conjurarEspaco(i)
-        end)
-    end
+    iniciarBarra()
     connect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
     connect(LocalPlayer, { onLevelChange = aoMudarNivel })
     if g_game.isOnline() then
@@ -798,18 +779,13 @@ function terminate()
     disconnect(LocalPlayer, { onLevelChange = aoMudarNivel })
     pararRelogio()
     g_keyboard.unbindKeyDown('Ctrl+Shift+L')
-    for _, tecla in ipairs(TECLAS) do
-        g_keyboard.unbindKeyDown(tecla)
-    end
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     if botao then
         botao:destroy()
         botao = nil
     end
-    if barraHud then
-        barraHud:destroy()
-        barraHud = nil
-    end
+    terminarBarra()
+    barraHud = nil
     if janela then
         janela:destroy()
         janela = nil

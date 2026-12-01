@@ -2,6 +2,6 @@ Module
   name: game_livromagias
   description: Livro de magias do FUSIONTSU (14 magias + 3 Supremas por classe), barra de 6 e 3 builds. Servidor: lib/core/livro_magias.lua (opcode 125 v1).
   sandboxed: true
-  scripts: [ livromagias ]
+  scripts: [ barra, livromagias ]
   @onLoad: init()
   @onUnload: terminate()
