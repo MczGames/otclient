@@ -72,6 +72,7 @@ Module
     - game_wheel
     - game_proficiency
     - game_atributos
+    - game_eventoglobal
     - game_hud
 
   @onLoad: init()

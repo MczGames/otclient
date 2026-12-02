@@ -1,0 +1,64 @@
+// Faixa do evento global (eventoglobal.lua): nome, andamento da meta, bonus atual e o tempo que falta. Placa do minimapa.
+
+EventoGlobalFaixa < UIWidget
+  id: eventoGlobalFaixa
+  size: 400 50
+  image-source: /modules/game_minimap/images/etiqueta
+  image-border: 8
+  phantom: false
+  focusable: false
+  visible: false
+
+  Label
+    id: nome
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 7
+    margin-left: 12
+    font: verdana-11px-rounded
+    color: #f2c14e
+    text-auto-resize: true
+    phantom: true
+
+  Label
+    id: bonus
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 7
+    margin-right: 12
+    font: verdana-11px-rounded
+    color: #7be08a
+    text-auto-resize: true
+    phantom: true
+
+  UIWidget
+    id: trilho
+    height: 14
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 12
+    margin-right: 12
+    margin-bottom: 8
+    background-color: #0b0e22
+    border-width: 1
+    border-color: #3c3881
+    phantom: true
+
+    UIWidget
+      id: cheio
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      margin: 1
+      width: 0
+      background-color: #c9a13e
+      phantom: true
+
+    Label
+      id: conta
+      anchors.fill: parent
+      text-align: center
+      font: verdana-11px-rounded
+      color: #ffffff
+      phantom: true
