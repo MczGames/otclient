@@ -8,6 +8,8 @@ local CHAVE_TECLAS, CHAVE_POCOES = 'barraTeclas', 'barraPocoes'
 local CHAVE_POSICAO = g_platform.isMobile() and 'barraPosicaoMovel' or 'barraPosicao'
 local NUM_POCOES = 2
 local LADO, VAO = 68, 4
+-- No PC a barra fica 20% menor (pedido de 02/12/2026): espacos de 54 px, icone de 50 e pocao de 44. O celular fica como era.
+local LADO_PC, ICONE_PC, POCAO_PC = 54, 50, 44
 local MARGEM_MOVEL = { direita = 183, baixo = 14 } -- à esquerda dos botões Atacar, Seguir, Olhar e Usar
 local RECUSADAS = { Escape = true, Enter = true, Tab = true, Up = true, Down = true, Left = true, Right = true, Backspace = true }
 
@@ -451,6 +453,20 @@ function montarBarra(painel)
         grade:setNumColumns(4)
         barra:setLayout(grade)
         barra:setSize({ width = 4 * LADO + 3 * VAO, height = 2 * LADO + VAO })
+    end
+    if not g_platform.isMobile() then
+        for _, w in ipairs(barra:getChildren()) do
+            w:setSize({ width = LADO_PC, height = LADO_PC })
+            local icone, item = w:getChildById('icone'), w:getChildById('item')
+            if icone then
+                icone:setSize({ width = ICONE_PC, height = ICONE_PC })
+            end
+            if item then
+                item:setSize({ width = POCAO_PC, height = POCAO_PC })
+            end
+        end
+        local n = barra:getChildCount()
+        barra:setSize({ width = n * LADO_PC + (n - 1) * VAO, height = LADO_PC })
     end
     for i = 1, NUM_POCOES do
         local w = barra:getChildById('pocao' .. i)

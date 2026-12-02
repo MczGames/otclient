@@ -145,8 +145,25 @@ local function alternarJanela(id)
     atualizarBotao(id)
 end
 
+-- Botao do topo: abre o painel como estiver (cheio ou compacto).
 function alternar()
     if alternarPainel and alternarPainel() then
+        return
+    end
+    alternarJanela(ID_INVENTARIO)
+end
+
+-- Tecla I: painel cheio, com os equipamentos.
+function alternarCheio()
+    if alternarPainel and alternarPainel(nil, false) then
+        return
+    end
+    alternarJanela(ID_INVENTARIO)
+end
+
+-- Ctrl+I: painel compacto, so a mochila em 3 colunas, acima do minimapa.
+function alternarCompacto()
+    if alternarPainel and alternarPainel(nil, true) then
         return
     end
     alternarJanela(ID_INVENTARIO)
@@ -414,7 +431,12 @@ function init()
         mostrar[id] = g_settings.getBoolean(j.opcao, true)
         botoes[id] = modules.client_topmenu.addRightGameToggleButton(j.botao, tr(j.dica), '/modules/game_hud/images/icones/' .. j.icone,
             function()
-                alternarJanela(id)
+                -- no HUD o botao abre o painel do inventario (antes abria a janela antiga, escondida, e parecia nao abrir)
+                if id == ID_INVENTARIO then
+                    alternar()
+                else
+                    alternarMissao()
+                end
             end)
     end
     connect(Container, { onOpen = aoAbrir, onClose = aoFechar, onSizeChange = aoMudar, onUpdateItem = aoMudar })
@@ -422,7 +444,9 @@ function init()
     g_ui.importStyle('painel')
     iniciarPainel()
     Keybind.new('Windows', 'Mostrar/esconder inventário', { [CHAT_MODE.ON] = 'Ctrl+Shift+I', [CHAT_MODE.OFF] = 'I' }, '')
-    Keybind.bind('Windows', 'Mostrar/esconder inventário', { { type = KEY_DOWN, callback = alternar } })
+    Keybind.bind('Windows', 'Mostrar/esconder inventário', { { type = KEY_DOWN, callback = alternarCheio } })
+    Keybind.new('Windows', 'Inventário compacto', { [CHAT_MODE.ON] = 'Ctrl+I', [CHAT_MODE.OFF] = 'Ctrl+I' }, '')
+    Keybind.bind('Windows', 'Inventário compacto', { { type = KEY_DOWN, callback = alternarCompacto } })
     g_keyboard.bindKeyDown('Ctrl+Shift+M', alternarMissao)
     if g_game.isOnline() then
         aoEntrar()
@@ -442,6 +466,7 @@ function terminate()
         botoes[id] = nil
     end
     Keybind.delete('Windows', 'Mostrar/esconder inventário')
+    Keybind.delete('Windows', 'Inventário compacto')
     g_keyboard.unbindKeyDown('Ctrl+Shift+M')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     terminarIdentidade()

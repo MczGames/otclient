@@ -135,6 +135,21 @@ InventarioPainel < UIWidget
     $hover:
       opacity: 0.8
 
+  // inventario compacto (Ctrl+I): so a mochila, em 3 colunas, acima do minimapa
+  UIButton
+    id: compactar
+    size: 20 20
+    anchors.top: parent.top
+    anchors.right: fechar.left
+    margin-top: 6
+    margin-right: 2
+    icon-size: 14 14
+    icon-offset: 3 3
+    focusable: false
+
+    $hover:
+      opacity: 0.8
+
   PainelBotao
     id: atributosBotao
     anchors.top: parent.top
