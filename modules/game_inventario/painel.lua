@@ -27,6 +27,10 @@ local ESPACOS = {
 
 local painel = nil
 local emPainel = false      -- HUD ligado: as janelas 14 e 15 moram no painel
+-- Compacto (Ctrl+I ou o botao "-" do painel; pedido de 02/12/2026): so as abas e a mochila, em 3 colunas, sem cobrir o minimapa.
+local compacto = false
+local LARGURA, LARGURA_COMPACTA = 332, 266   -- 4 e 3 colunas de 64 px (o resto e moldura, margens e rolagem)
+local SO_NO_CHEIO = { 'atributosBotao', 'nome', 'classe', 'poder', 'equipamentos', 'combate', 'cargaBarra', 'busca' }
 local aba = ID_ITENS
 local espacos = {}          -- [slot do motor] = widget
 local botoesCombate = {}    -- { widget, definição }
@@ -236,7 +240,7 @@ local function pintarCabecalho()
     painel:getChildById('nome'):setText(player:getName())
     painel:getChildById('classe'):setText(tr('Nível %d', player:getLevel()))
     local poder = painel:getChildById('poder')
-    poder:setVisible(poderMedio ~= nil)
+    poder:setVisible(poderMedio ~= nil and not compacto)
     if poderMedio then
         poder:setText(poderMedio > 0 and tr('Poder médio: %d', poderMedio) or tr('Poder médio: -'))
         poder:setTooltip(tr('Média do poder das peças de combate equipadas (arma, mão secundária e armadura). Só informa: cada peça usa o próprio poder.'))
@@ -520,7 +524,45 @@ local function posicionar()
     end
     painel:setMarginTop(margem)
     painel:setMarginRight(MARGEM)
-    painel:setMarginBottom(margemDeBaixoDaDireita(painel:getWidth(), MARGEM))
+    local baixo = margemDeBaixoDaDireita(painel:getWidth(), MARGEM)
+    local hud = modules.game_hud
+    if compacto and hud and hud.alturaDoMinimapa then
+        baixo = math.max(baixo, hud.alturaDoMinimapa())
+    end
+    painel:setMarginBottom(baixo)
+end
+
+local function aplicarCompacto()
+    if not painel then
+        return
+    end
+    painel:setWidth(compacto and LARGURA_COMPACTA or LARGURA)
+    for _, id in ipairs(SO_NO_CHEIO) do
+        painel:getChildById(id):setVisible(not compacto)
+    end
+    local abaItens = painel:getChildById('abaItens')
+    abaItens:breakAnchors()
+    abaItens:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    abaItens:setMarginLeft(14)
+    if compacto then
+        abaItens:addAnchor(AnchorTop, 'parent', AnchorTop)
+        abaItens:setMarginTop(40)
+        local campoBusca = painel:getChildById('busca')
+        if campoBusca:getText() ~= '' then
+            campoBusca:clearText()
+        end
+    else
+        abaItens:addAnchor(AnchorTop, 'cargaBarra', AnchorBottom)
+        abaItens:setMarginTop(10)
+    end
+    local botao = painel:getChildById('compactar')
+    botao:setIcon('/modules/game_hud/images/icones/' .. (compacto and 'expandir' or 'minimizar'))
+    botao:setTooltip(compacto and tr('Mostrar os equipamentos (I)') or tr('Diminuir o inventário (Ctrl+I)'))
+    posicionar()
+end
+
+function inventarioCompacto()
+    return compacto
 end
 
 function posicionarPainel()
@@ -560,9 +602,13 @@ function painelDoInventario()
     return painel
 end
 
-function abrirPainel(qualAba)
+function abrirPainel(qualAba, querCompacto)
     if not (painel and emPainel) then
         return false
+    end
+    if querCompacto ~= nil and querCompacto ~= compacto then
+        compacto = querCompacto
+        aplicarCompacto()
     end
     aba = qualAba or aba
     posicionar()
@@ -599,15 +645,17 @@ function fecharPainel()
     end
 end
 
--- Tecla I e botão do topo. Devolve false fora do HUD (o inventario.lua cuida da janela antiga).
-function alternarPainel(qualAba)
+-- Tecla I (cheio), Ctrl+I (compacto) e botao do topo (como estiver). Devolve false fora do HUD (o inventario.lua cuida da janela
+-- antiga). Com o painel aberto no outro modo, so troca o modo.
+function alternarPainel(qualAba, querCompacto)
     if not (painel and emPainel) then
         return false
     end
-    if painel:isVisible() and (not qualAba or qualAba == aba) then
+    local mesmoModo = querCompacto == nil or querCompacto == compacto
+    if painel:isVisible() and (not qualAba or qualAba == aba) and mesmoModo then
         fecharPainel()
     else
-        abrirPainel(qualAba)
+        abrirPainel(qualAba, querCompacto)
     end
     return true
 end
@@ -623,6 +671,9 @@ local function criarPainel()
     painel:getChildById('titulo'):setText(tr('Inventário'))
     painel:getChildById('fechar').onClick = fecharPainel
     painel:getChildById('fechar'):setTooltip(tr('Fechar (I)'))
+    painel:getChildById('compactar').onClick = function()
+        abrirPainel(nil, not compacto)
+    end
     local botaoAtributos = painel:getChildById('atributosBotao')
     botaoAtributos:setTooltip(tr('Atributos e perícias (P)'))
     botaoAtributos.onClick = function()
@@ -670,7 +721,7 @@ local function criarPainel()
     end
     montarEquipamentos()
     montarCombate()
-    posicionar()
+    aplicarCompacto()
     connect(painel:getParent(), { onGeometryChange = aoMudarTela })
 end
 

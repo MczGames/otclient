@@ -3,8 +3,11 @@
 -- O game_interface ja poe o mapa ocupando a janela inteira no modo 2; este modulo
 -- arruma o resto da tela no estilo do jogo:
 --   * menu do topo: so os botoes do jogo, icones proprios, numa barra no canto superior direito (como as janelas, que abrem
---     logo abaixo dela); o icone Personagem abre um submenu com Atributos, Livro de magias, Habilidades e outros;
---   * barra de magias (game_livromagias) no rodape, com as barras de vida, mana e XP logo acima e as recargas acima delas;
+--     logo abaixo dela); o icone Personagem abre um submenu com Atributos, Livro de magias, Cacadas e outros, e o icone Mais
+--     abre Enciclopedia, Ranking, Lista VIP e Sair (pedido do Robson em 02/12/2026);
+--   * o minimapa tem um botao de minimizar (vira um botao no canto); o som fica nas Opcoes;
+--   * barra de magias (game_livromagias) no rodape, 20% menor, com a XP fina embaixo dela e as recargas acima; vida e mana no
+--     canto superior esquerdo (pedido de 02/12/2026);
 --   * painel do inventario (game_inventario/painel.lua, tecla I): equipamentos e mochila numa coluna a direita;
 --   * Loja de Diamantes no menu (a loja abre numa etapa futura; por enquanto o botao avisa);
 --   * chat no canto inferior esquerdo, com fundo transparente.
@@ -17,23 +20,18 @@ local IMG = '/modules/game_hud/images/'
 -- Qualquer outro botao (recursos do Tibia: prey, forja, roda, imbuements...) fica
 -- escondido na barra do topo enquanto o HUD esta ativo.
 -- Mochila, itens de missao e equipamentos viraram um botao so (painel do inventario, tecla I).
+-- Sairam do topo em 02/12/2026: Sons (fica nas Opcoes), Atalhos, Mostrar minimapa (botao no proprio minimapa) e Rastreador de
+-- missoes; Enciclopedia, Ranking, Lista VIP e Sair foram para o menu Mais.
 local BOTOES = {
     { id = 'hudPersonagem',       icone = 'personagem' },
     { id = 'inventarioButton',    icone = 'inventario' },
     { id = 'battleButton',        icone = 'batalha' },
-    { id = 'vipListButton',       icone = 'amigos' },
     { id = 'fusionLiveButton',    icone = 'live' },
     { id = 'questLogButton',      icone = 'missoes' },
-    { id = 'QuestLogTracker',     icone = 'rastreador' },
     { id = 'analyzerButton',      icone = 'analisador' },
-    { id = 'highscore',           icone = 'ranking' },
-    { id = 'CyclopediaButton',    icone = 'enciclopedia' },
-    { id = 'miniMap',             icone = 'minimapa' },
     { id = 'hudLoja',             icone = 'loja' },
-    { id = 'hotkeysWindowButton', icone = 'atalhos' },
     { id = 'optionsButton',       icone = 'opcoes' },
-    { id = 'audioButton',         icone = 'som' },
-    { id = 'logoutButton',        icone = 'sair' },
+    { id = 'hudMais',             icone = 'mais' },
 }
 local ICONE_POR_ID = {}
 for _, b in ipairs(BOTOES) do
@@ -47,32 +45,53 @@ local SUB_PERSONAGEM = {
       abrir = function() modules.game_atributos.alternar() end },
     { id = 'livroMagiasButton', icone = 'tecnicas',  dica = 'Livro de magias (Ctrl+Shift+L)',
       abrir = function() modules.game_livromagias.alternar() end },
-    { id = 'cacadasButton', icone = 'missoes', dica = 'Caçadas do dia (Ctrl+Shift+J)',
+    { id = 'cacadasButton', icone = 'cacadas', dica = 'Caçadas do dia (Ctrl+Shift+J)',
       abrir = function() modules.game_cacadas.alternar() end },
     { id = 'profissoesButton', icone = 'profissoes', dica = 'Profissões (Ctrl+Shift+O)',
       abrir = function() modules.game_profissoes.alternar() end,
       visivel = function() return modules.game_profissoes.disponivel() end },
     { id = 'guiaMissoesButton', icone = 'rastreador', dica = 'Guia de missões (Ctrl+Shift+G)',
       abrir = function() modules.game_guiamissoes.alternar() end },
-    { id = 'skillsButton',    icone = 'habilidades', dica = 'Habilidades (Alt+S)',
-      abrir = function() modules.game_skills.toggle() end },
-    { id = 'healthMana',      icone = 'vida',        dica = 'Mostrar vida',
-      abrir = function() modules.game_healthinfo.toggle() end },
+    -- Habilidades (Alt+S) saiu do menu: a janela de Atributos ja mostra as pericias; a tecla continua valendo.
+}
+
+-- Itens do menu Mais: chamam a mesma funcao do botao original (escondido no topo; o clique dele vem pelo onMouseRelease).
+local SUB_MAIS = {
+    { id = 'CyclopediaButton', icone = 'enciclopedia', dica = 'Enciclopédia',
+      abrir = function() modules.game_cyclopedia.toggle('items') end },
+    { id = 'highscore',        icone = 'ranking',      dica = 'Ranking',
+      abrir = function() modules.game_highscore.toggle() end },
+    { id = 'vipListButton',    icone = 'amigos',       dica = 'Lista VIP (Ctrl+P)',
+      abrir = function() modules.game_viplist.toggle() end },
+    { id = 'logoutButton',     icone = 'sair',         dica = 'Sair',
+      abrir = function() modules.game_interface.tryLogout() end },
+}
+
+-- Menus do topo que abrem uma fileira de botoes logo abaixo.
+local MENUS = {
+    hudPersonagem = { lista = SUB_PERSONAGEM, dica = 'Personagem', icone = 'personagem' },
+    hudMais = { lista = SUB_MAIS, dica = 'Mais', icone = 'mais' },
 }
 local ICONE_SUB = {}
-for _, b in ipairs(SUB_PERSONAGEM) do
-    ICONE_SUB[b.id] = b.icone
+for _, m in pairs(MENUS) do
+    for _, b in ipairs(m.lista) do
+        ICONE_SUB[b.id] = b.icone
+    end
 end
-local submenu = nil
+local submenus = {} -- [id do botao do topo] = fileira aberta
 
-local LARGURA_HUD = 572         -- painel de vida, mana e experiencia: a largura da barra de magias (8 espacos)
-local ALTURA_BARRA = 68         -- barra de magias (game_livromagias), que fica no rodape
+local BOTAO = 38                -- lado do botao do menu do topo (game_hud.otui, HudBotaoTopo)
+local ALTURA_TOPO = BOTAO + 10  -- barra do menu do topo (botao + padding)
+local LARGURA_HUD = 460         -- largura da barra de magias no PC (8 espacos de 54)
+local ALTURA_BARRA = 54         -- barra de magias (game_livromagias), que fica no rodape
+local ALTURA_XP = 8             -- barra de experiencia, embaixo da barra de magias
 local MARGEM_BARRA_FORA = 130   -- margem da barra fora do HUD (a de antes)
 local LARGURA_CHAT = 440
 local ALTURA_CHAT = 200
 local MARGEM = 6
 
 local hud = nil
+local xp = nil -- barra de experiencia (fica no mesmo painel da barra de magias, presa a ela)
 local ativo = false
 local eventoIcones = nil
 
@@ -86,12 +105,41 @@ local function ajustarBarra(barra, valor, maximo, imagem, texto)
     if maximo and maximo > 0 then
         w = math.floor(largura * math.max(0, math.min(1, valor / maximo)))
     end
-    if w > 0 and w < 12 then
-        w = 12 -- abaixo disso o 9-slice (borda 6) deforma
+    local minimo = barra:getHeight() < 12 and 6 or 12 -- abaixo disso o 9-slice deforma (borda 6; 3 na XP fina)
+    if w > 0 and w < minimo then
+        w = minimo
     end
     fill:setWidth(w)
     fill:setVisible(w > 0)
-    barra:getChildById('texto'):setText(texto)
+    barra:getChildById('texto'):setText(texto or '')
+end
+
+local function barraDeMagias()
+    return modules.game_interface.getRootPanel():recursiveGetChildById('barraMagiasHud')
+end
+
+-- A XP mora no pai da barra de magias (o painel do mapa) para poder se prender a ela, onde quer que o jogador a ponha.
+local function garantirXp()
+    local barra = barraDeMagias()
+    if not barra then
+        return nil
+    end
+    if xp and (xp:isDestroyed() or xp:getParent() ~= barra:getParent()) then
+        if not xp:isDestroyed() then
+            xp:destroy()
+        end
+        xp = nil
+    end
+    if not xp then
+        xp = g_ui.createWidget('HudXp', barra:getParent())
+        xp:setId('hudXp')
+        xp:addAnchor(AnchorTop, 'barraMagiasHud', AnchorBottom)
+        xp:addAnchor(AnchorLeft, 'barraMagiasHud', AnchorLeft)
+        xp:addAnchor(AnchorRight, 'barraMagiasHud', AnchorRight)
+        xp:setMarginTop(3)
+    end
+    xp:setVisible(ativo and barra:isVisible())
+    return xp
 end
 
 local function atualizarBarras()
@@ -107,7 +155,13 @@ local function atualizarBarras()
     local nivel, pct = player:getLevel(), player:getLevelPercent()
     ajustarBarra(hud:getChildById('vida'), vida, vidaMax, 'barra_vida', string.format('Vida  %d / %d', vida, vidaMax))
     ajustarBarra(hud:getChildById('energia'), ea, eaMax, 'barra_energia', string.format('Mana  %d / %d', ea, eaMax))
-    ajustarBarra(hud:getChildById('xp'), pct, 100, 'barra_xp', string.format('Nv. %d   %d%%', nivel, pct))
+    hud:getChildById('nivel'):setText(string.format('Nível %d   %d%%', nivel, pct))
+    local barraXp = garantirXp()
+    if barraXp then
+        barraXp:getChildById('preenchimento'):setImageBorder(3)
+        ajustarBarra(barraXp, pct, 100, 'barra_xp_fina', nil)
+        barraXp:setTooltip(string.format('Nível %d: %d%% para o próximo', nivel, pct))
+    end
 end
 
 -- ------------------------------------------------------------------ menu do topo
@@ -132,11 +186,12 @@ local function botaoOriginal(id)
     return nil
 end
 
-local function atualizarSubmenu()
+local function atualizarSubmenu(idMenu)
+    local submenu = submenus[idMenu]
     if not submenu then
         return
     end
-    for _, b in ipairs(SUB_PERSONAGEM) do
+    for _, b in ipairs(MENUS[idMenu].lista) do
         local w = submenu:getChildById('sub_' .. b.id)
         local orig = botaoOriginal(b.id)
         if w then
@@ -146,41 +201,55 @@ local function atualizarSubmenu()
     end
 end
 
-local function fecharSubmenu()
-    if submenu then
-        submenu:hide()
-    end
-    local painel = botoesDoTopo()
-    local botao = painel and painel:getChildById('hudPersonagem')
-    if botao then
-        botao:setOn(false)
+-- Fecha a fileira de um menu (ou de todos, sem id).
+local function fecharSubmenu(idMenu)
+    for id in pairs(MENUS) do
+        if not idMenu or id == idMenu then
+            if submenus[id] then
+                submenus[id]:hide()
+            end
+            local painel = botoesDoTopo()
+            local botao = painel and painel:getChildById(id)
+            if botao then
+                botao:setOn(false)
+            end
+        end
     end
 end
 
 local function abrirSubmenu(botao)
+    local idMenu = botao:getId()
+    fecharSubmenu()
+    local submenu = submenus[idMenu]
     if not submenu then
         submenu = g_ui.createWidget('HudSubmenu', rootWidget)
-        submenu:setId('hudSubPersonagem')
-        for _, b in ipairs(SUB_PERSONAGEM) do
+        submenu:setId('hudSub_' .. idMenu)
+        submenus[idMenu] = submenu
+        for _, b in ipairs(MENUS[idMenu].lista) do
             local w = g_ui.createWidget('HudBotaoTopo', submenu)
             w:setId('sub_' .. b.id)
             w:setIcon(IMG .. 'icones/' .. b.icone)
             w:setTooltip(b.dica)
             w.onClick = function()
                 b.abrir()
+                if idMenu == 'hudMais' then
+                    fecharSubmenu(idMenu) -- Enciclopedia, Ranking e Sair abrem janelas grandes: o menu sai da frente
+                end
                 -- o modulo liga/desliga o botao original no mesmo quadro ou no proximo
-                addEvent(atualizarSubmenu)
+                addEvent(function()
+                    atualizarSubmenu(idMenu)
+                end)
             end
         end
     end
-    atualizarSubmenu()
+    atualizarSubmenu(idMenu)
     local n = 0
     for _, w in ipairs(submenu:getChildren()) do
         if w:isExplicitlyVisible() then
             n = n + 1
         end
     end
-    local largura = n * 30 + math.max(0, n - 1) * 4 + 10
+    local largura = n * BOTAO + math.max(0, n - 1) * 4 + 10
     submenu:setWidth(largura)
     local topMenu = modules.client_topmenu.getTopMenu()
     local x = botao:getX() + math.floor(botao:getWidth() / 2) - math.floor(largura / 2)
@@ -192,22 +261,24 @@ local function abrirSubmenu(botao)
 end
 
 local function alternarSubmenu(botao)
+    local submenu = submenus[botao:getId()]
     if submenu and submenu:isVisible() then
-        fecharSubmenu()
+        fecharSubmenu(botao:getId())
     else
         abrirSubmenu(botao)
     end
 end
 
-local function garantirBotaoPersonagem(painel)
-    if painel:getChildById('hudPersonagem') then
-        return
+local function garantirBotoesDeMenu(painel)
+    for id, m in pairs(MENUS) do
+        if not painel:getChildById(id) then
+            local botao = g_ui.createWidget('HudBotaoTopo', painel)
+            botao:setId(id)
+            botao:setTooltip(m.dica)
+            botao:setIcon(IMG .. 'icones/' .. m.icone)
+            botao.onClick = alternarSubmenu
+        end
     end
-    local botao = g_ui.createWidget('HudBotaoTopo', painel)
-    botao:setId('hudPersonagem')
-    botao:setTooltip('Personagem')
-    botao:setIcon(IMG .. 'icones/personagem')
-    botao.onClick = alternarSubmenu
 end
 
 -- ------------------------------------------------------------------ Loja de Diamantes
@@ -262,13 +333,13 @@ local function garantirBotaoLoja(painel)
 end
 
 local function removerPersonagem()
-    if submenu then
+    for id, submenu in pairs(submenus) do
         submenu:destroy()
-        submenu = nil
+        submenus[id] = nil
     end
     fecharLoja()
     local painel = botoesDoTopo()
-    for _, id in ipairs({ 'hudPersonagem', 'hudLoja' }) do
+    for _, id in ipairs({ 'hudPersonagem', 'hudMais', 'hudLoja' }) do
         local botao = painel and painel:getChildById(id)
         if botao then
             botao:destroy()
@@ -282,7 +353,7 @@ local function aplicarIcones()
         return
     end
     if ativo then
-        garantirBotaoPersonagem(painel)
+        garantirBotoesDeMenu(painel)
         garantirBotaoLoja(painel)
     end
     local vistos = {}
@@ -386,7 +457,7 @@ local function ajustarLarguraTopo()
             n = n + 1
         end
     end
-    local largura = n * 30 + math.max(0, n - 1) * 4 + 8
+    local largura = n * BOTAO + math.max(0, n - 1) * 4 + 8
     topMenu:setWidth(largura + 12)
 end
 
@@ -403,7 +474,7 @@ local function layoutTopo(estendido)
         topMenu:addAnchor(AnchorRight, 'parent', AnchorRight)
         topMenu:setMarginTop(4)
         topMenu:setMarginRight(MARGEM)
-        topMenu:setHeight(40)
+        topMenu:setHeight(ALTURA_TOPO)
         topMenu:setImageSource(IMG .. 'barra_topo')
         topMenu:setImageRepeated(false)
         topMenu:setImageBorder(14)
@@ -425,7 +496,7 @@ local function layoutTopo(estendido)
         ajustarLarguraTopo()
         local direito = modules.game_interface.getRightPanel()
         if direito then
-            direito:setMarginTop(4 + 40 + MARGEM)
+            direito:setMarginTop(4 + ALTURA_TOPO + MARGEM)
         end
     else
         topMenu:setMarginTop(0)
@@ -462,14 +533,8 @@ local function barraNoRodape()
     return livro and livro.barraNoLugar and livro.barraNoLugar()
 end
 
-local function margemDaVida()
-    if barraNoRodape() then
-        local livro = modules.game_livromagias
-        local altura = livro.alturaBarra and livro.alturaBarra() or ALTURA_BARRA
-        return MARGEM + altura + 4
-    end
-    return MARGEM
-end
+-- Margem da barra de magias ate o rodape: a XP fica embaixo dela.
+local MARGEM_BARRA = MARGEM + ALTURA_XP + 3
 
 -- Altura do rodape do HUD (da borda de baixo ao topo das recargas): avisos e icones de estado ficam acima dela.
 function topoDoRodape()
@@ -478,7 +543,11 @@ function topoDoRodape()
     end
     local gi = modules.game_interface
     local raiz = gi.getRootPanel()
-    local topo = hud:getY()
+    local barra = barraDeMagias()
+    local topo = raiz:getY() + raiz:getHeight() - MARGEM_BARRA
+    if barra and barraNoRodape() and barra:isVisible() then
+        topo = barra:getY()
+    end
     local acoes = gi.getBottomActionPanel()
     if acoes and acoes:isVisible() and acoes:getHeight() > 0 then
         topo = math.min(topo, acoes:getY())
@@ -497,7 +566,11 @@ function rodapeOcupa()
     if not altura then
         return nil
     end
-    return { direita = hud:getX() + hud:getWidth() + 40, altura = altura }
+    local barra = barraDeMagias()
+    if not (barra and barraNoRodape()) then
+        return { direita = 0, altura = altura }
+    end
+    return { direita = barra:getX() + barra:getWidth() + 40, altura = altura }
 end
 
 local function reposicionarAvisos()
@@ -516,7 +589,7 @@ function aoMoverBarra()
     if not (ativo and hud) then
         return
     end
-    hud:setMarginBottom(margemDaVida())
+    garantirXp()
     addEvent(reposicionarAvisos)
     addEvent(reposicionarJanelasDaDireita)
 end
@@ -535,10 +608,11 @@ end
 local function layoutRodape(estendido)
     local livro = modules.game_livromagias
     if livro and livro.definirMargemHud then
-        livro.definirMargemHud(estendido and MARGEM or MARGEM_BARRA_FORA)
+        livro.definirMargemHud(estendido and MARGEM_BARRA or MARGEM_BARRA_FORA)
     end
-    if hud then
-        hud:setMarginBottom(margemDaVida())
+    local barraXp = garantirXp()
+    if barraXp and not estendido then
+        barraXp:hide()
     end
     addEvent(reposicionarAvisos)
     addEvent(reposicionarJanelasDaDireita)
@@ -557,9 +631,10 @@ local function layoutAcoes(estendido)
     acoes:breakAnchors()
     cooldown:breakAnchors()
     if estendido then
-        acoes:addAnchor(AnchorBottom, 'hudPainel', AnchorTop)
+        -- acima da barra de magias (que fica no painel do mapa: a ancora vai na borda de baixo, com a altura dela)
+        acoes:addAnchor(AnchorBottom, 'parent', AnchorBottom)
         acoes:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-        acoes:setMarginBottom(4)
+        acoes:setMarginBottom(MARGEM_BARRA + ALTURA_BARRA + 4)
         acoes:setMarginRight(0)
         acoes:setWidth(LARGURA_HUD)
         cooldown:addAnchor(AnchorBottom, 'gameBottomActionPanel', AnchorTop)
@@ -739,6 +814,10 @@ local function ajustarPainelDireito(janela)
     if direito then
         direito:setMarginBottom(janela:getHeight() + MARGEM * 2)
     end
+    local inv = modules.game_inventario
+    if inv and inv.posicionarPainel then
+        addEvent(inv.posicionarPainel)
+    end
 end
 
 local function criarAlcaDoMinimapa(janela)
@@ -788,6 +867,88 @@ local function criarAlcaDoMinimapa(janela)
     alca:raise()
 end
 
+-- Minimizar o minimapa (pedido de 02/12/2026, no lugar do botao Mostrar minimapa do topo): o botao "-" no canto do minimapa o
+-- esconde e deixa um botao redondo no canto inferior direito para mostrar de novo. A escolha fica salva.
+local CHAVE_MINIMIZADO = 'hudMinimapaMinimizado'
+local botaoMostrarMinimapa = nil
+local aplicarMinimizado
+
+function minimapaMinimizado()
+    return ativo and g_settings.getBoolean(CHAVE_MINIMIZADO, false)
+end
+
+-- Quanto o minimapa (ou o botao dele, minimizado) ocupa da borda de baixo da tela: o inventario compacto para acima.
+function alturaDoMinimapa()
+    if not ativo then
+        return 0
+    end
+    if minimapaMinimizado() then
+        return BOTAO + MARGEM * 2
+    end
+    local janela = janelaDoMinimapa()
+    return (janela and janela:isVisible()) and (janela:getHeight() + MARGEM * 2) or 0
+end
+
+local function mudarMinimizado(sim)
+    g_settings.set(CHAVE_MINIMIZADO, sim)
+    local janela = janelaDoMinimapa()
+    if janela then
+        aplicarMinimizado(janela)
+    end
+end
+
+aplicarMinimizado = function(janela)
+    local mini = minimapaMinimizado()
+    local botao = janela:getChildById('hudMinimizarMinimapa')
+    if not botao then
+        botao = g_ui.createWidget('HudBotaoMini', janela)
+        botao:setId('hudMinimizarMinimapa')
+        -- na barra do titulo, a esquerda (a direita fica o relogio do dia; no canto, a alca de tamanho)
+        botao:addAnchor(AnchorTop, 'parent', AnchorTop)
+        botao:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        botao:setMarginTop(6)
+        botao:setMarginLeft(24)
+        botao:setIcon(IMG .. 'icones/minimizar')
+        botao:setTooltip(tr('Minimizar o minimapa'))
+        botao.onClick = function()
+            mudarMinimizado(true)
+        end
+    end
+    botao:show()
+    botao:raise()
+    if mini then
+        if not botaoMostrarMinimapa then
+            botaoMostrarMinimapa = g_ui.createWidget('HudBotaoTopo', modules.game_interface.getRootPanel())
+            botaoMostrarMinimapa:setId('hudMostrarMinimapa')
+            botaoMostrarMinimapa:addAnchor(AnchorRight, 'parent', AnchorRight)
+            botaoMostrarMinimapa:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+            botaoMostrarMinimapa:setMarginRight(MARGEM)
+            botaoMostrarMinimapa:setMarginBottom(MARGEM)
+            botaoMostrarMinimapa:setIcon(IMG .. 'icones/minimapa')
+            botaoMostrarMinimapa:setTooltip(tr('Mostrar o minimapa'))
+            botaoMostrarMinimapa.onClick = function()
+                mudarMinimizado(false)
+            end
+        end
+        botaoMostrarMinimapa:show()
+        botaoMostrarMinimapa:raise()
+        janela:hide()
+    else
+        if botaoMostrarMinimapa then
+            botaoMostrarMinimapa:hide()
+        end
+        janela:show()
+    end
+    local direito = modules.game_interface.getRightPanel()
+    if direito then
+        direito:setMarginBottom(alturaDoMinimapa())
+    end
+    local inv = modules.game_inventario
+    if inv and inv.posicionarPainel then
+        addEvent(inv.posicionarPainel)
+    end
+end
+
 local function layoutMinimapa(estendido)
     local janela = janelaDoMinimapa()
     if not janela then
@@ -823,10 +984,8 @@ local function layoutMinimapa(estendido)
         janela:setDraggable(false)
         janela:show()
         janela:raise()
-        -- as janelas do painel direito terminam acima do minimapa
-        if direito then
-            direito:setMarginBottom(janela:getHeight() + MARGEM * 2)
-        end
+        -- as janelas do painel direito terminam acima do minimapa (ou do botao dele, minimizado)
+        aplicarMinimizado(janela)
     elseif minimapaOriginal then
         local o = minimapaOriginal
         minimapaOriginal = nil
@@ -839,6 +998,14 @@ local function layoutMinimapa(estendido)
         if alca then
             alca:hide()
         end
+        local minimizar = janela:getChildById('hudMinimizarMinimapa')
+        if minimizar then
+            minimizar:hide()
+        end
+        if botaoMostrarMinimapa then
+            botaoMostrarMinimapa:hide()
+        end
+        janela:show()
         -- o game_minimap.extendedView(false) ja devolve ao painel; se nao devolveu, devolve aqui
         if janela:getParent() == raiz and o.pai and not o.pai:isDestroyed() then
             raiz:removeChild(janela)
@@ -909,10 +1076,10 @@ function aplicarLayout(estendido)
     if not hud then
         hud = g_ui.createWidget('HudPainel', modules.game_interface.getRootPanel())
         hud:setId('hudPainel')
-        hud:addAnchor(AnchorBottom, 'parent', AnchorBottom)
-        hud:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-        hud:setMarginBottom(MARGEM)
-        hud:setWidth(LARGURA_HUD)
+        hud:addAnchor(AnchorTop, 'parent', AnchorTop)
+        hud:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        hud:setMarginTop(MARGEM)
+        hud:setMarginLeft(MARGEM)
     end
     hud:setVisible(estendido)
     esconderBarrasOriginais(estendido)
@@ -1037,5 +1204,13 @@ function terminate()
     if hud then
         hud:destroy()
         hud = nil
+    end
+    if xp and not xp:isDestroyed() then
+        xp:destroy()
+    end
+    xp = nil
+    if botaoMostrarMinimapa then
+        botaoMostrarMinimapa:destroy()
+        botaoMostrarMinimapa = nil
     end
 end

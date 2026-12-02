@@ -22,23 +22,39 @@ HudBarra < UIWidget
     phantom: true
 
 HudBotaoTopo < UIButton
-  size: 30 30
+  size: 38 38
   image-source: /modules/game_hud/images/botao_topo
-  image-clip: 0 0 30 30
+  image-clip: 0 0 38 38
   icon-offset: 0 0
 
   $hover !disabled:
-    image-clip: 30 0 30 30
+    image-clip: 38 0 38 38
 
   $on:
-    image-clip: 60 0 30 30
+    image-clip: 76 0 38 38
 
   $pressed:
-    image-clip: 60 0 30 30
+    image-clip: 76 0 38 38
     icon-offset: 1 1
 
+// botao pequeno (minimizar o minimapa): o mesmo desenho do botao do topo, reduzido
+HudBotaoMini < UIButton
+  size: 20 20
+  image-source: /modules/game_hud/images/botao_topo
+  image-clip: 0 0 38 38
+  icon-size: 12 12
+  icon-offset: 4 4
+  focusable: false
+
+  $hover !disabled:
+    image-clip: 38 0 38 38
+
+  $pressed:
+    image-clip: 76 0 38 38
+
+// Vida e mana no canto superior esquerdo, com o nivel embaixo (pedido de 02/12/2026).
 HudPainel < UIWidget
-  height: 33
+  size: 260 52
   phantom: true
   focusable: false
 
@@ -46,26 +62,35 @@ HudPainel < UIWidget
     id: vida
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.horizontalCenter
-    margin-right: 2
+    anchors.right: parent.right
 
   HudBarra
     id: energia
-    anchors.top: parent.top
-    anchors.left: parent.horizontalCenter
-    anchors.right: parent.right
-    margin-left: 2
-
-  HudBarra
-    id: xp
     anchors.top: vida.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 3
-    height: 14
+
+  Label
+    id: nivel
+    anchors.top: energia.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 3
+    text-align: left
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+// Experiencia: fina, embaixo da barra de magias (metade da altura das outras). O numero fica na dica e no painel de vida.
+HudXp < HudBarra
+  height: 8
+  image-source: /modules/game_hud/images/barra_fundo_fina
+  image-border: 3
+  phantom: false
 
 HudSubmenu < UIWidget
-  height: 40
+  height: 48
   image-source: /modules/game_hud/images/barra_topo
   image-border: 14
   padding: 5
