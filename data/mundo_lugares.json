@@ -362,6 +362,15 @@
    "ir": "inicial"
   },
   {
+   "nome": "Sitio dos Trigal",
+   "x": 358,
+   "y": 4758,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
    "nome": "Santuario do Veu Branco",
    "x": 2285,
    "y": 1321,
