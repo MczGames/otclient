@@ -1,0 +1,169 @@
+// Janela de atributos e perícias (atributos.lua). Moldura do painel do inventário (tema do minimapa).
+
+AtributosGrupo < UIWidget
+  height: 26
+  phantom: true
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-bottom: 4
+    font: verdana-11px-rounded
+    color: #f2c14e
+    text-auto-resize: true
+    phantom: true
+
+  UIWidget
+    id: linha
+    height: 1
+    anchors.left: nome.right
+    anchors.right: parent.right
+    anchors.verticalCenter: nome.verticalCenter
+    margin-left: 6
+    background-color: #3c388199
+    phantom: true
+
+AtributosLinha < UIWidget
+  height: 17
+  phantom: false
+
+  $hover:
+    background-color: #ffffff10
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.right: valor.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    margin-right: 4
+    font: verdana-11px-rounded
+    color: #c8cbe0
+    text-auto-resize: false
+    phantom: true
+
+  Label
+    id: valor
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 2
+    font: verdana-11px-rounded
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
+AtributosPericia < UIWidget
+  height: 26
+  phantom: false
+
+  $hover:
+    background-color: #ffffff10
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.right: valor.left
+    anchors.top: parent.top
+    margin-top: 2
+    margin-left: 2
+    margin-right: 4
+    font: verdana-11px-rounded
+    color: #c8cbe0
+    text-auto-resize: false
+    phantom: true
+
+  Label
+    id: valor
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-top: 2
+    margin-right: 2
+    font: verdana-11px-rounded
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
+  UIWidget
+    id: trilho
+    height: 4
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 2
+    margin-right: 2
+    margin-bottom: 4
+    background-color: #0b0e22
+    border-width: 1
+    border-color: #2d2b62
+    phantom: true
+
+    UIWidget
+      id: cheio
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      width: 0
+      background-color: #7a65ff
+      phantom: true
+
+AtributosJanela < UIWidget
+  id: atributosJanela
+  width: 284
+  image-source: /modules/game_inventario/images/painel/painel
+  image-border: 24
+  image-border-top: 42
+  focusable: true
+  phantom: false
+  visible: false
+
+  Label
+    id: titulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 9
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+  UIButton
+    id: fechar
+    size: 20 20
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-right: 10
+    icon: /modules/game_inventario/images/painel/fechar
+    icon-size: 14 14
+    icon-offset: 3 3
+    focusable: false
+
+    $hover:
+      opacity: 0.8
+
+  VerticalScrollBar
+    id: barra
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 46
+    margin-right: 10
+    margin-bottom: 14
+    step: 24
+    pixels-scroll: true
+
+  UIScrollArea
+    id: lista
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: barra.left
+    anchors.bottom: parent.bottom
+    margin-top: 44
+    margin-left: 16
+    margin-right: 4
+    margin-bottom: 14
+    vertical-scrollbar: barra
+    layout:
+      type: verticalBox

@@ -216,6 +216,19 @@ function posicionarBarra()
     if modules.game_healthcircle then
         modules.game_healthcircle.StatusIconBar.updatePosition()
     end
+    -- no HUD do PC, vida e mana ficam logo acima da barra quando ela está no lugar de sempre (game_hud)
+    if modules.game_hud and modules.game_hud.aoMoverBarra then
+        modules.game_hud.aoMoverBarra()
+    end
+end
+
+-- A barra está no lugar de sempre (o jogador não a moveu)?
+function barraNoLugar()
+    return barra ~= nil and posicao == nil and not g_platform.isMobile()
+end
+
+function alturaBarra()
+    return barra and barra:getHeight() or 68
 end
 
 -- Margem da barra até o rodapé do mapa no lugar padrão: a barra de status e a mensagem se guiam por ela. No celular, onde a barra

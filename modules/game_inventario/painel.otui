@@ -1,0 +1,269 @@
+// Painel do inventario no HUD do PC (painel.lua): equipamentos em cima e a mochila embaixo, numa coluna presa a direita.
+// Moldura no tema do minimapa (tools/assets/gerar_painel_inventario.py, no mmo-jjk).
+
+PainelEspaco < UIItem
+  size: 64 64
+  padding: 4
+  image-source: /modules/game_inventario/images/painel/espaco
+  image-border: 6
+  font: verdana-11px-rounded
+  color: white
+  border-color: #f2c14e
+  focusable: false
+
+  UIWidget
+    id: silhueta
+    size: 32 32
+    anchors.centerIn: parent
+    opacity: 0.45
+    phantom: true
+    focusable: false
+
+PainelInfo < UIWidget
+  size: 64 64
+  phantom: false
+  focusable: false
+
+  Label
+    id: rotulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 16
+    text-align: center
+    font: verdana-11px-rounded
+    color: #9aa0c8
+    phantom: true
+
+  Label
+    id: valor
+    anchors.top: rotulo.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 3
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+PainelBotao < UIButton
+  size: 28 28
+  image-source: /modules/game_inventario/images/painel/botao
+  image-clip: 0 0 28 28
+  icon-size: 16 16
+  icon-offset: 6 6
+  focusable: false
+
+  $hover !disabled:
+    image-clip: 28 0 28 28
+
+  $on:
+    image-clip: 56 0 28 28
+
+  $pressed:
+    image-clip: 56 0 28 28
+
+PainelCombate < UIButton
+  size: 24 24
+  image-source: /modules/game_inventario/images/painel/botao
+  image-clip: 0 0 28 28
+  icon-size: 20 20
+  icon-offset: 2 2
+  focusable: false
+
+  $hover !disabled:
+    image-clip: 28 0 28 28
+
+  $on:
+    image-clip: 56 0 28 28
+
+PainelAba < UIButton
+  height: 22
+  width: 92
+  image-source: /modules/game_inventario/images/painel/aba
+  image-clip: 0 0 28 24
+  image-border: 8
+  font: verdana-11px-rounded
+  color: #c8cbe0
+  focusable: false
+
+  $hover !on:
+    color: #ffffff
+
+  $on:
+    image-clip: 0 24 28 24
+    color: #f2c14e
+
+PainelSeparador < UIWidget
+  size: 2 20
+  background-color: #3c388180
+  phantom: true
+
+InventarioPainel < UIWidget
+  id: inventarioPainel
+  width: 332
+  image-source: /modules/game_inventario/images/painel/painel
+  image-border: 24
+  image-border-top: 42
+  focusable: true
+  phantom: false
+  visible: false
+
+  Label
+    id: titulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 9
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+  UIButton
+    id: fechar
+    size: 20 20
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-right: 10
+    icon: /modules/game_inventario/images/painel/fechar
+    icon-size: 14 14
+    icon-offset: 3 3
+    focusable: false
+
+    $hover:
+      opacity: 0.8
+
+  PainelBotao
+    id: atributosBotao
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 10
+    icon: /modules/game_inventario/images/painel/atributos
+
+  // cabecalho: nome e nivel na mesma linha, poder medio embaixo
+  Label
+    id: nome
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: classe.left
+    margin-top: 46
+    margin-left: 18
+    margin-right: 8
+    font: verdana-11px-rounded
+    color: #ffffff
+    text-auto-resize: false
+    phantom: true
+
+  Label
+    id: classe
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 46
+    margin-right: 18
+    font: verdana-11px-rounded
+    color: #9aa0c8
+    text-auto-resize: true
+    phantom: true
+
+  Label
+    id: poder
+    anchors.top: nome.bottom
+    anchors.left: nome.left
+    anchors.right: parent.right
+    margin-top: 4
+    margin-right: 18
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: false
+
+  UIWidget
+    id: equipamentos
+    size: 204 274
+    anchors.top: poder.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 10
+    phantom: true
+
+  UIWidget
+    id: combate
+    height: 24
+    anchors.top: equipamentos.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 10
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 3
+      fit-children: true
+
+  UIWidget
+    id: cargaBarra
+    height: 10
+    anchors.top: combate.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+    margin-left: 18
+    margin-right: 18
+    image-source: /modules/game_inventario/images/painel/carga
+    image-border: 4
+    phantom: false
+
+    UIWidget
+      id: cheia
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
+      width: 0
+      image-source: /modules/game_inventario/images/painel/carga_cheia
+      image-border: 4
+      phantom: true
+
+  PainelAba
+    id: abaItens
+    anchors.top: cargaBarra.bottom
+    anchors.left: parent.left
+    margin-top: 10
+    margin-left: 14
+
+  PainelAba
+    id: abaMissao
+    anchors.top: abaItens.top
+    anchors.left: abaItens.right
+    margin-left: 4
+
+  TextEdit
+    id: busca
+    height: 22
+    anchors.top: abaItens.top
+    anchors.left: abaMissao.right
+    anchors.right: parent.right
+    margin-left: 6
+    margin-right: 14
+    font: verdana-11px-rounded
+    !placeholder: tr('Procurar...')
+    placeholder-color: #7a7fa8
+
+  UIWidget
+    id: mochila
+    anchors.top: abaItens.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 2
+    margin-left: 10
+    margin-right: 10
+    margin-bottom: 12
+    clipping: true
+    phantom: true
+
+  Label
+    id: vazia
+    anchors.centerIn: mochila
+    font: verdana-11px-rounded
+    color: #9aa0c8
+    phantom: true
+    visible: false

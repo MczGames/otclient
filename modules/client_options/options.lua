@@ -290,6 +290,18 @@ local function setup()
 
     setupComboBox()
 
+    -- Fusion Legacy: o jogo comeca sem som. Quem ja tinha o cliente fica sem som uma vez (o volume de antes vira o de religar);
+    -- depois vale a escolha do jogador (botao de som do menu ou Opcoes > Som).
+    if not g_settings.getBoolean('somDesligadoPorPadrao', false) then
+        local antes = g_settings.getNumber('soundMaster', 25)
+        if antes > 1 then
+            g_settings.set('soundMasterLastVolume', antes)
+            options.soundMaster.lastVolume = antes
+        end
+        g_settings.set('soundMaster', 1)
+        g_settings.set('somDesligadoPorPadrao', true)
+    end
+
     -- load options
     for k, obj in pairs(options) do
         -- an option may either be a bare value or a table with an 'action'

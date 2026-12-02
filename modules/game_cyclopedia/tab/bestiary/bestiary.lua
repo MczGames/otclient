@@ -463,12 +463,12 @@ end
 
 function Cyclopedia.CreateBestiaryCategoryItem(Data)
     local widget = g_ui.createWidget("BestiaryCategory", UI.ListBase.CategoryList)
-    widget:setText(Data.name)
+    widget:setText(tr(Data.name)) -- o nome da classe vem do servidor em ingles; o pedido continua com ele (Category)
     widget.ClassIcon:setImageSource("/game_cyclopedia/images/bestiary/creatures/" .. Data.name:lower():gsub(" ", "_"))
     widget.Category = Data.name
     widget:setColor("#C0C0C0")
-    widget.TotalValue:setText(string.format("Total: %d", Data.amount))
-    widget.KnownValue:setText(string.format("Known: %d", Data.know))
+    widget.TotalValue:setText(tr("Total: %d", Data.amount))
+    widget.KnownValue:setText(tr("Known: %d", Data.know))
 
     function widget.ClassBase:onClick()
         UI.BackPageButton:setEnabled(true)
@@ -668,6 +668,17 @@ end
 function Cyclopedia.loadBestiaryCategories(data)
     Cyclopedia.Bestiary.Categories = {}
     Cyclopedia.Bestiary.Page = 1
+
+    -- so as classes que tem criatura no jogo (as outras vinham com Total: 0)
+    local comCriatura = {}
+    for _, d in ipairs(data) do
+        if (d.count or 0) > 0 then
+            comCriatura[#comCriatura + 1] = d
+        end
+    end
+    if #comCriatura > 0 then
+        data = comCriatura
+    end
 
     local maxCategoriesPerPage = 15
     Cyclopedia.Bestiary.TotalCategoriesPages = math.ceil(#data / maxCategoriesPerPage)
