@@ -2,7 +2,7 @@ Module
   name: game_inventario
   description: Inventario do personagem (sem mochila) e bolsa de missao, com filtro por tipo e carga. Servidor: opcode 127 v1.
   sandboxed: true
-  scripts: [ categorias, visual, marcas, identidade, inventario ]
+  scripts: [ categorias, visual, marcas, identidade, inventario, painel ]
   dependencies: [ game_containers ]
   @onLoad: init()
   @onUnload: terminate()

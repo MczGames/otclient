@@ -860,9 +860,11 @@ return {
             end
         end
     },
+    -- Fusion Legacy: o jogo comeca sem som (1 = mudo); lastVolume e o volume ao religar pelo botao de som.
+    -- aux = false: o estado inicial e "com som", entao a primeira aplicacao do 1 desliga o audio e troca o icone.
     soundMaster = {
-        value = 25,
-        aux = true,
+        value = 1,
+        aux = false,
         lastVolume = 25,
         action = function(value, options, controller, panels, extraWidgets)
             if not g_sounds then

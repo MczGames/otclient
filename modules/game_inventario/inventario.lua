@@ -2,7 +2,9 @@
 -- Player::openCharacterContainers; datapack lib/core/inventario.lua). Aqui: filtro por tipo, so os espacos usados mais uma folga
 -- para soltar itens, e a carga (opcode estendido 127 v1, docs/protocolo.md do mmo-jjk).
 -- Cliente -> servidor: "1 pedir" (carga atual), "1 abrir" (reabre as janelas) e "1 ordenar" (o servidor poe os itens em ordem).
--- Botoes do topo: inventario (Ctrl+Shift+I) e itens de missao (Ctrl+Shift+M). O painel de equipamentos e o game_inventory.
+-- Botoes do topo: inventario (tecla I, configuravel; com o chat ligado, Ctrl+Shift+I) e itens de missao (Ctrl+Shift+M).
+-- No HUD do PC as duas janelas moram no painel do inventario (painel.lua), junto com os equipamentos; fora dele, o painel de
+-- equipamentos e o game_inventory.
 -- O "abrir" do servidor abre as duas janelas juntas; a que o jogador nao quer ver fica escondida (mostrar[id]).
 
 local OPCODE = 127
@@ -22,7 +24,7 @@ local ordena = false -- o servidor sabe ordenar o inventario (motor novo)
 local alturaAntes = nil -- altura da janela ao pedir para ordenar: a reabertura a encolheria ate as linhas ocupadas
 
 local JANELAS = {
-    [ID_INVENTARIO] = { botao = 'inventarioButton', dica = 'Mostrar inventário (Ctrl+Shift+I)', icone = 'inventario',
+    [ID_INVENTARIO] = { botao = 'inventarioButton', dica = 'Inventário (I)', icone = 'inventario',
         opcao = 'inventario_mostrar' },
     [ID_MISSAO] = { botao = 'itensMissaoButton', dica = 'Mostrar itens de missão (Ctrl+Shift+M)', icone = 'itens_missao',
         opcao = 'inventario_mostrar_missao' },
@@ -72,6 +74,10 @@ end
 
 local function atualizarBotao(id)
     if botoes[id] then
+        if estaEmPainel and estaEmPainel() then
+            botoes[id]:setOn(id == ID_INVENTARIO and painelAberto())
+            return
+        end
         local janela = janelaDe(id)
         botoes[id]:setOn(janela ~= nil and janela:isExplicitlyVisible())
     end
@@ -108,11 +114,32 @@ local function alternarJanela(id)
 end
 
 function alternar()
+    if alternarPainel and alternarPainel() then
+        return
+    end
     alternarJanela(ID_INVENTARIO)
 end
 
 function alternarMissao()
+    if alternarPainel and alternarPainel(ID_MISSAO) then
+        return
+    end
     alternarJanela(ID_MISSAO)
+end
+
+-- Para o painel (painel.lua): o jogador quer ver a janela fora do painel? Pede ao servidor para abrir as duas.
+function querVerJanela(id)
+    return mostrar[id] ~= false
+end
+
+function abrirConteineres()
+    enviar('abrir')
+end
+
+function atualizarBotoesDoTopo()
+    for id in pairs(JANELAS) do
+        atualizarBotao(id)
+    end
 end
 
 local function nosso(container)
@@ -261,7 +288,9 @@ local function aoAbrir(container)
         container.window:setHeight(alturaAntes)
         alturaAntes = nil
     end
-    container.window:setVisible(mostrar[container:getId()])
+    if not embutirJanela(container) then
+        container.window:setVisible(mostrar[container:getId()])
+    end
     atualizarBotao(container:getId())
 end
 
@@ -292,6 +321,7 @@ local function aoReceber(protocolo, opcode, msg)
     end
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
+    definirCargaDoPainel(carga)
     mostrarMarcas(msg.poder == true, msg.visual == true)
     if modules.game_profissoes then
         modules.game_profissoes.definirDisponivel(msg.coleta == true)
@@ -331,7 +361,10 @@ function init()
     end
     connect(Container, { onOpen = aoAbrir, onClose = aoFechar, onSizeChange = aoMudar, onUpdateItem = aoMudar })
     connect(g_game, { onGameStart = aoEntrar })
-    g_keyboard.bindKeyDown('Ctrl+Shift+I', alternar)
+    g_ui.importStyle('painel')
+    iniciarPainel()
+    Keybind.new('Windows', 'Mostrar/esconder inventário', { [CHAT_MODE.ON] = 'Ctrl+Shift+I', [CHAT_MODE.OFF] = 'I' }, '')
+    Keybind.bind('Windows', 'Mostrar/esconder inventário', { { type = KEY_DOWN, callback = alternar } })
     g_keyboard.bindKeyDown('Ctrl+Shift+M', alternarMissao)
     if g_game.isOnline() then
         aoEntrar()
@@ -339,13 +372,14 @@ function init()
 end
 
 function terminate()
+    terminarPainel()
     disconnect(g_game, { onGameStart = aoEntrar })
     disconnect(Container, { onOpen = aoAbrir, onClose = aoFechar, onSizeChange = aoMudar, onUpdateItem = aoMudar })
     for id, botao in pairs(botoes) do
         botao:destroy()
         botoes[id] = nil
     end
-    g_keyboard.unbindKeyDown('Ctrl+Shift+I')
+    Keybind.delete('Windows', 'Mostrar/esconder inventário')
     g_keyboard.unbindKeyDown('Ctrl+Shift+M')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     terminarIdentidade()
