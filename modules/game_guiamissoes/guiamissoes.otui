@@ -91,6 +91,61 @@ GuiaLinha < UIWidget
     color: #9fb0cc
     phantom: true
 
+// Bloco do ato da historia da Ilha Inicial: nome, uma parte por ato e quantos faltam para deixar a ilha.
+GuiaAtoParte < UIWidget
+  height: 6
+  phantom: true
+
+GuiaAto < UIWidget
+  height: 52
+  background-color: #f2b82e14
+  border-width: 1
+  border-color: #f2b82e50
+  phantom: true
+
+  Label
+    id: numero
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 4 6 0 0
+    text-auto-resize: true
+    color: #9fb0cc
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.right: numero.left
+    anchors.top: parent.top
+    margin: 4 6 0 6
+    height: 14
+    font: verdana-11px-rounded
+    color: #ffe08a
+    phantom: true
+
+  UIWidget
+    id: barra
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: nome.bottom
+    margin: 4 6 0 6
+    height: 6
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 3
+
+  Label
+    id: linha
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: barra.bottom
+    margin: 4 6 0 6
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #d8dce6
+    phantom: true
+
 GuiaPainel < UIWidget
   width: 290
   height: 40
@@ -122,6 +177,14 @@ GuiaPainel < UIWidget
     background-color: #ffffff14
     $hover:
       background-color: #ffffff30
+
+  GuiaAto
+    id: ato
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 26 5 0 5
+    visible: false
 
   UIWidget
     id: lista

@@ -2,6 +2,8 @@
 -- as missoes que o jogador pode pegar, fazer ou entregar. Aqui: icone sobre a cabeca do NPC e no minimapa (losango dourado =
 -- principal, circulo azul = secundaria; "!" disponivel, "?" para entregar, apagado em andamento), areas e pontos da missao
 -- seguida no minimapa e no mapa da Enciclopedia, seta na tela do jogo e o painel. Ctrl+Shift+G mostra ou esconde o painel.
+-- Na ilha o painel mostra tambem o ato da historia (dados.ato = { n, total, nome, linha }; 0 = Prologo, total + 1 = Epilogo):
+-- quantos atos faltam para deixar a ilha.
 -- Imagens: data/images/guia (tools/assets/gerar_icones_guia.py no mmo-jjk).
 local OPCODE = 131
 local IMG = '/images/guia/'
@@ -420,18 +422,49 @@ local function lugarDe(m)
     return (nomes[1] or '') .. (#nomes > 1 and string.format(' (+%d)', #nomes - 1) or '')
 end
 
+-- Bloco do ato: nome, uma parte por ato (dourada = feito, clara = atual, apagada = por vir) e quantos faltam para deixar a ilha.
+local function mostrarAto(w, a)
+    local n, total = tonumber(a.n) or 0, math.max(1, tonumber(a.total) or 5)
+    w:getChildById('nome'):setText(a.nome or '')
+    w:getChildById('numero'):setText((n >= 1 and n <= total) and string.format('%d de %d', n, total) or '')
+    w:getChildById('linha'):setText(a.linha or '')
+    local barra = w:getChildById('barra')
+    barra:destroyChildren()
+    local largura = math.floor((painel:getWidth() - 22 - 3 * (total - 1)) / total)
+    for i = 1, total do
+        local parte = g_ui.createWidget('GuiaAtoParte', barra)
+        parte:setWidth(largura)
+        if i < n or n > total then
+            parte:setBackgroundColor('#c9962a')
+        elseif i == n then
+            parte:setBackgroundColor('#ffd257')
+            parte:setBorderWidth(1)
+            parte:setBorderColor('#fff3c4')
+        else
+            parte:setBackgroundColor('#ffffff1c')
+        end
+    end
+end
+
 local function ajustarAltura()
     if not painel or painel:isDestroyed() then
         return
     end
+    local topo, ato = 26, painel:getChildById('ato')
+    if ato:isVisible() then
+        local h = 4 + ato:getChildById('nome'):getHeight() + 4 + 6 + 4 + ato:getChildById('linha'):getHeight() + 5
+        ato:setHeight(h)
+        topo = topo + h + 4
+    end
     local lista, total = painel:getChildById('lista'), 0
+    lista:setMarginTop(topo)
     for _, l in ipairs(lista:getChildren()) do
         local h = 24 + l:getChildById('texto'):getHeight() + 28
         l:setHeight(h)
         total = total + h + 4
     end
     lista:setHeight(total)
-    painel:setHeight(lista:isVisible() and total > 0 and 28 + total + 2 or 26)
+    painel:setHeight(lista:isVisible() and total > 0 and topo + total + 4 or topo)
 end
 
 function atualizarPainel()
@@ -441,6 +474,12 @@ function atualizarPainel()
     local fechado = g_settings.getBoolean(CHAVE_FECHADO, false)
     painel:getChildById('cabecalho'):setText(string.format('Guia de miss\245es (%d)', #dados.missoes))
     painel:getChildById('recolher'):setText(fechado and '+' or '-')
+    -- o ato fica a vista mesmo com o painel recolhido
+    local ato, infoAto = painel:getChildById('ato'), type(dados.ato) == 'table' and dados.ato or nil
+    ato:setVisible(infoAto ~= nil)
+    if infoAto then
+        mostrarAto(ato, infoAto)
+    end
     local lista = painel:getChildById('lista')
     lista:destroyChildren()
     lista:setVisible(not fechado)
@@ -478,7 +517,7 @@ function atualizarPainel()
             seguir(m.id)
         end
     end
-    painel:setVisible(g_game.isOnline() and #dados.missoes > 0 and botao ~= nil and botao:isOn())
+    painel:setVisible(g_game.isOnline() and (#dados.missoes > 0 or infoAto ~= nil) and botao ~= nil and botao:isOn())
     scheduleEvent(ajustarAltura, 1)
     ajustarAltura()
 end
