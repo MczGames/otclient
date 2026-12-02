@@ -1295,11 +1295,12 @@ function questLogController:onInit()
         '/images/options/button_questlog', function()
             toggle()
         end, false, 1000)
-    Keybind.new("Windows", "Show/hide quest Log", "", "")
+    -- J com o chat desligado abre e fecha as missoes (pedido de 02/12/2026)
+    Keybind.new("Windows", "Show/hide quest Log", { [CHAT_MODE.ON] = "", [CHAT_MODE.OFF] = "J" }, "")
     Keybind.bind("Windows", "Show/hide quest Log", {{
         type = KEY_DOWN,
         callback = function()
-            show()
+            toggle()
         end
     }})
 end

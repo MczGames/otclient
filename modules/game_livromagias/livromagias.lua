@@ -268,6 +268,25 @@ function conjurarEspaco(i, mirar)
     end
     local m = magiaPorId(id)
     local gi = modules.game_interface
+    -- Magia de alvo unico (campo alvo do estado) sem inimigo selecionado: abre a mira, como as de area; o clique num inimigo
+    -- seleciona ele e lanca (pedido de 02/12/2026).
+    if m and m.alvo and gi.iniciarMira and not g_game.getAttackingCreature() then
+        if gi.mirando(id) then
+            gi.confirmarMira()
+            return
+        end
+        gi.iniciarMira(id, function(pos)
+            local tile = g_map.getTile(pos)
+            local alvo = tile and tile:getTopCreature()
+            if alvo and alvo ~= g_game.getLocalPlayer() and not alvo:isNpc() then
+                g_game.attack(alvo)
+                enviar('conjurar ' .. id)
+            else
+                avisoNaTela(tr('Clique num inimigo para lançar.'))
+            end
+        end)
+        return
+    end
     if not m or (m.mira or 0) <= 0 or not gi.iniciarMira then
         enviar('conjurar ' .. id)
         return
@@ -766,6 +785,9 @@ function init()
     botao = modules.client_topmenu.addRightGameToggleButton('livroMagiasButton', tr('Livro de magias') .. ' (Ctrl+Shift+L)',
         '/images/options/button_spells', alternar)
     g_keyboard.bindKeyDown('Ctrl+Shift+L', alternar)
+    -- K com o chat desligado (pedido de 02/12/2026); configuravel em Opcoes > Teclas
+    Keybind.new('Windows', 'Livro de magias', { [CHAT_MODE.ON] = '', [CHAT_MODE.OFF] = 'K' }, '')
+    Keybind.bind('Windows', 'Livro de magias', { { type = KEY_DOWN, callback = alternar } })
     iniciarBarra()
     connect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
     connect(LocalPlayer, { onLevelChange = aoMudarNivel })
@@ -779,6 +801,7 @@ function terminate()
     disconnect(LocalPlayer, { onLevelChange = aoMudarNivel })
     pararRelogio()
     g_keyboard.unbindKeyDown('Ctrl+Shift+L')
+    Keybind.delete('Windows', 'Livro de magias')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     if botao then
         botao:destroy()

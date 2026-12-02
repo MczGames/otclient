@@ -1476,7 +1476,8 @@ function init()
     toggleFilterButton = mainInstance.toggleFilterButton
 
     -- Setup keybind
-    Keybind.new("Windows", "Show/hide battle list", "Ctrl+B", "")
+    -- B com o chat desligado (pedido de 02/12/2026); com o chat ligado, letra e texto: Ctrl+B
+    Keybind.new("Windows", "Show/hide battle list", { [CHAT_MODE.ON] = "Ctrl+B", [CHAT_MODE.OFF] = "B" }, "")
     Keybind.bind("Windows", "Show/hide battle list", {{ type = KEY_DOWN, callback = toggle }})
 
     -- Setup scrollbar - use default MiniWindow behavior

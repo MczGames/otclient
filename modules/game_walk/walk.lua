@@ -114,6 +114,11 @@ local function walk(dir)
         local toTile = g_map.getTile(toPos)
         if not toTile or not toTile:isWalkable() then
             if not canChangeFloor(toPos, 1) and not canChangeFloor(toPos, -1) then
+                -- obstaculo: o personagem nao anda, mas vira para a direcao da tecla (pedido de 02/12/2026; so as 4 retas)
+                if dir <= Directions.West and player:getDirection() ~= dir and lastTurn + 150 < g_clock.millis() then
+                    g_game.turn(dir)
+                    lastTurn = g_clock.millis()
+                end
                 return false
             end
         else

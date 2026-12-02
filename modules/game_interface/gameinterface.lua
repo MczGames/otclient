@@ -867,11 +867,11 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             if creatureThing:getPosition().z == localPosition.z then
                 if creatureThing:isNpc() then
                     menu:addOption(tr('Talk'), function()
-                        modules.game_dialogonpc.falar(creatureThing) -- conversa por janela (game_dialogonpc), sem "hi" no chat
+                        modules.game_dialogonpc.irEFalar(creatureThing) -- conversa por janela; longe, vai ate o NPC
                     end)
                 end
 
-                if g_game.getAttackingCreature() ~= creatureThing then
+                if g_game.getAttackingCreature() ~= creatureThing and not creatureThing:isNpc() then
                     menu:addOption(tr('Attack'), function()
                         g_game.attack(creatureThing)
                     end, shortcut)
@@ -1049,25 +1049,12 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
     local smartLeftClick = modules.client_options.getOption('smartLeftClick')
     local classicControls = modules.client_options.getOption('classicControl')
 
-    -- Classic controls: right-click on NPC says "hi"
-    if creatureThing and creatureThing:isNpc() and mouseButton == MouseRightButton and 
-    keyboardModifiers == KeyboardNoModifier then
-        -- In classic controls, always allow NPC interaction
-        -- In non-classic controls, check the talkOnRightClick option
-        if classicControls or modules.client_options.getOption('talkOnRightClick') then
-            local player = g_game.getLocalPlayer()
-            if player then
-                local playerPos = player:getPosition()
-                local npcPos = creatureThing:getPosition()
-                if playerPos.z == npcPos.z then
-                    local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
-                    if dist <= 3 then
-                        modules.game_dialogonpc.falar(creatureThing) -- conversa por janela (game_dialogonpc), sem "hi" no chat
-                        return true
-                    end
-                end
-            end
-        end
+    -- Botao direito num NPC: conversa; longe, o personagem anda ate ele e conversa ao chegar (game_dialogonpc.irEFalar). Nunca
+    -- ataca um NPC (pedido de 02/12/2026).
+    if creatureThing and creatureThing:isNpc() and mouseButton == MouseRightButton and keyboardModifiers == KeyboardNoModifier and
+        not g_platform.isMobile() then
+        modules.game_dialogonpc.irEFalar(creatureThing)
+        return true
     end
 
     if g_platform.isMobile() then
@@ -1140,10 +1127,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                 local npcPos = creatureThing:getPosition()
                 if playerPos.z == npcPos.z then
                     local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
-                    if dist <= 3 then
-                        modules.game_dialogonpc.falar(creatureThing) -- conversa por janela (game_dialogonpc), sem "hi" no chat
-                        return true
-                    end
+                    modules.game_dialogonpc.irEFalar(creatureThing) -- conversa por janela; longe, vai ate o NPC
+                    return true
                 end
             end
 
@@ -1318,10 +1303,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     local npcPos = creatureThing:getPosition()
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
-                        if dist <= 3 then
-                            modules.game_dialogonpc.falar(creatureThing) -- conversa por janela (game_dialogonpc), sem "hi" no chat
-                            return true
-                        end
+                        modules.game_dialogonpc.irEFalar(creatureThing) -- conversa por janela; longe, vai ate o NPC
+                        return true
                     end
                 end
                 
@@ -1403,10 +1386,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     local npcPos = creatureThing:getPosition()
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
-                        if dist <= 3 then
-                            modules.game_dialogonpc.falar(creatureThing) -- conversa por janela (game_dialogonpc), sem "hi" no chat
-                            return true
-                        end
+                        modules.game_dialogonpc.irEFalar(creatureThing) -- conversa por janela; longe, vai ate o NPC
+                        return true
                     end
                 end
                 
@@ -1492,10 +1473,8 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     local npcPos = creatureThing:getPosition()
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
-                        if dist <= 3 then
-                            modules.game_dialogonpc.falar(creatureThing) -- conversa por janela (game_dialogonpc), sem "hi" no chat
-                            return true
-                        end
+                        modules.game_dialogonpc.irEFalar(creatureThing) -- conversa por janela; longe, vai ate o NPC
+                        return true
                     end
                 end
                 

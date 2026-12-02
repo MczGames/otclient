@@ -44,6 +44,69 @@ function ultimoNpc()
 end
 
 -- Chamado pelo clique no NPC (game_interface). Devolve true se tratou o clique.
+-- Clique (direito ou esquerdo) num NPC: perto, conversa; longe, o personagem vai ate ele (seguindo, porque o NPC anda) e
+-- conversa ao chegar. Andar com o teclado ou clicar em outra coisa cancela (o seguir para).
+local ALCANCE_CONVERSA = 3
+local npcPendente, eventoPendente = nil, nil
+
+local function perto(npc)
+    local player = g_game.getLocalPlayer()
+    if not (player and npc) then
+        return false
+    end
+    local a, b = player:getPosition(), npc:getPosition()
+    return a and b and a.z == b.z and math.max(math.abs(a.x - b.x), math.abs(a.y - b.y)) <= ALCANCE_CONVERSA
+end
+
+local function pararDeIr()
+    npcPendente = nil
+    if eventoPendente then
+        removeEvent(eventoPendente)
+        eventoPendente = nil
+    end
+end
+
+local function conferirChegada()
+    eventoPendente = nil
+    local npc = npcPendente
+    if not npc or not g_game.isOnline() or npc:isDead() then
+        return pararDeIr()
+    end
+    if perto(npc) then
+        pararDeIr()
+        if g_game.isFollowing() then
+            g_game.cancelFollow()
+        end
+        falar(npc)
+        return
+    end
+    -- o jogador fez outra coisa (andou, atacou, clicou no chao): desiste
+    local seguindo = g_game.getFollowingCreature()
+    if not seguindo or seguindo:getId() ~= npc:getId() then
+        return pararDeIr()
+    end
+    eventoPendente = scheduleEvent(conferirChegada, 150)
+end
+
+function irEFalar(npc)
+    if not (npc and npc:isNpc()) then
+        return false
+    end
+    pararDeIr()
+    if perto(npc) then
+        falar(npc)
+        return true
+    end
+    local player = g_game.getLocalPlayer()
+    if not player or player:getPosition().z ~= npc:getPosition().z then
+        return false
+    end
+    npcPendente = npc
+    g_game.follow(npc)
+    eventoPendente = scheduleEvent(conferirChegada, 150)
+    return true
+end
+
 function falar(creature)
     if not g_game.isOnline() or not creature or not creature:isNpc() then
         return false
