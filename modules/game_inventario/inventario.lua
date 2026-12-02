@@ -178,6 +178,16 @@ local function nosso(container)
     return container:getId() == ID_INVENTARIO or container:getId() == ID_MISSAO
 end
 
+-- Bolsa guardada no inventario (ou nos itens de missao) abre numa janela propria. Pedida "na mesma janela", como o cliente faz
+-- com bolsa dentro de bolsa, ela tomava o lugar do conteiner 14 ou 15 e o inventario sumia, sem botao para voltar.
+local abrirOriginal = nil
+local function abrirSemTrocar(item, anterior, ...)
+    if anterior and nosso(anterior) then
+        anterior = nil
+    end
+    return abrirOriginal(item, anterior, ...)
+end
+
 local function pintarCarga()
     local container = g_game.getContainer(ID_INVENTARIO)
     local janela = container and container.window
@@ -317,9 +327,10 @@ local function aoAbrir(container)
     if not nosso(container) or not container.window then
         return
     end
+    -- o inventario nao tem conteiner acima; se uma bolsa ainda assim abrir no lugar dele, o botao de voltar aparece
     local up = container.window:getChildById('upButton')
     if up then
-        up:setVisible(false)
+        up:setVisible(container:hasParent())
     end
     porFiltro(container)
     aplicarFiltro(container)
@@ -396,6 +407,8 @@ end
 
 function init()
     iniciarMarcas()
+    abrirOriginal = g_game.open
+    g_game.open = abrirSemTrocar
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
     for id, j in pairs(JANELAS) do
         mostrar[id] = g_settings.getBoolean(j.opcao, true)
@@ -417,6 +430,10 @@ function init()
 end
 
 function terminate()
+    if abrirOriginal then
+        g_game.open = abrirOriginal
+        abrirOriginal = nil
+    end
     terminarPainel()
     disconnect(g_game, { onGameStart = aoEntrar })
     disconnect(Container, { onOpen = aoAbrir, onClose = aoFechar, onSizeChange = aoMudar, onUpdateItem = aoMudar })

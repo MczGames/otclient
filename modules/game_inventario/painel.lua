@@ -387,6 +387,112 @@ local function janelasDeVolta()
     end
 end
 
+-- ------------------------------------------------------------------ outras janelas ao lado do painel
+-- Bolsa aberta de dentro do inventário, corpo ou baú: com o painel aberto, a janela iria para o painel lateral direito, que
+-- fica atrás dele. Enquanto o painel está aberto ela fica solta à esquerda dele (e da janela de atributos), uma abaixo da
+-- outra; quando o painel fecha, ela volta para o painel lateral.
+
+local soltas = {}
+
+local function deOutroConteiner(container)
+    local id = container and container:getId()
+    return id ~= nil and id ~= ID_ITENS and id ~= ID_MISSAO and container.window ~= nil and not container.window:isDestroyed()
+end
+
+local function numPainelLateral(janela)
+    local pai = janela:getParent()
+    return pai ~= nil and pai:getClassName() == 'UIMiniWindowContainer'
+end
+
+function arrumarSoltas()
+    if not painel then
+        return
+    end
+    local raiz = painel:getParent()
+    local vivas = {}
+    for _, janela in ipairs(soltas) do
+        if not janela:isDestroyed() then
+            if janela.solta and janela:getParent() == raiz then
+                vivas[#vivas + 1] = janela
+            else
+                janela.solta = nil -- o jogador arrastou para um painel lateral
+            end
+        end
+    end
+    soltas = vivas
+    local direita = painel:getX()
+    local atributos = modules.game_atributos and modules.game_atributos.janelaVisivel and modules.game_atributos.janelaVisivel()
+    if atributos and atributos:getX() < direita then
+        direita = atributos:getX()
+    end
+    direita = direita - MARGEM
+    local topo, fundo = painel:getY(), painel:getY() + painel:getHeight()
+    local y, largura = topo, 0
+    for _, janela in ipairs(soltas) do
+        if y > topo and y + janela:getHeight() > fundo then
+            -- não cabe mais na coluna: começa outra à esquerda
+            direita = direita - largura - MARGEM
+            y, largura = topo, 0
+        end
+        janela:setPosition({ x = direita - janela:getWidth(), y = y })
+        y = y + janela:getHeight() + MARGEM
+        largura = math.max(largura, janela:getWidth())
+    end
+end
+
+local function soltar(janela)
+    if janela.solta or janela.noPainel or not numPainelLateral(janela) then
+        return
+    end
+    janela.solta = true
+    janela:setParent(painel:getParent(), true)
+    janela:breakAnchors()
+    janela:raise()
+    soltas[#soltas + 1] = janela
+end
+
+local function pousarSoltas()
+    local lista = soltas
+    soltas = {}
+    for _, janela in ipairs(lista) do
+        if not janela:isDestroyed() and janela.solta then
+            janela.solta = nil
+            local destino = modules.game_interface.findContentPanelAvailable(janela, janela:getHeight())
+            if destino then
+                janela:setParent(destino, true)
+                if destino.fitAll then
+                    destino:fitAll(janela)
+                end
+            end
+        end
+    end
+end
+
+local function soltarAbertas()
+    if not painelAberto() then
+        return
+    end
+    for _, c in pairs(g_game.getContainers()) do
+        if deOutroConteiner(c) then
+            soltar(c.window)
+        end
+    end
+    arrumarSoltas()
+end
+
+local function aoAbrirOutro(container)
+    if deOutroConteiner(container) and painelAberto() then
+        -- depois do game_containers pôr a janela no painel lateral
+        addEvent(soltarAbertas)
+    end
+end
+
+local function aoFecharOutro(container)
+    if #soltas > 0 then
+        addEvent(arrumarSoltas)
+    end
+end
+
 -- ------------------------------------------------------------------ abrir, fechar e posição
 
 -- Margem de baixo de uma janela presa a direita: acima do rodape do HUD se ela ficaria por cima da barra de magias.
@@ -433,6 +539,7 @@ local function aoMudarTela()
         if modules.game_atributos and modules.game_atributos.reposicionar then
             modules.game_atributos.reposicionar()
         end
+        addEvent(arrumarSoltas)
     end, 50)
 end
 
@@ -475,6 +582,7 @@ function abrirPainel(qualAba)
     pintarAbas()
     atualizarBotoesDoTopo()
     aoMudarPainel()
+    addEvent(soltarAbertas)
     return true
 end
 
@@ -485,6 +593,7 @@ function fecharPainel()
             campoBusca:clearText()
         end
         painel:hide()
+        pousarSoltas()
         atualizarBotoesDoTopo()
         aoMudarPainel()
     end
@@ -568,6 +677,8 @@ end
 function pintarBotaoAtributos(ligado)
     if painel then
         painel:getChildById('atributosBotao'):setOn(ligado)
+        -- a janela de atributos abriu ou fechou ao lado do painel: as bolsas soltas mudam de lugar
+        addEvent(arrumarSoltas)
     end
 end
 
@@ -589,6 +700,7 @@ function modoPainel(sim)
         if painel then
             painel:hide()
         end
+        pousarSoltas()
         janelasDeVolta()
     end
     atualizarBotoesDoTopo()
@@ -663,9 +775,12 @@ function iniciarPainel()
         onPVPModeChange = aoMudarCombate,
         onResourcesBalanceChange = aoMudarSaldo
     })
+    connect(Container, { onOpen = aoAbrirOutro, onClose = aoFecharOutro })
 end
 
 function terminarPainel()
+    disconnect(Container, { onOpen = aoAbrirOutro, onClose = aoFecharOutro })
+    pousarSoltas()
     disconnect(LocalPlayer, {
         onInventoryChange = aoMudarEspaco,
         onLevelChange = aoMudarJogador,

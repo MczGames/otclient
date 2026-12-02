@@ -150,6 +150,9 @@ local function linhas(player)
         if (d.velocidade_pecas or 0) ~= 0 then
             pecas[#pecas + 1] = { 'Velocidade', sinal(d.velocidade_pecas) }
         end
+        if (d.carga_pct or 0) ~= 0 then
+            pecas[#pecas + 1] = { 'Carga', sinal(d.carga_pct, '%') } -- bolsa de carga
+        end
     end
     if #pecas > 0 then
         table.insert(grupos, 5, { 'Bônus das peças', pecas })
@@ -265,6 +268,11 @@ local function pintarBotoes(ligado)
     if inv and inv.pintarBotaoAtributos then
         inv.pintarBotaoAtributos(ligado)
     end
+end
+
+-- A janela, se estiver aberta (o painel do inventário põe as bolsas soltas à esquerda dela).
+function janelaVisivel()
+    return janela and janela:isVisible() and janela or nil
 end
 
 function fechar()
