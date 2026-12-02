@@ -1,4 +1,4 @@
--- Cacadas do dia: Presa do Dia (bonus de XP) e tarefas diarias. Quem sorteia, conta, cobra e entrega e o servidor
+-- Cacadas do dia: Presa do Dia (bonus de XP), tarefas diarias e semanais (abas). Quem sorteia, conta, cobra e entrega e o servidor
 -- (datapack lib/core/cacadas.lua, opcode estendido 128 v1, docs/protocolo.md do mmo-jjk). Janela: Ctrl+Shift+J, botao do topo ou
 -- menu Personagem do HUD.
 local OPCODE = 128
@@ -6,6 +6,8 @@ local COR = { comum = '#b9c0cc', rara = '#4c8de0', epica = '#b06aff', lendaria =
 
 local janela, botao = nil, nil
 local dados, viraEm, relogio = nil, 0, nil
+local viraSemanaEm = 0
+local aba = 'hoje' -- 'hoje' ou 'semana'
 
 local function enviar(texto)
     local protocolo = g_game.getProtocolGame()
@@ -31,7 +33,11 @@ end
 
 local function pintarRelogio()
     if janela and dados then
-        janela:getChildById('relogio'):setText(tr('Renova em %s', tempo(math.max(0, math.floor((viraEm - g_clock.millis()) / 1000)))))
+        local alvo = aba == 'semana' and viraSemanaEm or viraEm
+        local s = math.max(0, math.floor((alvo - g_clock.millis()) / 1000))
+        local dias = math.floor(s / 86400)
+        local texto = dias > 0 and tr('Renova em %dd %s', dias, tempo(s % 86400)) or tr('Renova em %s', tempo(s))
+        janela:getChildById('relogio'):setText(texto)
     end
 end
 
@@ -54,9 +60,14 @@ local function atualizar()
     cartao:getChildById('trocar'):setEnabled(resta > 0)
     cartao:getChildById('custo'):setText(resta > 0 and tr('%s de ouro  (%d restantes)', milhar(p.custo), resta) or tr('sem trocas hoje'))
 
+    janela:getChildById('subtitulo'):setOn(aba == 'hoje')
+    local abaSemana = janela:getChildById('abaSemana')
+    abaSemana:setOn(aba == 'semana')
+    abaSemana:setVisible(type(dados.semanais) == 'table' and #dados.semanais > 0)
+    local semana = aba == 'semana' and type(dados.semanais) == 'table'
     local lista = janela:getChildById('lista')
     lista:destroyChildren()
-    for _, t in ipairs(dados.tarefas) do
+    for _, t in ipairs(semana and dados.semanais or dados.tarefas) do
         local l = g_ui.createWidget('TarefaLinha', lista)
         pintarBicho(l:getChildById('quadro'), t)
         l:getChildById('nome'):setText(t.nome)
@@ -68,7 +79,7 @@ local function atualizar()
         b:setEnabled(t.n >= t.qtd and not t.pego)
         b:setText(t.pego and tr('Resgatada') or tr('Resgatar'))
         b.onClick = function()
-            enviar('resgatar ' .. t.k)
+            enviar((semana and 'resgatar_semana ' or 'resgatar ') .. t.k)
         end
         local cheio = trilho:getChildById('cheio')
         local function encher()
@@ -87,9 +98,16 @@ local function aoReceber(protocolo, opcode, msg)
     end
     dados = msg
     viraEm = g_clock.millis() + (tonumber(msg.falta) or 0) * 1000
+    viraSemanaEm = g_clock.millis() + (tonumber(msg.falta_semana) or 0) * 1000
     if janela and janela:isVisible() then
         atualizar()
     end
+end
+
+-- Aba das tarefas: 'hoje' ou 'semana'.
+function mostrarAba(qual)
+    aba = qual == 'semana' and 'semana' or 'hoje'
+    atualizar()
 end
 
 function fechar()
