@@ -1,14 +1,16 @@
--- Marcas das pecas no icone: tier e encantamento em numero (4 ou 4.2), qualidade em simbolo, refino (+3) e raridade em pontos.
+-- Marcas das pecas no icone. Dois jeitos: a identidade visual (identidade.lua), quando o servidor liga a chave identidade_visual, e as
+-- marcas de antes, daqui, quando so o poder do item vale. Marcas de antes: tier e encantamento em numero (4 ou 4.2), qualidade em simbolo, refino (+3) e raridade em pontos.
 -- A forma e o numero dizem tudo; a cor so reforca. O tier sai do id (TiersItens, categorias.lua); o resto, do texto que o servidor
 -- manda junto com cada item (recurso 117 do cliente, item:getTooltip(); docs/protocolo.md do mmo-jjk): letra e numero, so o que for
 -- diferente do comum. e = encantamento, q = qualidade, r = raridade (1 = incomum), f = refino, d = durabilidade da ferramenta em %.
 -- O encantamento do recurso sai do id (EncItens, categorias.lua): cada um e um item, para empilhar.
--- Quem chama: widgets/uiitem.lua, a cada troca de item. O servidor liga e desliga pela chave poder_item (opcode 127, campo "poder").
+-- Quem chama: widgets/uiitem.lua, a cada troca de item. O servidor liga e desliga pelo opcode 127: "visual" (identidade) e "poder" (marcas).
 
-local OPCAO = 'pecas_marcas'
+local OPCAO, OPCAO_ANTES = 'pecas_identidade', 'pecas_marcas'
 local COR_ENCANTAMENTO = { [0] = '#f2ead6', '#8fe08a', '#7fb6ff', '#d79bff', '#ffcf5a' }
 local IMAGENS = '/modules/game_inventario/images/'
-local mostrar = false
+local COMPLETA, MARCAS = 'completa', 'marcas'
+local modo = '' -- '' (nada), MARCAS ou COMPLETA
 
 -- 'e2q3' -> { e = 2, q = 3 }
 function lerPeca(texto)
@@ -43,8 +45,13 @@ local function porImagem(widget, nome, n, largura)
 end
 
 function marcar(widget)
+    if modo == COMPLETA then
+        esconder(widget)
+        return porIdentidade(widget, lerPeca(textoDe(widget)))
+    end
+    tirarIdentidade(widget)
     local id = widget:getItemId()
-    local tier = mostrar and TiersItens[id]
+    local tier = modo == MARCAS and TiersItens[id]
     if not tier then
         return esconder(widget)
     end
@@ -83,7 +90,10 @@ end
 
 -- Dica do mouse: o mesmo das marcas, por extenso. '' para o que nao e equipamento.
 function dica(item)
-    local tier = mostrar and item and TiersItens[item:getId()]
+    if modo == COMPLETA then
+        return item and dicaCompleta(item:getId(), lerPeca(item:getTooltip())) or ''
+    end
+    local tier = modo == MARCAS and item and TiersItens[item:getId()]
     if not tier then
         return ''
     end
@@ -110,16 +120,26 @@ local function remarcar(widget)
     end
 end
 
--- O servidor diz se as marcas valem. A escolha fica guardada: na proxima entrada os icones ja nascem certos.
-function mostrarMarcas(sim)
-    if sim ~= mostrar then
-        mostrar = sim
-        g_settings.set(OPCAO, sim)
+function identidadeLigada()
+    return modo == COMPLETA
+end
+
+-- O servidor diz o que vale. A escolha fica guardada: na proxima entrada os icones ja nascem certos.
+function mostrarMarcas(poder, visual)
+    local novo = visual and COMPLETA or (poder and MARCAS or '')
+    if novo ~= modo then
+        modo = novo
+        g_settings.set(OPCAO, novo == '' and 'nada' or novo)
         remarcar(rootWidget)
     end
 end
 
 function iniciarMarcas()
     g_ui.importStyle('marcas')
-    mostrar = g_settings.getBoolean(OPCAO, false)
+    iniciarIdentidade()
+    local guardado = g_settings.getString(OPCAO, '')
+    if guardado == '' then
+        guardado = g_settings.getBoolean(OPCAO_ANTES, false) and MARCAS or ''
+    end
+    modo = guardado == 'nada' and '' or guardado
 end

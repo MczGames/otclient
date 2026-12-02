@@ -198,6 +198,8 @@ function UIItem:onItemChange()
     if not inventario or not inventario.marcar then
         return
     end
-    inventario.marcar(self)
+    if inventario.marcar(self) == false then -- o mesmo item de antes
+        return
+    end
     self:setTooltip(not self:isVirtual() and inventario.dica(self:getItem()) or '')
 end

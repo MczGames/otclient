@@ -1,0 +1,7 @@
+Font
+  name: fl-itens-claro-g
+  texture: fl-itens-claro-g
+  height: 18
+  glyph-size: 16 20
+  space-width: 6
+  spacing: -2 0

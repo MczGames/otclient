@@ -98,12 +98,48 @@ EncMonstro < UIWidget
     text-auto-resize: true
     phantom: true
 
+// Legenda dos itens: fileira de exemplos com o nome embaixo.
+EncExemplos < UIWidget
+  margin-top: 4
+  margin-right: 8
+  phantom: true
+  layout:
+    type: grid
+    cell-size: 66 58
+    flow: true
+
+EncExemplo < UIWidget
+  size: 66 58
+  phantom: true
+
+  UIItem
+    id: item
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 40 40
+    image-source: /images/ui/item
+    virtual: true
+    phantom: true
+
+  Label
+    id: nome
+    anchors.top: item.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 1
+    height: 14
+    text-align: center
+    font: verdana-11px-antialised
+    color: #d9d9e6
+    phantom: true
+
 EncTopoItem < UIWidget
   height: 72
   phantom: true
 
   UIWidget
     id: quadro
+    &quadroDeItem: true
     anchors.top: parent.top
     anchors.left: parent.left
     size: 72 72

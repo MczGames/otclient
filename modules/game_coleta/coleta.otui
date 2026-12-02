@@ -1,7 +1,7 @@
 // Barra da coleta: ferramenta, ponto, cargas, tempo do ciclo e o botao de parar. Fica abaixo do personagem, no meio do mapa.
 
 BarraColeta < UIWidget
-  size: 312 50
+  size: 356 50
   anchors.horizontalCenter: parent.horizontalCenter
   anchors.verticalCenter: parent.verticalCenter
   margin-top: 156
@@ -54,6 +54,16 @@ BarraColeta < UIWidget
     $hover:
       background-color: #ff6a5540
 
+  UIItem
+    id: recurso
+    size: 36 36
+    anchors.right: parar.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    phantom: true
+    virtual: true
+    visible: false
+
   Label
     id: nome
     anchors.left: ferramenta.right
@@ -67,7 +77,7 @@ BarraColeta < UIWidget
 
   Label
     id: cargas
-    anchors.right: parar.left
+    anchors.right: recurso.left
     anchors.top: parent.top
     margin-right: 8
     margin-top: 6
@@ -79,7 +89,7 @@ BarraColeta < UIWidget
   UIWidget
     id: trilho
     anchors.left: ferramenta.right
-    anchors.right: parar.left
+    anchors.right: recurso.left
     anchors.bottom: parent.bottom
     margin-left: 8
     margin-right: 8

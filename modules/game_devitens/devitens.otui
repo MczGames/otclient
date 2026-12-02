@@ -46,6 +46,66 @@ DevItemLinha < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 6
 
+// Todas as combinacoes validas de tier, encantamento e qualidade (identidade visual).
+DevCombinacoes < MainWindow
+  id: devCombinacoes
+  !text: 'Identidade visual: todas as combinacoes'
+  size: 760 560
+  @onEscape: self:destroy()
+
+  ScrollablePanel
+    id: grade
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: fechar.top
+    margin-bottom: 8
+    margin-right: 14
+    vertical-scrollbar: barra
+    layout:
+      type: verticalBox
+      spacing: 4
+
+  VerticalScrollBar
+    id: barra
+    anchors.top: grade.top
+    anchors.bottom: grade.bottom
+    anchors.right: parent.right
+    step: 40
+    pixels-scroll: true
+
+  ComboBox
+    id: tamanho
+    width: 100
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+
+  Label
+    id: contagem
+    anchors.left: prev.right
+    anchors.verticalCenter: prev.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    color: #9fa6b2
+
+  Button
+    id: fechar
+    !text: 'Fechar'
+    width: 70
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+
+DevCombinacao < UIItem
+  size: 34 34
+  virtual: true
+  image-source: /images/ui/item
+
+DevCombinacaoLinha < UIWidget
+  layout:
+    type: grid
+    cell-size: 36 36
+    flow: true
+
 MainWindow
   id: devItensWindow
   !text: 'Itens (dev) - todos a 0 gold'
@@ -161,6 +221,15 @@ MainWindow
     margin-left: 14
     text-auto-resize: true
     color: #9fa6b2
+
+  Button
+    id: botaoCombinacoes
+    !text: 'Combinacoes'
+    width: 100
+    anchors.right: botaoFechar.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    @onClick: combinacoes()
 
   Button
     id: botaoFechar

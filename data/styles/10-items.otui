@@ -221,6 +221,7 @@ MainInventoryItem < UIWidget
 
 UIDragIcon < UIItem
   size: 34 34
+  &identidade: 'nenhuma'
   border-color: alpha
   virtual: true
   focusable: false

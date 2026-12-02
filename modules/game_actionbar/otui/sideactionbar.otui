@@ -11,6 +11,7 @@ SideActionButton < UIButton
     draggable: true
     &selectable: true
     &editable: false
+    &identidade: 'sem_fundo'
     font: verdana-8px-rounded
     always-show-count: true
     $!on:

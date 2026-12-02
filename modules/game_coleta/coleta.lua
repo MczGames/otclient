@@ -1,7 +1,7 @@
 -- Barra da coleta. Quem confere, conta o tempo, sorteia e entrega e o servidor (datapack lib/economia/servicos/coleta.lua); aqui so se
 -- mostra o que ele mandou e se pede para parar. Opcode estendido 134 v1 (docs/protocolo.md do mmo-jjk):
---   {"acao":"iniciou","nome","cargas","max","tempo","ferramenta","dur","durmax"}
---   {"acao":"ciclo", ...os mesmos, "item","itemNome","qtd","xp"}     um ciclo terminou e o proximo ja comecou
+--   {"acao":"iniciou","nome","cargas","max","tempo","ferramenta","dur","durmax","item"}     item: o que o ponto rende
+--   {"acao":"ciclo", ...os mesmos, "itemNome","qtd","xp"}     um ciclo terminou e o proximo ja comecou
 --   {"acao":"parou","motivo","texto"}
 -- Cliente -> servidor: "1 parar". Comecar e o uso normal do ponto.
 local OPCODE = 134
@@ -10,6 +10,7 @@ local DURA_MOTIVO = 2600     -- ms com o motivo da parada na tela
 
 local barra, relogio, sumir = nil, nil, nil
 local inicio, tempo, ganho, ganhoAte = 0, 0, '', 0
+local total = 0 -- unidades desta coleta
 
 local function painelDoMapa()
     return modules.game_interface and modules.game_interface.getMapPanel and modules.game_interface.getMapPanel()
@@ -69,6 +70,7 @@ local function modo(coletando)
     for _, id in ipairs({ 'nome', 'cargas', 'trilho', 'parar' }) do
         barra:getChildById(id):setVisible(coletando)
     end
+    barra:getChildById('recurso'):setVisible(coletando and barra:getChildById('recurso'):getItemId() > 0)
     barra:getChildById('motivo'):setVisible(not coletando)
     barra:setBorderColor(coletando and '#6a5cff90' or '#a8483c')
 end
@@ -101,6 +103,9 @@ local function mostrar(d)
     barra:getChildById('nome'):setText(tostring(d.nome or ''))
     barra:getChildById('cargas'):setText(string.format('%d/%d', tonumber(d.cargas) or 0, tonumber(d.max) or 0))
     barra:getChildById('ferramenta'):setItemId(tonumber(d.ferramenta) or 0)
+    local recurso = barra:getChildById('recurso')
+    recurso:setItemId(tonumber(d.item) or 0)
+    recurso:setDisplayCount(total)
     modo(true)
     barra:setVisible(true)
     barra:raise()
@@ -127,9 +132,10 @@ local function aoReceber(protocolo, opcode, d)
         return
     end
     if d.acao == 'iniciou' then
-        ganho, ganhoAte = '', 0
+        ganho, ganhoAte, total = '', 0, 0
         mostrar(d)
     elseif d.acao == 'ciclo' then
+        total = total + (tonumber(d.qtd) or 0)
         ganho, ganhoAte = string.format('+%d %s', tonumber(d.qtd) or 0, tostring(d.itemNome or '')), g_clock.millis() + 1500
         mostrar(d)
         if modules.game_profissoes then
