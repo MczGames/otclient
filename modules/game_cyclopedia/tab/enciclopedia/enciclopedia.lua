@@ -168,6 +168,59 @@ local function mostrarItem(id)
     end
 end
 
+-- "Como ler um item": os mesmos icones do jogo, um por nivel. Cada exemplo e { id, texto da peca, nome, quantidade }.
+local function exemplos(p, frase, lista)
+    texto(p, frase)
+    local f = g_ui.createWidget('EncExemplos', p)
+    local porLinha = math.max(1, math.floor((p:getWidth() - 30) / 66))
+    f:setHeight(math.ceil(#lista / porLinha) * 58)
+    for _, e in ipairs(lista) do
+        local w = g_ui.createWidget('EncExemplo', f)
+        local item = w:getChildById('item')
+        item:setItemId(e[1])
+        if e[4] then
+            item:setItemCount(e[4])
+        end
+        modules.game_inventario.marcarJanela(item, e[2])
+        w:getChildById('nome'):setText(e[3])
+    end
+end
+
+local function mostrarLegenda()
+    local V = vivo() and UI.detalhe and modules.game_inventario and modules.game_inventario.VisualItens
+    if not V then
+        return
+    end
+    itemAberto = nil
+    for _, w in ipairs(UI.lista:getChildren()) do
+        w:setOn(false)
+    end
+    local p, t, e = UI.detalhe, V.textos, V.exemplos
+    limpar(p)
+    titulo(p, t.legenda)
+    local tiers, qualidades, encantamentos, raridades = {}, {}, {}, {}
+    for n, v in ipairs(V.tiers) do
+        tiers[n] = { e.peca[n], '', 'T' .. n }
+    end
+    for n = 0, #V.qualidades do
+        qualidades[n + 1] = { e.peca[V.tierEncanta], n > 0 and 'q' .. n or '', V.qualidades[n].nome }
+    end
+    for n, v in ipairs(V.encantamentos) do
+        encantamentos[n] = { e.peca[V.tierEncanta], 'e' .. n, v.nome }
+    end
+    for n, v in ipairs(V.raridades) do
+        raridades[n] = { e.peca[2], 'r' .. n, v.nome }
+    end
+    exemplos(p, t.legenda_tier, tiers)
+    exemplos(p, t.legenda_qualidade, qualidades)
+    exemplos(p, t.legenda_sem_qualidade, { { e.recurso[V.tierEncanta][1], '', '' }, { e.ferramenta[V.tierEncanta], '', '' }, { e.acessorio[V.tierEncanta], '', '' } })
+    exemplos(p, string.format(t.legenda_encantamento, V.tierEncanta), encantamentos)
+    exemplos(p, t.legenda_raridade, raridades)
+    exemplos(p, t.legenda_refino, { { e.peca[2], 'f5', '' }, { e.recurso[V.tierEncanta][1], '', '', 37 } })
+    exemplos(p, t.legenda_durabilidade, { { e.ferramenta[1], 'd24', '' } })
+    exemplos(p, t.legenda_sem_tier, { { e.semTier, '', '' } })
+end
+
 local function serve(it, nivel)
     if categoria ~= 'todos' and it.cat ~= categoria then
         return false
@@ -237,6 +290,10 @@ function showItens()
             escolherCategoria(c[1])
         end
     end
+    local inventario = modules.game_inventario
+    UI.legenda:setVisible(inventario ~= nil and inventario.identidadeLigada ~= nil and inventario.identidadeLigada())
+    UI.legenda:setText(inventario and inventario.VisualItens and inventario.VisualItens.textos.legenda or '')
+    UI.legenda.onClick = mostrarLegenda
     UI.busca:setText(buscaTexto)
     UI.busca.onTextChange = function(_, s)
         buscaTexto = s:lower()

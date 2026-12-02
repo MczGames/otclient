@@ -292,7 +292,7 @@ local function aoReceber(protocolo, opcode, msg)
     end
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
-    mostrarMarcas(msg.poder == true)
+    mostrarMarcas(msg.poder == true, msg.visual == true)
     if modules.game_profissoes then
         modules.game_profissoes.definirDisponivel(msg.coleta == true)
     end
@@ -348,4 +348,5 @@ function terminate()
     g_keyboard.unbindKeyDown('Ctrl+Shift+I')
     g_keyboard.unbindKeyDown('Ctrl+Shift+M')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
+    terminarIdentidade()
 end

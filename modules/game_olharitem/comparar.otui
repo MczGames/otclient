@@ -6,6 +6,7 @@ CompararCartao < UIWidget
 
   UIWidget
     id: quadro
+    &quadroDeItem: true
     anchors.top: parent.top
     anchors.left: parent.left
     size: 72 72

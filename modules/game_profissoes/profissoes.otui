@@ -9,6 +9,7 @@ ProfissaoLinha < UIWidget
   UIItem
     id: icone
     size: 44 44
+    &identidade: 'nenhuma'
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 10

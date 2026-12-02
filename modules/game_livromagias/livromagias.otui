@@ -84,6 +84,7 @@ EspacoPocao < UIWidget
     anchors.centerIn: parent
     size: 56 56
     virtual: true
+    &identidade: 'sem_fundo'
     phantom: true
 
   Label

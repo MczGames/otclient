@@ -1,0 +1,7 @@
+Font
+  name: fl-itens-escuro
+  texture: fl-itens-escuro
+  height: 9
+  glyph-size: 8 10
+  space-width: 3
+  spacing: -1 0

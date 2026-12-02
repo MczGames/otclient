@@ -1,0 +1,48 @@
+// Partes do espaco de um item (identidade.lua). A imagem e o tamanho de cada uma vem do visual.lua.
+IdentidadePartes < UIWidget
+  anchors.fill: parent
+  phantom: true
+  focusable: false
+
+IdentidadeCaixa < UIWidget
+  image-smooth: true
+  anchors.fill: parent
+  phantom: true
+  focusable: false
+
+IdentidadeNumeral < UIWidget
+  image-smooth: true
+  anchors.top: parent.top
+  anchors.left: parent.left
+  phantom: true
+  focusable: false
+
+IdentidadeTexto < Label
+  anchors.top: parent.top
+  anchors.right: parent.right
+  text-auto-resize: true
+  phantom: true
+
+IdentidadePontos < UIWidget
+  image-smooth: true
+  anchors.top: parent.top
+  anchors.right: parent.right
+  phantom: true
+  focusable: false
+
+IdentidadeBarra < UIWidget
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.bottom: parent.bottom
+  background-color: #0a080ee0
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: cheio
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin: 1 0 1 1
+    width: 1
+    phantom: true

@@ -92,6 +92,11 @@ function ItemsDatabase.setRarityItem(widget, item, style)
         return
     end
 
+    -- Fusion Legacy: o espaco ja tem o fundo do tier (game_inventario/identidade.lua)
+    if widget.espaco then
+        return
+    end
+
     local clip, imagePath = ItemsDatabase.getClipAndImagePath(item)
 
     if not imagePath then

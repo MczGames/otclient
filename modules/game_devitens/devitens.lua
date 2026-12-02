@@ -185,6 +185,58 @@ local function escolherCategoria(cat)
     atualizar()
 end
 
+-- Identidade visual: uma linha por tier e tipo, com todas as combinacoes validas. Devolve { {id, texto da peca}, ... } por linha.
+function linhasDeCombinacoes()
+    local V = modules.game_inventario.VisualItens
+    local linhas = {}
+    for t = 1, #V.tiers do
+        local maior = t >= V.tierEncanta and #V.encantamentos or 0
+        for e = 0, maior do
+            local linha = {}
+            for q = 0, #V.qualidades do
+                linha[#linha + 1] = { V.exemplos.peca[t], (e > 0 and 'e' .. e or '') .. (q > 0 and 'q' .. q or '') }
+            end
+            linha[#linha + 1] = { V.exemplos.recurso[t][e + 1], '' }
+            if e == 0 then
+                linha[#linha + 1] = { V.exemplos.ferramenta[t], '' }
+                linha[#linha + 1] = { V.exemplos.acessorio[t], '' }
+            end
+            linhas[#linhas + 1] = linha
+        end
+    end
+    return linhas
+end
+
+function combinacoes()
+    local w = g_ui.createWidget('DevCombinacoes', rootWidget)
+    w:getChildById('fechar').onClick = function() w:destroy() end
+    local c = w:getChildById('tamanho')
+    local function pintar(lado)
+        local grade, total = w:getChildById('grade'), 0
+        grade:destroyChildren()
+        for _, linha in ipairs(linhasDeCombinacoes()) do
+            local l = g_ui.createWidget('DevCombinacaoLinha', grade)
+            l:getLayout():setCellSize({ width = lado + 2, height = lado + 2 })
+            l:setHeight(lado + 2)
+            for _, x in ipairs(linha) do
+                local i = g_ui.createWidget('DevCombinacao', l)
+                i:setSize({ width = lado, height = lado })
+                i:setItemId(x[1])
+                modules.game_inventario.marcarJanela(i, x[2])
+                total = total + 1
+            end
+        end
+        w:getChildById('contagem'):setText(total .. ' combinacoes')
+    end
+    c:addOption('34 px', 34)
+    c:addOption('64 px', 64)
+    c.onOptionChange = function(_, _, lado) pintar(lado) end
+    pintar(34)
+    w:raise()
+    w:focus()
+    return w
+end
+
 local function construirCategorias()
     local painel = janela:getChildById('categorias')
     painel:destroyChildren()
