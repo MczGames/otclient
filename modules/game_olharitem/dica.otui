@@ -1,0 +1,72 @@
+// Descricao do item ao passar o mouse (dica.lua): a mesma informacao do Olhar, numa caixa sem botoes que nao pega o mouse.
+OlharItemDica < UIWidget
+  width: 260
+  height: 120
+  image-source: /modules/game_inventario/images/painel/painel
+  image-border: 24
+  image-border-top: 42
+  padding: 10 12 12 12
+  phantom: true
+  focusable: false
+  visible: false
+
+  Label
+    id: titulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -2
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+  UIWidget
+    id: quadro
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 30
+    size: 52 52
+    background-color: #00000060
+    border-width: 1
+    border-color: #6a5cff60
+    phantom: true
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 48 48
+      virtual: true
+      phantom: true
+
+  Label
+    id: nome
+    anchors.top: quadro.top
+    anchors.left: quadro.right
+    anchors.right: parent.right
+    margin-left: 10
+    margin-top: 4
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: qtd
+    anchors.top: nome.bottom
+    anchors.left: nome.left
+    margin-top: 4
+    text-auto-resize: true
+    color: #9fa6b2
+    phantom: true
+
+  UIWidget
+    id: conteudo
+    anchors.top: quadro.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    phantom: true
+    layout:
+      type: verticalBox
+      fit-children: true

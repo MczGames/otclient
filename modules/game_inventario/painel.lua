@@ -29,7 +29,8 @@ local painel = nil
 local emPainel = false      -- HUD ligado: as janelas 14 e 15 moram no painel
 -- Compacto (Ctrl+I ou o botao "-" do painel; pedido de 02/12/2026): so as abas e a mochila, em 3 colunas, sem cobrir o minimapa.
 local compacto = false
-local LARGURA, LARGURA_COMPACTA = 332, 266   -- 4 e 3 colunas de 64 px (o resto e moldura, margens e rolagem)
+local LARGURA, LARGURA_COMPACTA = 332, 205   -- 4 colunas de 64 px; no compacto, 3 de 45 (o resto e moldura, margens e rolagem)
+local LADO_COMPACTO, VAO_COMPACTO = 45, 6   -- itens 30% menores no inventario compacto (pedido de 02/12/2026)
 local SO_NO_CHEIO = { 'atributosBotao', 'nome', 'classe', 'poder', 'equipamentos', 'combate', 'cargaBarra', 'busca' }
 local aba = ID_ITENS
 local espacos = {}          -- [slot do motor] = widget
@@ -360,8 +361,9 @@ function embutirJanela(container)
     local conteudo = janela:getChildById('contentsPanel')
     local grade = conteudo and conteudo:getLayout()
     if grade and grade.setCellSize then
-        grade:setCellSize({ width = LADO, height = LADO })
-        grade:setCellSpacing(VAO)
+        local lado = compacto and LADO_COMPACTO or LADO
+        grade:setCellSize({ width = lado, height = lado })
+        grade:setCellSpacing(compacto and VAO_COMPACTO or VAO)
     end
     addEvent(function()
         if not janela:isDestroyed() then
@@ -541,6 +543,8 @@ local function aplicarCompacto()
         painel:getChildById(id):setVisible(not compacto)
     end
     local abaItens = painel:getChildById('abaItens')
+    abaItens:setWidth(compacto and 82 or 92) -- no compacto (205 px) as duas abas cabem com folga
+    painel:getChildById('abaMissao'):setWidth(compacto and 82 or 92)
     abaItens:breakAnchors()
     abaItens:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     abaItens:setMarginLeft(14)
@@ -554,6 +558,12 @@ local function aplicarCompacto()
     else
         abaItens:addAnchor(AnchorTop, 'cargaBarra', AnchorBottom)
         abaItens:setMarginTop(10)
+    end
+    for _, id in ipairs({ ID_ITENS, ID_MISSAO }) do
+        local c = g_game.getContainer(id)
+        if c and c.window and c.window.noPainel then
+            embutirJanela(c)
+        end
     end
     local botao = painel:getChildById('compactar')
     botao:setIcon('/modules/game_hud/images/icones/' .. (compacto and 'expandir' or 'minimizar'))
