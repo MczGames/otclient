@@ -105,6 +105,11 @@ end
 
 function UIItem:onHoverChange(hovered)
     UIWidget.onHoverChange(self, hovered)
+    -- descricao do item ao passar o mouse (game_olharitem/dica.lua)
+    local olhar = modules.game_olharitem
+    if olhar and olhar.aoPassarMouse then
+        olhar.aoPassarMouse(self, hovered)
+    end
 
     if self:isVirtual() or not self:isDraggable() then
         local draggingWidget = g_ui.getDraggingWidget()
@@ -201,5 +206,9 @@ function UIItem:onItemChange()
     if inventario.marcar(self) == false then -- o mesmo item de antes
         return
     end
-    self:setTooltip(not self:isVirtual() and inventario.dica(self:getItem()) or '')
+    -- item do inventario, das bolsas e do corpo: a descricao completa aparece ao passar o mouse (game_olharitem/dica.lua)
+    local item = self:getItem()
+    local pos = item and item:getPosition()
+    local comDica = pos and pos.x == 65535
+    self:setTooltip((not self:isVirtual() and not comDica) and inventario.dica(item) or '')
 end

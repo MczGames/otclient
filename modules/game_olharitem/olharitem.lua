@@ -3,7 +3,7 @@
 -- A janela nao pega o foco, para nao parar o personagem. Fecha no X ou com Esc.
 local OPCODE = 129
 local janela = nil
-local textoOlhado = nil -- texto do MESSAGE_LOOK que vem logo depois: fica so no log (game_textmessage)
+local textosOlhados = {} -- textos do MESSAGE_LOOK que vem logo depois: ficam so no log (game_textmessage); a dica pede varios
 
 function fechar()
     if janela then
@@ -13,7 +13,12 @@ end
 
 -- O texto do proximo MESSAGE_LOOK ja esta numa janela nossa (descricao ou comparacao).
 function guardarTexto(texto)
-    textoOlhado = texto
+    if texto then
+        textosOlhados[#textosOlhados + 1] = texto
+        while #textosOlhados > 8 do
+            table.remove(textosOlhados, 1)
+        end
+    end
 end
 
 -- Marcas de tier, encantamento, qualidade, refino e raridade no icone da janela (game_inventario).
@@ -25,9 +30,11 @@ end
 
 -- game_textmessage pergunta se este texto ja esta na janela (vale uma vez).
 function jaMostrado(texto)
-    if textoOlhado and textoOlhado == texto then
-        textoOlhado = nil
-        return true
+    for i, t in ipairs(textosOlhados) do
+        if t == texto then
+            table.remove(textosOlhados, i)
+            return true
+        end
     end
     return false
 end
@@ -75,6 +82,9 @@ local function aoReceber(protocolo, opcode, msg)
         return
     end
     guardarTexto(msg.texto)
+    if receberDica(msg) then -- pedido da descricao ao passar o mouse (dica.lua): a janela nao abre
+        return
+    end
     janela:getChildById('comparar'):setVisible(msg.comparar == true)
     local qtd = tonumber(msg.qtd) or 1
     janela:setText(tr('Descrição do item'))
@@ -112,7 +122,7 @@ local function aoEsc()
 end
 
 local function aoSair()
-    textoOlhado = nil
+    textosOlhados = {}
     fechar()
     fecharComparacao()
 end
@@ -125,6 +135,7 @@ function init()
     janela:getChildById('conteudo').onGeometryChange = ajustarAltura
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
     iniciarComparacao()
+    iniciarDica()
     g_keyboard.bindKeyDown('Escape', aoEsc, modules.game_interface.getRootPanel())
     connect(g_game, { onGameEnd = aoSair })
 end
@@ -132,6 +143,7 @@ end
 function terminate()
     disconnect(g_game, { onGameEnd = aoSair })
     terminarComparacao()
+    terminarDica()
     g_keyboard.unbindKeyDown('Escape', aoEsc, modules.game_interface.getRootPanel())
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     if janela then
