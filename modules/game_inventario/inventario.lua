@@ -2,7 +2,9 @@
 -- Player::openCharacterContainers; datapack lib/core/inventario.lua). Aqui: filtro por tipo, so os espacos usados mais uma folga
 -- para soltar itens, e a carga (opcode estendido 127 v1, docs/protocolo.md do mmo-jjk).
 -- Cliente -> servidor: "1 pedir" (carga atual), "1 abrir" (reabre as janelas) e "1 ordenar" (o servidor poe os itens em ordem).
--- Botoes do topo: inventario (Ctrl+Shift+I) e itens de missao (Ctrl+Shift+M). O painel de equipamentos e o game_inventory.
+-- Botoes do topo: inventario (tecla I, configuravel; com o chat ligado, Ctrl+Shift+I) e itens de missao (Ctrl+Shift+M).
+-- No HUD do PC as duas janelas moram no painel do inventario (painel.lua), junto com os equipamentos; fora dele, o painel de
+-- equipamentos e o game_inventory.
 -- O "abrir" do servidor abre as duas janelas juntas; a que o jogador nao quer ver fica escondida (mostrar[id]).
 
 local OPCODE = 127
@@ -15,6 +17,38 @@ local FILTROS = {
 
 local filtro = 'todos'
 local filtroTier = 0 -- 0 = todos
+local busca = '' -- nome procurado (painel do HUD), ja sem acento e em minusculas
+
+-- Nome do item para a busca: o da Enciclopedia (gerado no mmo-jjk) ou, sem ele, o do appearances.
+local SEM_ACENTO = {}
+local function faixa(de, ate, letra)
+    for b = de, ate do
+        SEM_ACENTO[string.char(b)] = letra
+    end
+end
+faixa(192, 197, 'a'); faixa(224, 229, 'a'); faixa(199, 199, 'c'); faixa(231, 231, 'c'); faixa(200, 203, 'e'); faixa(232, 235, 'e')
+faixa(204, 207, 'i'); faixa(236, 239, 'i'); faixa(209, 209, 'n'); faixa(241, 241, 'n'); faixa(210, 214, 'o'); faixa(242, 246, 'o')
+faixa(217, 220, 'u'); faixa(249, 252, 'u')
+
+local function normalizar(s)
+    return ((s or ''):lower():gsub('[\192-\255]', SEM_ACENTO))
+end
+
+local nomes = nil
+local function nomeParaBusca(id)
+    if not nomes then
+        nomes = {}
+        local enc = modules.game_cyclopedia and modules.game_cyclopedia.EnciclopediaItens
+        for _, e in ipairs(enc or {}) do
+            nomes[e.id] = normalizar(e.nome)
+        end
+    end
+    if nomes[id] == nil then
+        local tipo = g_things.getThingType(id, ThingCategoryItem)
+        nomes[id] = tipo and normalizar(tipo:getName()) or ''
+    end
+    return nomes[id]
+end
 local MAX_TIER = 8
 local ajustada = false
 local carga = nil -- { peso, cap, velocidade }
@@ -22,7 +56,7 @@ local ordena = false -- o servidor sabe ordenar o inventario (motor novo)
 local alturaAntes = nil -- altura da janela ao pedir para ordenar: a reabertura a encolheria ate as linhas ocupadas
 
 local JANELAS = {
-    [ID_INVENTARIO] = { botao = 'inventarioButton', dica = 'Mostrar inventário (Ctrl+Shift+I)', icone = 'inventario',
+    [ID_INVENTARIO] = { botao = 'inventarioButton', dica = 'Inventário (I)', icone = 'inventario',
         opcao = 'inventario_mostrar' },
     [ID_MISSAO] = { botao = 'itensMissaoButton', dica = 'Mostrar itens de missão (Ctrl+Shift+M)', icone = 'itens_missao',
         opcao = 'inventario_mostrar_missao' },
@@ -72,6 +106,10 @@ end
 
 local function atualizarBotao(id)
     if botoes[id] then
+        if estaEmPainel and estaEmPainel() then
+            botoes[id]:setOn(id == ID_INVENTARIO and painelAberto())
+            return
+        end
         local janela = janelaDe(id)
         botoes[id]:setOn(janela ~= nil and janela:isExplicitlyVisible())
     end
@@ -108,11 +146,32 @@ local function alternarJanela(id)
 end
 
 function alternar()
+    if alternarPainel and alternarPainel() then
+        return
+    end
     alternarJanela(ID_INVENTARIO)
 end
 
 function alternarMissao()
+    if alternarPainel and alternarPainel(ID_MISSAO) then
+        return
+    end
     alternarJanela(ID_MISSAO)
+end
+
+-- Para o painel (painel.lua): o jogador quer ver a janela fora do painel? Pede ao servidor para abrir as duas.
+function querVerJanela(id)
+    return mostrar[id] ~= false
+end
+
+function abrirConteineres()
+    enviar('abrir')
+end
+
+function atualizarBotoesDoTopo()
+    for id in pairs(JANELAS) do
+        atualizarBotao(id)
+    end
 end
 
 local function nosso(container)
@@ -144,6 +203,7 @@ local function aplicarFiltro(container)
         return
     end
     local soFiltro = container:getId() == ID_INVENTARIO and (filtro ~= 'todos' or filtroTier > 0)
+    local buscando = busca ~= ''
     local ultimo = -1
     for slot = 0, container:getCapacity() - 1 do
         if container:getItem(slot) then
@@ -156,12 +216,24 @@ local function aplicarFiltro(container)
             local item = container:getItem(slot)
             local mostrar
             if item then
-                mostrar = not soFiltro or ((filtro == 'todos' or (CategoriasItens[item:getId()] or 'outro') == filtro) and
-                    (filtroTier == 0 or TiersItens[item:getId()] == filtroTier))
+                mostrar = (not soFiltro or ((filtro == 'todos' or (CategoriasItens[item:getId()] or 'outro') == filtro) and
+                    (filtroTier == 0 or TiersItens[item:getId()] == filtroTier))) and
+                    (not buscando or nomeParaBusca(item:getId()):find(busca, 1, true) ~= nil)
             else
-                mostrar = slot <= ultimo + FOLGA
+                mostrar = not buscando and slot <= ultimo + FOLGA
             end
             w:setVisible(mostrar)
+        end
+    end
+end
+
+-- Busca por nome (campo do painel do inventario): vale para a mochila e para os itens de missao.
+function definirBusca(texto)
+    busca = normalizar(texto)
+    for id in pairs(JANELAS) do
+        local aberto = g_game.getContainer(id)
+        if aberto then
+            aplicarFiltro(aberto)
         end
     end
 end
@@ -261,7 +333,9 @@ local function aoAbrir(container)
         container.window:setHeight(alturaAntes)
         alturaAntes = nil
     end
-    container.window:setVisible(mostrar[container:getId()])
+    if not embutirJanela(container) then
+        container.window:setVisible(mostrar[container:getId()])
+    end
     atualizarBotao(container:getId())
 end
 
@@ -292,6 +366,7 @@ local function aoReceber(protocolo, opcode, msg)
     end
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
+    definirCargaDoPainel(carga)
     mostrarMarcas(msg.poder == true, msg.visual == true)
     if modules.game_profissoes then
         modules.game_profissoes.definirDisponivel(msg.coleta == true)
@@ -331,7 +406,10 @@ function init()
     end
     connect(Container, { onOpen = aoAbrir, onClose = aoFechar, onSizeChange = aoMudar, onUpdateItem = aoMudar })
     connect(g_game, { onGameStart = aoEntrar })
-    g_keyboard.bindKeyDown('Ctrl+Shift+I', alternar)
+    g_ui.importStyle('painel')
+    iniciarPainel()
+    Keybind.new('Windows', 'Mostrar/esconder inventário', { [CHAT_MODE.ON] = 'Ctrl+Shift+I', [CHAT_MODE.OFF] = 'I' }, '')
+    Keybind.bind('Windows', 'Mostrar/esconder inventário', { { type = KEY_DOWN, callback = alternar } })
     g_keyboard.bindKeyDown('Ctrl+Shift+M', alternarMissao)
     if g_game.isOnline() then
         aoEntrar()
@@ -339,13 +417,14 @@ function init()
 end
 
 function terminate()
+    terminarPainel()
     disconnect(g_game, { onGameStart = aoEntrar })
     disconnect(Container, { onOpen = aoAbrir, onClose = aoFechar, onSizeChange = aoMudar, onUpdateItem = aoMudar })
     for id, botao in pairs(botoes) do
         botao:destroy()
         botoes[id] = nil
     end
-    g_keyboard.unbindKeyDown('Ctrl+Shift+I')
+    Keybind.delete('Windows', 'Mostrar/esconder inventário')
     g_keyboard.unbindKeyDown('Ctrl+Shift+M')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     terminarIdentidade()

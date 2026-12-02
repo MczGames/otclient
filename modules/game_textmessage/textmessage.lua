@@ -203,8 +203,18 @@ messagesPanel = nil
 
 -- A mensagem de status fica logo abaixo das magias equipadas, acima da barra de atalhos (game_livromagias).
 local FOLGA_STATUS = 4
-local function posicionarStatus()
+function posicionarStatus()
     local label = messagesPanel and messagesPanel:recursiveGetChildById('statusLabel')
+    -- HUD do PC: a mensagem fica acima do rodapé e dos ícones de estado (game_hud.topoDoRodape)
+    local hud = modules.game_hud
+    local topo = hud and hud.topoDoRodape and hud.topoDoRodape()
+    if label and topo then
+        local barra = modules.game_healthcircle and modules.game_healthcircle.StatusIconBar
+        local alturaBarra = barra and barra.altura() or 0
+        label:setMarginBottom(topo + FOLGA_STATUS + alturaBarra)
+        messagesPanel:raise()
+        return
+    end
     local livro = modules.game_livromagias
     local margem = livro and livro.margemHud and livro.margemHud()
     if label and margem then

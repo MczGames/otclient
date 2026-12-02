@@ -2,11 +2,11 @@
 --
 -- O game_interface ja poe o mapa ocupando a janela inteira no modo 2; este modulo
 -- arruma o resto da tela no estilo do jogo:
---   * menu do topo: so os botoes do jogo, icones proprios, numa barra centralizada;
---     o icone Personagem abre um submenu com Feiticos, Habilidades, Passivas e Mostrar vida;
---   * barras de vida, energia (EA) e XP no rodape, centralizadas;
---   * barra de habilidades (acoes) logo acima delas, com slots redondos e sem fundo,
---     e botoes + / - ao lado para ligar ate 3 barras;
+--   * menu do topo: so os botoes do jogo, icones proprios, numa barra no canto superior direito (como as janelas, que abrem
+--     logo abaixo dela); o icone Personagem abre um submenu com Atributos, Livro de magias, Habilidades e outros;
+--   * barra de magias (game_livromagias) no rodape, com as barras de vida, mana e XP logo acima e as recargas acima delas;
+--   * painel do inventario (game_inventario/painel.lua, tecla I): equipamentos e mochila numa coluna a direita;
+--   * Loja de Diamantes no menu (a loja abre numa etapa futura; por enquanto o botao avisa);
 --   * chat no canto inferior esquerdo, com fundo transparente.
 -- Fora do modo 2 (Ctrl+. troca o modo) tudo volta ao layout original do OTClient.
 -- Arte gerada por tools/assets/gerar_hud_cliente.py (repositorio mmo-jjk).
@@ -16,11 +16,10 @@ local IMG = '/modules/game_hud/images/'
 -- Botoes do menu do topo que o jogo usa, na ordem em que aparecem, com o icone novo.
 -- Qualquer outro botao (recursos do Tibia: prey, forja, roda, imbuements...) fica
 -- escondido na barra do topo enquanto o HUD esta ativo.
+-- Mochila, itens de missao e equipamentos viraram um botao so (painel do inventario, tecla I).
 local BOTOES = {
     { id = 'hudPersonagem',       icone = 'personagem' },
     { id = 'inventarioButton',    icone = 'inventario' },
-    { id = 'itensMissaoButton',   icone = 'itens_missao' },
-    { id = 'inventory',           icone = 'equipamentos' }, -- painel de equipamentos (game_inventory)
     { id = 'battleButton',        icone = 'batalha' },
     { id = 'vipListButton',       icone = 'amigos' },
     { id = 'fusionLiveButton',    icone = 'live' },
@@ -30,6 +29,7 @@ local BOTOES = {
     { id = 'highscore',           icone = 'ranking' },
     { id = 'CyclopediaButton',    icone = 'enciclopedia' },
     { id = 'miniMap',             icone = 'minimapa' },
+    { id = 'hudLoja',             icone = 'loja' },
     { id = 'hotkeysWindowButton', icone = 'atalhos' },
     { id = 'optionsButton',       icone = 'opcoes' },
     { id = 'audioButton',         icone = 'som' },
@@ -43,6 +43,8 @@ end
 -- Botoes que saem do topo e vao para o submenu do icone Personagem. 'abrir' chama a
 -- mesma funcao do botao original (que fica escondido no topo).
 local SUB_PERSONAGEM = {
+    { id = 'atributosButton', icone = 'atributos', dica = 'Atributos e perícias (P)',
+      abrir = function() modules.game_atributos.alternar() end },
     { id = 'livroMagiasButton', icone = 'tecnicas',  dica = 'Livro de magias (Ctrl+Shift+L)',
       abrir = function() modules.game_livromagias.alternar() end },
     { id = 'cacadasButton', icone = 'missoes', dica = 'Caçadas do dia (Ctrl+Shift+J)',
@@ -63,7 +65,9 @@ for _, b in ipairs(SUB_PERSONAGEM) do
 end
 local submenu = nil
 
-local LARGURA_HUD = 472         -- painel de vida, mana e experiencia no rodape
+local LARGURA_HUD = 572         -- painel de vida, mana e experiencia: a largura da barra de magias (8 espacos)
+local ALTURA_BARRA = 68         -- barra de magias (game_livromagias), que fica no rodape
+local MARGEM_BARRA_FORA = 130   -- margem da barra fora do HUD (a de antes)
 local LARGURA_CHAT = 440
 local ALTURA_CHAT = 200
 local MARGEM = 6
@@ -180,7 +184,7 @@ local function abrirSubmenu(botao)
     submenu:setWidth(largura)
     local topMenu = modules.client_topmenu.getTopMenu()
     local x = botao:getX() + math.floor(botao:getWidth() / 2) - math.floor(largura / 2)
-    x = math.max(4, x)
+    x = math.max(4, math.min(x, rootWidget:getWidth() - largura - 4))
     submenu:setPosition({ x = x, y = topMenu:getY() + topMenu:getHeight() + 2 })
     submenu:show()
     submenu:raise()
@@ -206,15 +210,69 @@ local function garantirBotaoPersonagem(painel)
     botao.onClick = alternarSubmenu
 end
 
+-- ------------------------------------------------------------------ Loja de Diamantes
+
+local janelaLoja = nil
+
+local function fecharLoja()
+    if janelaLoja then
+        janelaLoja:destroy()
+        janelaLoja = nil
+    end
+    local painel = botoesDoTopo()
+    local botao = painel and painel:getChildById('hudLoja')
+    if botao then
+        botao:setOn(false)
+    end
+end
+
+-- A loja (cristais/diamantes, Etapa 3C do roteiro) ainda nao existe no servidor: o botao ja fica no lugar e avisa.
+local function abrirLoja(botao)
+    if janelaLoja then
+        fecharLoja()
+        return
+    end
+    janelaLoja = g_ui.createWidget('HudLojaJanela', rootWidget)
+    janelaLoja:getChildById('titulo'):setText(tr('Loja de Diamantes'))
+    janelaLoja:getChildById('texto'):setText(tr('A Loja de Diamantes abre em breve.\n\nA primeira oferta será a Bolsa de Saque, que manda o saque direto para o inventário.'))
+    janelaLoja:getChildById('fechar').onClick = fecharLoja
+    janelaLoja.onEscape = fecharLoja
+    janelaLoja:addAnchor(AnchorTop, 'parent', AnchorTop)
+    janelaLoja:addAnchor(AnchorRight, 'parent', AnchorRight)
+    local topMenu = modules.client_topmenu.getTopMenu()
+    janelaLoja:setMarginTop(topMenu:getY() + topMenu:getHeight() + MARGEM)
+    janelaLoja:setMarginRight(MARGEM)
+    janelaLoja:show()
+    janelaLoja:raise()
+    janelaLoja:focus()
+    if botao then
+        botao:setOn(true)
+    end
+end
+
+local function garantirBotaoLoja(painel)
+    if painel:getChildById('hudLoja') then
+        return
+    end
+    local botao = g_ui.createWidget('HudBotaoTopo', painel)
+    botao:setId('hudLoja')
+    botao:setTooltip(tr('Loja de Diamantes'))
+    botao:setIcon(IMG .. 'icones/loja')
+    botao.onClick = abrirLoja
+end
+
 local function removerPersonagem()
     if submenu then
         submenu:destroy()
         submenu = nil
     end
+    fecharLoja()
     local painel = botoesDoTopo()
-    local botao = painel and painel:getChildById('hudPersonagem')
-    if botao then
-        botao:destroy()
+    for _, id in ipairs({ 'hudPersonagem', 'hudLoja' }) do
+        local botao = painel and painel:getChildById(id)
+        if botao then
+            botao:destroy()
+        end
     end
 end
 
@@ -225,6 +283,7 @@ local function aplicarIcones()
     end
     if ativo then
         garantirBotaoPersonagem(painel)
+        garantirBotaoLoja(painel)
     end
     local vistos = {}
     for _, botao in ipairs(painel:getChildren()) do
@@ -341,8 +400,9 @@ local function layoutTopo(estendido)
     if estendido then
         topMenu:breakAnchors()
         topMenu:addAnchor(AnchorTop, 'parent', AnchorTop)
-        topMenu:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+        topMenu:addAnchor(AnchorRight, 'parent', AnchorRight)
         topMenu:setMarginTop(4)
+        topMenu:setMarginRight(MARGEM)
         topMenu:setHeight(40)
         topMenu:setImageSource(IMG .. 'barra_topo')
         topMenu:setImageRepeated(false)
@@ -363,8 +423,17 @@ local function layoutTopo(estendido)
         -- o mapa passa por baixo do menu: nada de faixa no topo
         root:addAnchor(AnchorTop, 'parent', AnchorTop)
         ajustarLarguraTopo()
+        local direito = modules.game_interface.getRightPanel()
+        if direito then
+            direito:setMarginTop(4 + 40 + MARGEM)
+        end
     else
         topMenu:setMarginTop(0)
+        topMenu:setMarginRight(0)
+        local direito = modules.game_interface.getRightPanel()
+        if direito then
+            direito:setMarginTop(0)
+        end
         topMenu:setHeight(36)
         topMenu:setImageSource('/images/ui/panel_top')
         topMenu:setImageRepeated(true)
@@ -383,6 +452,96 @@ local function layoutTopo(estendido)
             end
         end
     end
+end
+
+-- ------------------------------------------------------------------ rodape
+
+-- Barra de magias no lugar de sempre (o jogador nao a moveu): vida e mana ficam logo acima dela.
+local function barraNoRodape()
+    local livro = modules.game_livromagias
+    return livro and livro.barraNoLugar and livro.barraNoLugar()
+end
+
+local function margemDaVida()
+    if barraNoRodape() then
+        local livro = modules.game_livromagias
+        local altura = livro.alturaBarra and livro.alturaBarra() or ALTURA_BARRA
+        return MARGEM + altura + 4
+    end
+    return MARGEM
+end
+
+-- Altura do rodape do HUD (da borda de baixo ao topo das recargas): avisos e icones de estado ficam acima dela.
+function topoDoRodape()
+    if not (ativo and hud and hud:isVisible()) then
+        return nil
+    end
+    local gi = modules.game_interface
+    local raiz = gi.getRootPanel()
+    local topo = hud:getY()
+    local acoes = gi.getBottomActionPanel()
+    if acoes and acoes:isVisible() and acoes:getHeight() > 0 then
+        topo = math.min(topo, acoes:getY())
+    end
+    local recarga = modules.game_cooldown and modules.game_cooldown.cooldownWindow
+    if recarga and not recarga:isDestroyed() and recarga:isVisible() and recarga:getHeight() > 0 and recarga:getParent() == raiz then
+        topo = math.min(topo, recarga:getY())
+    end
+    return math.max(0, raiz:getY() + raiz:getHeight() - topo)
+end
+
+-- Ate onde o rodape vai para a direita (com a engrenagem da barra) e a altura dele, para as janelas da direita (painel do
+-- inventario, atributos) pararem acima quando ficariam por cima. nil fora do HUD.
+function rodapeOcupa()
+    local altura = topoDoRodape()
+    if not altura then
+        return nil
+    end
+    return { direita = hud:getX() + hud:getWidth() + 40, altura = altura }
+end
+
+local function reposicionarAvisos()
+    local barra = modules.game_healthcircle and modules.game_healthcircle.StatusIconBar
+    if barra and barra.updatePosition then
+        barra.updatePosition()
+    end
+    local mensagens = modules.game_textmessage
+    if mensagens and mensagens.posicionarStatus then
+        mensagens.posicionarStatus()
+    end
+end
+
+-- A barra de magias mudou de lugar (game_livromagias): vida e mana acompanham.
+function aoMoverBarra()
+    if not (ativo and hud) then
+        return
+    end
+    hud:setMarginBottom(margemDaVida())
+    addEvent(reposicionarAvisos)
+    addEvent(reposicionarJanelasDaDireita)
+end
+
+function reposicionarJanelasDaDireita()
+    local inv = modules.game_inventario
+    if inv and inv.posicionarPainel then
+        inv.posicionarPainel()
+    end
+    local atr = modules.game_atributos
+    if atr and atr.reposicionar then
+        atr.reposicionar()
+    end
+end
+
+local function layoutRodape(estendido)
+    local livro = modules.game_livromagias
+    if livro and livro.definirMargemHud then
+        livro.definirMargemHud(estendido and MARGEM or MARGEM_BARRA_FORA)
+    end
+    if hud then
+        hud:setMarginBottom(margemDaVida())
+    end
+    addEvent(reposicionarAvisos)
+    addEvent(reposicionarJanelasDaDireita)
 end
 
 -- ------------------------------------------------------------------ recargas acima do HUD
@@ -699,6 +858,28 @@ local function esconderPainelDeVida(estendido)
     end
 end
 
+-- ------------------------------------------------------------------ equipamentos antigos
+
+-- No HUD os equipamentos ficam no painel do inventario: a janela antiga (game_inventory) se esconde e volta ao sair do HUD.
+local equipamentosVisiveis = nil
+
+function esconderEquipamentosAntigos(estendido)
+    local inv = modules.game_inventory
+    local janela = inv and inv.inventoryController and inv.inventoryController.ui
+    if not janela or janela:isDestroyed() then
+        return
+    end
+    if estendido then
+        if equipamentosVisiveis == nil then
+            equipamentosVisiveis = janela:isVisible()
+        end
+        janela:hide()
+    elseif equipamentosVisiveis ~= nil then
+        janela:setVisible(equipamentosVisiveis)
+        equipamentosVisiveis = nil
+    end
+end
+
 -- ------------------------------------------------------------------ geral
 
 local function esconderBarrasOriginais(estendido)
@@ -740,6 +921,14 @@ function aplicarLayout(estendido)
     layoutChat(estendido)
     layoutMinimapa(estendido)
     esconderPainelDeVida(estendido)
+    layoutRodape(estendido)
+    esconderEquipamentosAntigos(estendido)
+    if modules.game_inventario and modules.game_inventario.modoPainel then
+        modules.game_inventario.modoPainel(estendido)
+    end
+    if modules.game_atributos and modules.game_atributos.modo then
+        modules.game_atributos.modo(estendido)
+    end
     if estendido then
         aplicarIcones()
         ordenarBotoes()
@@ -785,6 +974,13 @@ local function aoIniciarJogo()
         -- minimapa e painel de vida sao (re)criados no login
         layoutMinimapa(ativo)
         esconderPainelDeVida(ativo)
+        if ativo then
+            esconderEquipamentosAntigos(true)
+            aoMoverBarra()
+            if modules.game_inventario and modules.game_inventario.modoPainel then
+                modules.game_inventario.modoPainel(true)
+            end
+        end
         if vezes < 4 then
             eventoIcones = scheduleEvent(repetir, 700)
         else
@@ -792,6 +988,11 @@ local function aoIniciarJogo()
         end
     end
     eventoIcones = scheduleEvent(repetir, 200)
+end
+
+local function aoSairDoJogo()
+    fecharSubmenu()
+    fecharLoja()
 end
 
 function init()
@@ -802,7 +1003,7 @@ function init()
         onLevelChange = atualizarBarras,
         onExperienceChange = atualizarBarras
     })
-    connect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = fecharSubmenu })
+    connect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = aoSairDoJogo })
     local tabBar = barraDeAbas()
     if tabBar then
         connect(tabBar, { onTabChange = aoMudarAba })
@@ -820,7 +1021,7 @@ function terminate()
         onLevelChange = atualizarBarras,
         onExperienceChange = atualizarBarras
     })
-    disconnect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = fecharSubmenu })
+    disconnect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = aoSairDoJogo })
     removerPersonagem()
     local tabBar = barraDeAbas()
     if tabBar then

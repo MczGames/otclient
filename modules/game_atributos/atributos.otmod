@@ -1,0 +1,9 @@
+Module
+  name: game_atributos
+  description: Janela de atributos e pericias do personagem (tecla P). Servidor: opcode 137 v1 (lib/core/atributos_janela.lua).
+  author: Fusion Legacy
+  sandboxed: true
+  scripts: [ atributos ]
+  dependencies: [ game_interface, game_inventario ]
+  @onLoad: init()
+  @onUnload: terminate()

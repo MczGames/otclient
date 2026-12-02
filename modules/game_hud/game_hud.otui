@@ -74,3 +74,51 @@ HudSubmenu < UIWidget
   layout:
     type: horizontalBox
     spacing: 4
+
+// Loja de Diamantes: aviso enquanto a loja nao existe (game_hud.lua, abrirLoja)
+HudLojaJanela < UIWidget
+  size: 340 176
+  image-source: /modules/game_inventario/images/painel/painel
+  image-border: 24
+  image-border-top: 42
+  focusable: true
+  phantom: false
+
+  Label
+    id: titulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 9
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+  UIButton
+    id: fechar
+    size: 20 20
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-right: 10
+    icon: /modules/game_inventario/images/painel/fechar
+    icon-size: 14 14
+    icon-offset: 3 3
+    focusable: false
+
+  Label
+    id: texto
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-top: 52
+    margin-left: 22
+    margin-right: 22
+    margin-bottom: 18
+    text-wrap: true
+    text-align: center
+    font: verdana-11px-rounded
+    color: #dfe2f2
+    phantom: true

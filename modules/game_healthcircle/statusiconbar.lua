@@ -579,6 +579,13 @@ function StatusIconBar.updatePosition()
     if not statusIconPanel then
         return
     end
+    -- HUD do PC: acima do rodape (barra de magias, vida e mana e recargas)
+    local hud = modules.game_hud
+    local topo = hud and hud.topoDoRodape and hud.topoDoRodape()
+    if topo then
+        statusIconPanel:setMarginBottom(topo + config.folga)
+        return
+    end
     local livro = modules.game_livromagias
     local margem = livro and livro.margemHud and livro.margemHud()
     margem = margem and (margem - config.folga - statusIconPanel:getHeight()) or config.margemPadrao
