@@ -150,6 +150,9 @@ local function linhas(player)
         if (d.velocidade_pecas or 0) ~= 0 then
             pecas[#pecas + 1] = { 'Velocidade', sinal(d.velocidade_pecas) }
         end
+        if (d.carga_pct or 0) ~= 0 then
+            pecas[#pecas + 1] = { 'Carga', sinal(d.carga_pct, '%') } -- bolsa de carga
+        end
     end
     if #pecas > 0 then
         table.insert(grupos, 5, { 'Bônus das peças', pecas })

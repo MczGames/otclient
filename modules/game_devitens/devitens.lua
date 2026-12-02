@@ -6,7 +6,7 @@ local OPCODE = 120
 local CATEGORIAS = {
     { 'todos', 'Todos' }, { 'armas', 'Armas' }, { 'escudos', 'Escudos' }, { 'armaduras', 'Armaduras' },
     { 'calcas', 'Calcas' }, { 'botas', 'Botas' }, { 'capacetes', 'Capacetes' }, { 'colares', 'Colares' },
-    { 'aneis', 'Aneis' }, { 'potions', 'Potions' }, { 'comidas', 'Comidas' }, { 'backpacks', 'Backpacks' },
+    { 'aneis', 'Aneis' }, { 'potions', 'Potions' }, { 'comidas', 'Comidas' }, { 'bolsas', 'Bolsas' },
     { 'recursos', 'Recursos' }, { 'ferramentas', 'Ferramentas' }, { 'outros', 'Outros' },
 }
 local SERIES = {
