@@ -81,10 +81,10 @@ local function aoReceber(protocolo, opcode, msg)
     if type(msg) ~= 'table' or msg.acao ~= 'item' or not tonumber(msg.id) or not janela then
         return
     end
-    guardarTexto(msg.texto)
-    if receberDica(msg) then -- pedido da descricao ao passar o mouse (dica.lua): a janela nao abre
+    if receberDica(msg) then -- pedido da descricao ao passar o mouse (dica.lua): nem a janela abre nem o texto vai ao log
         return
     end
+    guardarTexto(msg.texto)
     janela:getChildById('comparar'):setVisible(msg.comparar == true)
     local qtd = tonumber(msg.qtd) or 1
     janela:setText(tr('Descrição do item'))

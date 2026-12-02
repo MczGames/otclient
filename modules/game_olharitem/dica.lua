@@ -14,6 +14,7 @@ local caixas = {}         -- item e equipado
 local alvo, evento = nil, nil
 local fila = {}           -- pedidos ao servidor que esperam resposta, em ordem: { chave, id, destino }
 local guardadas = {}      -- [chave] = { msg, quando }
+local textos = {}         -- texto do MESSAGE_LOOK de cada pedido da dica: nao vai ao log (game_textmessage)
 
 local function caixa(destino)
     if not caixas[destino] then
@@ -77,15 +78,27 @@ local function altura(c)
     c:setHeight(h)
 end
 
--- Poe as caixas ao lado do item: a do item encostada nele e a do equipado depois dela, para o lado com espaco.
+-- Janela onde o item esta (painel do inventario, painel lateral ou janela solta): as caixas ficam fora dela, para nao cobrir
+-- os outros itens.
+local function janelaDe(widget)
+    local w = widget
+    local raiz = modules.game_interface.getRootPanel()
+    while w:getParent() and w:getParent() ~= rootWidget and w:getParent() ~= raiz do
+        w = w:getParent()
+    end
+    return w
+end
+
+-- Poe as caixas ao lado da janela do item, na altura dele: a do item primeiro e a do equipado depois, para o lado com espaco.
 local function posicionar()
     if not (alvo and not alvo:isDestroyed()) then
         return
     end
     local raiz = rootWidget
     local r = alvo:getRect()
+    local jr = janelaDe(alvo):getRect()
     local paraEsquerda = r.x + r.width / 2 > raiz:getWidth() / 2
-    local x = paraEsquerda and r.x - 8 or r.x + r.width + 8
+    local x = paraEsquerda and jr.x - 6 or jr.x + jr.width + 6
     for _, destino in ipairs({ 'item', 'equipado' }) do
         local c = caixas[destino]
         if c and c:isVisible() then
@@ -110,6 +123,13 @@ local function pintar(destino, msg)
     c:getChildById('nome'):setText(msg.nome or '')
     c:getChildById('qtd'):setText(qtd > 1 and tr('Quantidade: %d', qtd) or '')
     local conteudo = c:getChildById('conteudo')
+    -- a altura das linhas so sai depois do layout: a caixa acompanha o conteudo (como a janela do Olhar)
+    conteudo.onGeometryChange = function()
+        if not c:isDestroyed() and c:isVisible() then
+            altura(c)
+            posicionar()
+        end
+    end
     conteudo:destroyChildren()
     for _, a in ipairs(type(msg.atributos) == 'table' and msg.atributos or {}) do
         linha(conteudo, tostring(a[1] or ''), tostring(a[2] or ''), a[3] == true)
@@ -188,6 +208,17 @@ function aoPassarMouse(widget, dentro)
     end, ESPERA)
 end
 
+-- game_textmessage: o texto deste Olhar veio de um pedido da dica? Entao some (vale uma vez).
+function textoDaDica(texto)
+    for i, t in ipairs(textos) do
+        if t == texto then
+            table.remove(textos, i)
+            return true
+        end
+    end
+    return false
+end
+
 -- Resposta do Olhar (olharitem.lua): se e de um pedido da dica, mostra aqui e devolve true (a janela do Olhar nao abre).
 function receberDica(msg)
     if #fila == 0 then
@@ -199,6 +230,12 @@ function receberDica(msg)
         return false
     end
     guardadas[p.chave] = { msg = msg, quando = g_clock.millis() }
+    if msg.texto then
+        textos[#textos + 1] = msg.texto
+        while #textos > 8 do
+            table.remove(textos, 1)
+        end
+    end
     if alvo and not alvo:isDestroyed() and alvo:isHovered() then
         pintar(p.destino, msg)
     end
@@ -217,5 +254,5 @@ function terminarDica()
         c:destroy()
         caixas[d] = nil
     end
-    fila, guardadas = {}, {}
+    fila, guardadas, textos = {}, {}, {}
 end

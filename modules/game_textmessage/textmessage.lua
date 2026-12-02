@@ -345,6 +345,12 @@ function displayMessage(mode, text)
         return
     end
 
+    -- Olhar pedido pela descricao ao passar o mouse (game_olharitem/dica.lua): nao vai ao log nem a tela
+    if mode == MessageModes.Look and modules.game_olharitem and modules.game_olharitem.textoDaDica and
+        modules.game_olharitem.textoDaDica(text) then
+        return
+    end
+
     if msgtype.consoleTab ~= nil and
         (msgtype.consoleOption == nil or modules.client_options.getOption(msgtype.consoleOption)) then
         if msgtype == MessageSettings.loot or msgtype == MessageSettings.valuableLoot then
