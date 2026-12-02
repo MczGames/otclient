@@ -1,4 +1,16 @@
-// Cacadas do dia (game_cacadas): cartao da Presa do Dia e as tres tarefas.
+// Cacadas do dia (game_cacadas): cartao da Presa do Dia e as tarefas, em duas abas (de hoje e da semana).
+
+CacadasAba < UIButton
+  height: 18
+  text-auto-resize: true
+  color: #9fa6b2
+  focusable: false
+
+  $hover !on:
+    color: #ffffff
+
+  $on:
+    color: #f2c14e
 
 CacadaCriatura < UIWidget
   size: 72 72
@@ -161,14 +173,21 @@ CacadasJanela < MainWindow
       text-auto-resize: true
       color: #9fa6b2
 
-  Label
+  CacadasAba
     id: subtitulo
     anchors.top: presa.bottom
     anchors.left: parent.left
     margin-top: 12
-    text-auto-resize: true
     !text: tr('Tarefas de hoje')
-    color: #f2c14e
+    @onClick: modules.game_cacadas.mostrarAba('hoje')
+
+  CacadasAba
+    id: abaSemana
+    anchors.top: subtitulo.top
+    anchors.left: subtitulo.right
+    margin-left: 18
+    !text: tr('Tarefas da semana')
+    @onClick: modules.game_cacadas.mostrarAba('semana')
 
   Label
     id: relogio
