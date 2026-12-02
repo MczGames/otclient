@@ -1,0 +1,9 @@
+Module
+  name: game_eventoglobal
+  description: Faixa do evento global (meta do servidor, bonus de XP e tempo). Servidor: opcode 139 v1 (lib/core/evento_global.lua).
+  author: Fusion Legacy
+  sandboxed: true
+  scripts: [ eventoglobal ]
+  dependencies: [ game_interface ]
+  @onLoad: init()
+  @onUnload: terminate()
