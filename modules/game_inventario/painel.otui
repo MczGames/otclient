@@ -235,6 +235,18 @@ InventarioPainel < UIWidget
     anchors.left: abaItens.right
     margin-left: 4
 
+  TextEdit
+    id: busca
+    height: 22
+    anchors.top: abaItens.top
+    anchors.left: abaMissao.right
+    anchors.right: parent.right
+    margin-left: 6
+    margin-right: 14
+    font: verdana-11px-rounded
+    !placeholder: tr('Procurar...')
+    placeholder-color: #7a7fa8
+
   UIWidget
     id: mochila
     anchors.top: abaItens.bottom

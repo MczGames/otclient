@@ -480,6 +480,10 @@ end
 
 function fecharPainel()
     if painel and painel:isVisible() then
+        local campoBusca = painel:getChildById('busca')
+        if campoBusca:getText() ~= '' then
+            campoBusca:clearText()
+        end
         painel:hide()
         atualizarBotoesDoTopo()
         aoMudarPainel()
@@ -523,6 +527,27 @@ local function criarPainel()
     abaItens.onClick = function()
         abrirPainel(ID_ITENS)
     end
+    local campoBusca = painel:getChildById('busca')
+    campoBusca:setTooltip(tr('Procurar pelo nome (Esc limpa)'))
+    campoBusca.onTextChange = function(_, texto)
+        definirBusca(texto)
+    end
+    -- com a busca em foco as teclas ficam nela: nao andam o personagem nem acionam atalhos (I, P...)
+    local function teclaNaBusca(_, tecla)
+        if not campoBusca:isFocused() then
+            return false
+        end
+        if tecla == KeyEscape then
+            if campoBusca:getText() ~= '' then
+                campoBusca:clearText()
+            else
+                modules.game_interface.getRootPanel():focus()
+            end
+        end
+        return true
+    end
+    painel.onKeyDown = teclaNaBusca
+    painel.onKeyPress = teclaNaBusca
     abaMissao.onClick = function()
         abrirPainel(ID_MISSAO)
     end

@@ -17,6 +17,38 @@ local FILTROS = {
 
 local filtro = 'todos'
 local filtroTier = 0 -- 0 = todos
+local busca = '' -- nome procurado (painel do HUD), ja sem acento e em minusculas
+
+-- Nome do item para a busca: o da Enciclopedia (gerado no mmo-jjk) ou, sem ele, o do appearances.
+local SEM_ACENTO = {}
+local function faixa(de, ate, letra)
+    for b = de, ate do
+        SEM_ACENTO[string.char(b)] = letra
+    end
+end
+faixa(192, 197, 'a'); faixa(224, 229, 'a'); faixa(199, 199, 'c'); faixa(231, 231, 'c'); faixa(200, 203, 'e'); faixa(232, 235, 'e')
+faixa(204, 207, 'i'); faixa(236, 239, 'i'); faixa(209, 209, 'n'); faixa(241, 241, 'n'); faixa(210, 214, 'o'); faixa(242, 246, 'o')
+faixa(217, 220, 'u'); faixa(249, 252, 'u')
+
+local function normalizar(s)
+    return ((s or ''):lower():gsub('[\192-\255]', SEM_ACENTO))
+end
+
+local nomes = nil
+local function nomeParaBusca(id)
+    if not nomes then
+        nomes = {}
+        local enc = modules.game_cyclopedia and modules.game_cyclopedia.EnciclopediaItens
+        for _, e in ipairs(enc or {}) do
+            nomes[e.id] = normalizar(e.nome)
+        end
+    end
+    if nomes[id] == nil then
+        local tipo = g_things.getThingType(id, ThingCategoryItem)
+        nomes[id] = tipo and normalizar(tipo:getName()) or ''
+    end
+    return nomes[id]
+end
 local MAX_TIER = 8
 local ajustada = false
 local carga = nil -- { peso, cap, velocidade }
@@ -171,6 +203,7 @@ local function aplicarFiltro(container)
         return
     end
     local soFiltro = container:getId() == ID_INVENTARIO and (filtro ~= 'todos' or filtroTier > 0)
+    local buscando = busca ~= ''
     local ultimo = -1
     for slot = 0, container:getCapacity() - 1 do
         if container:getItem(slot) then
@@ -183,12 +216,24 @@ local function aplicarFiltro(container)
             local item = container:getItem(slot)
             local mostrar
             if item then
-                mostrar = not soFiltro or ((filtro == 'todos' or (CategoriasItens[item:getId()] or 'outro') == filtro) and
-                    (filtroTier == 0 or TiersItens[item:getId()] == filtroTier))
+                mostrar = (not soFiltro or ((filtro == 'todos' or (CategoriasItens[item:getId()] or 'outro') == filtro) and
+                    (filtroTier == 0 or TiersItens[item:getId()] == filtroTier))) and
+                    (not buscando or nomeParaBusca(item:getId()):find(busca, 1, true) ~= nil)
             else
-                mostrar = slot <= ultimo + FOLGA
+                mostrar = not buscando and slot <= ultimo + FOLGA
             end
             w:setVisible(mostrar)
+        end
+    end
+end
+
+-- Busca por nome (campo do painel do inventario): vale para a mochila e para os itens de missao.
+function definirBusca(texto)
+    busca = normalizar(texto)
+    for id in pairs(JANELAS) do
+        local aberto = g_game.getContainer(id)
+        if aberto then
+            aplicarFiltro(aberto)
         end
     end
 end
