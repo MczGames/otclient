@@ -43,7 +43,7 @@ end
 local SUB_PERSONAGEM = {
     { id = 'atributosButton', icone = 'atributos', dica = 'Atributos e perícias (P)',
       abrir = function() modules.game_atributos.alternar() end },
-    { id = 'livroMagiasButton', icone = 'tecnicas',  dica = 'Livro de magias (Ctrl+Shift+L)',
+    { id = 'livroMagiasButton', icone = 'tecnicas',  dica = 'Livro de magias (K)',
       abrir = function() modules.game_livromagias.alternar() end },
     { id = 'cacadasButton', icone = 'cacadas', dica = 'Caçadas do dia (Ctrl+Shift+J)',
       abrir = function() modules.game_cacadas.alternar() end },

@@ -124,6 +124,9 @@ function mapController:onInit()
     self.ui.minimapBorder.minimap:getChildById('zoomInButton'):hide()
     self.ui.minimapBorder.minimap:getChildById('zoomOutButton'):hide()
     self.ui.minimapBorder.minimap:getChildById('resetButton'):hide()
+    -- M com o chat desligado abre o mapa do mundo (aba Mapa da Enciclopedia; pedido de 02/12/2026)
+    Keybind.new('Windows', 'Mapa do mundo', { [CHAT_MODE.ON] = '', [CHAT_MODE.OFF] = 'M' }, '')
+    Keybind.bind('Windows', 'Mapa do mundo', { { type = KEY_DOWN, callback = openCyclopediaMap } })
 end
 
 -- FusionTsu: pontinho amarelo, sem nome, onde tem boss (tipo "boss" em /data/mundo_lugares.json, gerado por
@@ -249,6 +252,7 @@ function mapController:onGameEnd()
 end
 
 function mapController:onTerminate()
+    Keybind.delete('Windows', 'Mapa do mundo')
     if iconTopMenu then
         iconTopMenu:destroy()
         iconTopMenu = nil
