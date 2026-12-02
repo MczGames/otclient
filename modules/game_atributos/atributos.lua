@@ -267,6 +267,11 @@ local function pintarBotoes(ligado)
     end
 end
 
+-- A janela, se estiver aberta (o painel do inventário põe as bolsas soltas à esquerda dela).
+function janelaVisivel()
+    return janela and janela:isVisible() and janela or nil
+end
+
 function fechar()
     if janela and janela:isVisible() then
         janela:hide()
