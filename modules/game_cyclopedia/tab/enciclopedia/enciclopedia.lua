@@ -103,6 +103,32 @@ local function ondeConseguir(p, it)
         texto(p, linha)
         algo = true
     end
+    -- do que o item e feito na estacao: cada material abre a ficha dele (e dali o recurso bruto, com o Marcar no mapa)
+    if it.feito and #it.feito > 0 then
+        texto(p, 'Feito de (clique no material para ver a ficha):', '#f2c14e')
+        local f = faixa(p, #it.feito)
+        for _, x in ipairs(it.feito) do
+            iconeDeItem(f, x[1], x[2])
+        end
+    end
+    -- onde coletar: circulos verdes no minimapa e no mapa (game_coleta/onde_coletar.lua), em volta dos pontos ou dos bichos de caca
+    local marcas = modules.game_coleta
+    if it.mapa and #it.mapa > 0 and marcas and marcas.marcarRecurso then
+        local b = g_ui.createWidget('EncBotao', p)
+        local function rotulo()
+            b:setText(marcas.recursoMarcado() == it.id and 'Tirar as marcas do mapa' or 'Marcar no mapa')
+        end
+        rotulo()
+        b:setTooltip('Marca com círculos verdes, no minimapa e no mapa, as regiões onde se coleta ou se esfola este recurso.')
+        b.onClick = function()
+            if marcas.recursoMarcado() == it.id then
+                marcas.limparMarcas()
+                rotulo()
+            else
+                Cyclopedia.mostrarNoMapa(marcas.marcarRecurso(it.id, it.nome, it.mapa))
+            end
+        end
+    end
     for _, id in ipairs(it.quests or {}) do
         local q = questPorId(id)
         if q then

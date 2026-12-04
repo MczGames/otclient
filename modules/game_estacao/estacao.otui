@@ -46,7 +46,9 @@ EstacaoReceita < UIWidget
 
 EstacaoIngrediente < UIWidget
   height: 36
-  phantom: true
+  phantom: false
+  $hover:
+    background-color: #ffffff14
 
   UIItem
     id: item

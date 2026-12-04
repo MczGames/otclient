@@ -45,6 +45,17 @@ local function definirVezes(n)
     janela:recursiveGetChildById('vezes'):setText(tostring(math.max(1, math.min(lote(), n))))
 end
 
+-- Material da receita: o nome e um link que abre a ficha dele na Enciclopedia (a aba Itens do game_cyclopedia). Na ficha do
+-- recurso bruto, o botao "Marcar no mapa" mostra onde coletar ou esfolar; a do refinado mostra do que ele e feito.
+local LINK = '#9fc3ff'
+
+local function abrirNaEnciclopedia(id)
+    local cyc = modules.game_cyclopedia
+    if id and cyc and cyc.Cyclopedia and cyc.Cyclopedia.abrirItem then
+        cyc.Cyclopedia.abrirItem(id)
+    end
+end
+
 local function mensagem(texto, cor)
     local m = janela:getChildById('mensagem')
     m:setText(texto or '')
@@ -73,8 +84,13 @@ local function pintarDetalhe()
         l:getChildById('item'):setItemId(tonumber(i.item) or 0)
         local precisa = i.qtd * n
         local nome = l:getChildById('nome')
-        nome:setText(string.format('%d / %d  %s', i.tem, precisa, i.nome))
-        nome:setColor(i.tem >= precisa and BRANCO or VERMELHO)
+        nome:setColoredText(string.format('{%d / %d  , %s}{%s, %s}', i.tem, precisa, i.tem >= precisa and BRANCO or VERMELHO,
+            (tostring(i.nome):gsub('[{},]', '')), LINK))
+        l:setTooltip(tr('Ver %s na Enciclopédia', tostring(i.nome)))
+        local id = tonumber(i.item)
+        l.onClick = function()
+            abrirNaEnciclopedia(id)
+        end
     end
     local taxa = (tonumber(r.taxa) or 0) * n
     local custo = d:getChildById('custo')

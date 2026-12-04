@@ -150,10 +150,12 @@ function init()
     g_ui.importStyle('coleta')
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
     connect(g_game, { onGameEnd = esconder })
+    iniciarOndeColetar()
 end
 
 function terminate()
     disconnect(g_game, { onGameEnd = esconder })
+    terminarOndeColetar()
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     esconder()
     if barra then
