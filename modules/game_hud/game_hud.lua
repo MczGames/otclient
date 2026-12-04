@@ -1061,6 +1061,35 @@ local function esconderBarrasOriginais(estendido)
     end
 end
 
+-- ------------------------------------------------------------------ janelas
+
+-- Janelas no HUD (pedido do Adriano em 04/12/2026): a janela arrastada fica onde o jogador a solta (nao se encaixa sozinha num
+-- painel do canto) e nao passa por baixo da vida e mana nem do menu do topo: para logo abaixo (corelib: UIMiniWindow
+-- desviarDosFixos e UIMiniWindowContainer onDrop). As que ja estao no painel da esquerda comecam abaixo da vida e mana.
+local PAINEIS_DE_JANELAS = { 'gameLeftPanel', 'gameRightPanel', 'gameLeftExtraPanel', 'gameRightExtraPanel' }
+
+local function layoutJanelas(estendido)
+    local gi = modules.game_interface
+    local raiz = gi.getRootPanel()
+    for _, id in ipairs(PAINEIS_DE_JANELAS) do
+        local painel = raiz and raiz:recursiveGetChildById(id)
+        if painel then
+            painel.semEncaixe = estendido or nil
+        end
+    end
+    local esquerdo = gi.getLeftPanel and gi.getLeftPanel()
+    if esquerdo then
+        esquerdo:setMarginTop(estendido and hud and (MARGEM + hud:getHeight() + MARGEM) or 0)
+    end
+    if estendido then
+        UIMiniWindow.fixosNaTela = function()
+            return { hud, modules.client_topmenu.getTopMenu() }
+        end
+    else
+        UIMiniWindow.fixosNaTela = nil
+    end
+end
+
 function aplicarLayout(estendido)
     if g_platform.isMobile() then
         return
@@ -1089,6 +1118,7 @@ function aplicarLayout(estendido)
     layoutMinimapa(estendido)
     esconderPainelDeVida(estendido)
     layoutRodape(estendido)
+    layoutJanelas(estendido)
     esconderEquipamentosAntigos(estendido)
     if modules.game_inventario and modules.game_inventario.modoPainel then
         modules.game_inventario.modoPainel(estendido)
