@@ -21,7 +21,7 @@ local ESPACOS = {
     { 2, 1, InventorySlotRight, 'inventory_right_hand', 'Escudo ou livro' },
     { 0, 2, InventorySlotFinger, 'inventory_finger', 'Anel' },
     { 1, 2, InventorySlotLeg, 'inventory_legs', 'Pernas' },
-    { 2, 2, InventorySlotAmmo, 'inventory_hip', 'Munição' },
+    { 2, 2, InventorySlotAmmo, 'inventory_hip', 'Capa' },
     { 1, 3, InventorySlotFeet, 'inventory_feet', 'Botas' },
 }
 

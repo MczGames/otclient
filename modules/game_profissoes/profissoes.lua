@@ -43,7 +43,7 @@ local function atualizar()
     for _, grupo in ipairs(dados.grupos or {}) do
         g_ui.createWidget('ProfissaoGrupo', lista):setText(tostring(grupo.nome or ''))
         local coleta = grupo.id == 'coleta'
-        local verbo = coleta and tr('Coleta') or tr('Fabrica')
+        local verbo = coleta and tr('Coleta') or (grupo.id == 'refino' and tr('Refina') or tr('Fabrica'))
         for _, r in ipairs(grupo.ramos or {}) do
             local l = g_ui.createWidget('ProfissaoLinha', lista)
             l:getChildById('icone'):setItemId(tonumber(r.icone) or 0)
@@ -51,7 +51,7 @@ local function atualizar()
             l:getChildById('nivel'):setText(tr('nível %d', r.nivel))
             l:getChildById('tier'):setText(r.dominio and tr('%s até T%d  (T%d no nível %d)', verbo, r.tier, r.tier + 1, r.dominio) or tr('%s até T%d', verbo, r.tier))
             l:getChildById('bonus'):setText(coleta and tr('Velocidade +%s%%   Rendimento +%s%%', pct(r.velocidade), pct(r.rendimento))
-                or tr('Use a estação da vila para fabricar.'))
+                or tr(grupo.id == 'refino' and 'Use a estação da vila para refinar.' or 'Use a estação da vila para fabricar.'))
             local trilho = l:getChildById('trilho')
             local ultimo = (tonumber(r.proximo) or 0) <= 0
             trilho:getChildById('conta'):setText(ultimo and tr('nível máximo') or string.format('%s / %s', milhar(r.xp), milhar(r.proximo)))

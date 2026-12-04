@@ -1,4 +1,5 @@
-// Janela da estacao de fabricacao (estacao.lua): receitas a esquerda, detalhes e o botao Fabricar a direita.
+// Janela da estacao de fabricacao (estacao.lua): abas de tier e de encantamento em cima, receitas a esquerda, detalhes e o botao
+// Fabricar a direita.
 
 EstacaoReceita < UIWidget
   height: 48
@@ -64,9 +65,16 @@ EstacaoIngrediente < UIWidget
     text-auto-resize: true
     phantom: true
 
+EstacaoAba < Button
+  height: 22
+  width: 34
+  $on:
+    color: #f2c14e
+    image-color: #6a5cffff
+
 EstacaoJanela < MainWindow
   id: estacaoWindow
-  size: 640 470
+  size: 700 540
   @onEscape: modules.game_estacao.fechar()
 
   Label
@@ -83,9 +91,31 @@ EstacaoJanela < MainWindow
     text-auto-resize: true
     color: #f2c14e
 
+  Panel
+    id: tiers
+    anchors.top: profissao.bottom
+    anchors.left: parent.left
+    width: 300
+    height: 22
+    margin-top: 6
+    layout:
+      type: horizontalBox
+      spacing: 3
+
+  Panel
+    id: encantamentos
+    anchors.top: tiers.top
+    anchors.left: tiers.right
+    anchors.right: parent.right
+    height: 22
+    margin-left: 10
+    layout:
+      type: horizontalBox
+      spacing: 3
+
   ScrollablePanel
     id: lista
-    anchors.top: profissao.bottom
+    anchors.top: tiers.bottom
     anchors.left: parent.left
     anchors.bottom: fecharBotao.top
     width: 250
@@ -178,6 +208,25 @@ EstacaoJanela < MainWindow
       anchors.right: parent.right
       margin-top: 6
       color: #9fa6b2
+
+    Label
+      id: retorno
+      anchors.top: custo.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 4
+      color: #9fa6b2
+
+    Label
+      id: qualidade
+      anchors.top: retorno.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 4
+      text-wrap: true
+      text-auto-resize: false
+      height: 32
+      color: #c8ccd4
 
     Button
       id: menos
