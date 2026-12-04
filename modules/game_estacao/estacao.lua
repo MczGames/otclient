@@ -1,11 +1,13 @@
--- Janela das estacoes de fabricacao (bancada de alquimia e fogao de cozinha, M1 da economia dos jogadores). Quem decide e o
--- servidor (datapack lib/economia/servicos/estacao.lua, opcode estendido 135 v1, docs/protocolo.md do mmo-jjk): o cliente so mostra
--- as receitas e pede. Servidor -> cliente: "estado" (abre ou atualiza) e "recusa". Cliente -> servidor: "1 abrir" e
--- "1 fabricar <receita> <vezes>". Abre ao usar a estacao no mapa; fecha sozinha ao se afastar.
+-- Janela das estacoes de fabricacao: consumiveis (M1) e refino e fabricacao de equipamento (M2 da economia dos jogadores). Quem
+-- decide e o servidor (datapack lib/economia/servicos/estacao.lua, opcode estendido 135 v1, docs/protocolo.md do mmo-jjk): o
+-- cliente so mostra as receitas e pede. Servidor -> cliente: "estado" (as receitas de um tier, com o encantamento escolhido) e
+-- "recusa". Cliente -> servidor: "1 abrir [tier] [encantamento]" e "1 fabricar <receita> <vezes> [encantamento]". Abre ao usar a
+-- estacao no mapa; fecha sozinha ao se afastar.
 local OPCODE = 135
 local LONGE = 3 -- tiles da posicao em que abriu: mais que isso, a janela fecha
 
 local janela, dados, escolhida, origem = nil, nil, nil, nil
+local fabricando = false -- esperando a resposta de um "fabricar" (a troca de aba tambem devolve um estado)
 local VERMELHO, BRANCO, VERDE = '#ff5a4a', '#ffffff', '#7fd18a'
 
 local function enviar(texto)
@@ -28,13 +30,19 @@ local function receitaPorId(id)
     end
 end
 
+-- Lote maximo da receita escolhida (refino 50, equipamento 10).
+local function lote()
+    local r = receitaPorId(escolhida)
+    return tonumber(r and r.lote) or tonumber(dados and dados.lote) or 50
+end
+
 local function vezes()
     local n = tonumber(janela:recursiveGetChildById('vezes'):getText()) or 1
-    return math.max(1, math.min(tonumber(dados and dados.lote) or 50, math.floor(n)))
+    return math.max(1, math.min(lote(), math.floor(n)))
 end
 
 local function definirVezes(n)
-    janela:recursiveGetChildById('vezes'):setText(tostring(math.max(1, math.min(tonumber(dados and dados.lote) or 50, n))))
+    janela:recursiveGetChildById('vezes'):setText(tostring(math.max(1, math.min(lote(), n))))
 end
 
 local function mensagem(texto, cor)
@@ -72,6 +80,20 @@ local function pintarDetalhe()
     local custo = d:getChildById('custo')
     custo:setText(tr('Taxa da estação: %s de ouro   |   +%s de experiência', milhar(taxa), milhar(r.xp * n)))
     custo:setColor((tonumber(dados.ouro) or 0) >= taxa and '#9fa6b2' or VERMELHO)
+    local retorno = d:getChildById('retorno')
+    retorno:setVisible(dados.retorno ~= nil)
+    retorno:setText(dados.retorno and tr('Retorno: cerca de %s%% dos materiais voltam.', tostring(dados.retorno)) or '')
+    local q = d:getChildById('qualidade')
+    if r.qualidade and type(dados.chances) == 'table' then
+        local partes = {}
+        for _, c in ipairs(dados.chances) do
+            partes[#partes + 1] = string.format('%s %s%%', tostring(c.nome), tostring(c.pct))
+        end
+        q:setText(tr('Qualidade: ') .. table.concat(partes, '  |  '))
+        q:setVisible(true)
+    else
+        q:setVisible(false)
+    end
     d:getChildById('fabricar'):setEnabled((tonumber(r.pode) or 0) >= n)
 end
 
@@ -84,10 +106,36 @@ local function escolher(id)
     pintarDetalhe()
 end
 
+-- Abas: um botao por tier que a estacao tem e, quando o tier encanta, um por encantamento.
+local function pintarAbas()
+    local tiers = janela:getChildById('tiers')
+    tiers:destroyChildren()
+    for _, t in ipairs(dados.tiers or {}) do
+        local b = g_ui.createWidget('EstacaoAba', tiers)
+        b:setText('T' .. t)
+        b:setOn(t == dados.tier)
+        b.onClick = function()
+            enviar(string.format('abrir %d %d', t, tonumber(dados.enc) or 0))
+        end
+    end
+    local encs = janela:getChildById('encantamentos')
+    encs:destroyChildren()
+    for k, nome in ipairs(dados.encantamentos or {}) do
+        local b = g_ui.createWidget('EstacaoAba', encs)
+        b:setText(tostring(nome))
+        b:setWidth(k == 1 and 110 or 64)
+        b:setOn(k - 1 == (tonumber(dados.enc) or 0))
+        b.onClick = function()
+            enviar(string.format('abrir %d %d', tonumber(dados.tier) or 1, k - 1))
+        end
+    end
+end
+
 local function pintar()
     if not janela or not dados then
         return
     end
+    pintarAbas()
     janela:setText(tostring(dados.titulo or tr('Estação')))
     janela:getChildById('profissao'):setText(tr('%s nível %d', dados.profissao or '', tonumber(dados.nivel) or 1))
     janela:getChildById('ouro'):setText(tr('Ouro: %s', milhar(dados.ouro)))
@@ -138,8 +186,9 @@ end
 function fabricar()
     local r = receitaPorId(escolhida)
     if r then
+        fabricando = true
         mensagem(tr('Fabricando...'))
-        enviar(string.format('fabricar %s %d', r.id, vezes()))
+        enviar(string.format('fabricar %s %d %d', r.id, vezes(), tonumber(dados.enc) or 0))
     end
 end
 
@@ -167,10 +216,12 @@ local function aoReceber(protocolo, opcode, d)
         janela:show()
         janela:raise()
         janela:focus()
-        if mesma then
+        if mesma and fabricando then
             mensagem(tr('Pronto.'), VERDE)
         end
+        fabricando = false
     elseif d.acao == 'recusa' and janela:isVisible() then
+        fabricando = false
         mensagem(tostring(d.mensagem or ''), VERMELHO)
     end
 end
