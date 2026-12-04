@@ -7,8 +7,12 @@
     .icon { left: 3px; top: -10px; width: 72px; height: 75px; }
     .icon2 { left: 46px; top: 46px; width: 10px; height: 25px; }
     .icon3 { left: -1px; top: 1px; width: 11px; height: 40px; }
-    .titleLabel { left: 78px; top: 22px; width: 200px; height: 18px; font: terminus-14px-bold; color: #F2C14E; text-align: center; }
-    .descLabel { left: 78px; top: 45px; width: 200px; height: 40px; color: #D6D2F0; text-align: center; text-wrap: true; }
+    /* Os rotulos ficam dentro de .textos, que os poe a 78 px (depois do icone) pelo padding: no motor de HTML do cliente, o 'left'
+       de um elemento absoluto com texto ou filhos vale duas vezes (vira margem e posicao) e o texto saia da base pela direita.
+       Em img e div vazia o 'left' vale uma vez so. */
+    .textos { left: 0; top: 0; width: 200px; height: 105px; padding-left: 78px; }
+    .titleLabel { top: 22px; width: 200px; height: 18px; font: terminus-14px-bold; color: #F2C14E; text-align: center; }
+    .descLabel { top: 45px; width: 200px; height: 40px; color: #D6D2F0; text-align: center; text-wrap: true; }
     .append { left: 3px; top: -10px; width: 72px; height: 75px; --focusable: false; }
     .fade-icon { opacity: 0; }
     .fade-text { opacity: 0; }
@@ -22,8 +26,10 @@
             <img id="icon" class="abs icon fade-icon" src="/game_notifications/assets/images/nodo/icon-infobanner-achievements"/>
             <img id="icon2" class="abs icon2 fade-icon" src="/game_notifications/assets/images/infobanner/backdrop-infobanner-top"/>
             <img id="icon3" class="abs icon3 fade-icon" src="/game_notifications/assets/images/infobanner/backdrop-infobanner-mid"/>
-            <label id="title" class="abs titleLabel fade-text"></label>
-            <label id="desc" class="abs descLabel fade-text"></label>
+            <div id="textos" class="abs textos">
+                <label id="title" class="abs titleLabel fade-text"></label>
+                <label id="desc" class="abs descLabel fade-text"></label>
+            </div>
             <div id="append" class="abs append"></div>
         </div>
     </window>

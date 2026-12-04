@@ -117,6 +117,11 @@ function UIMiniWindowContainer:fits(child, minContentHeight, maxContentHeight)
 end
 
 function UIMiniWindowContainer:onDrop(widget, mousePos)
+    -- projeto (pedido do Adriano em 04/12/2026): no HUD de tela cheia (game_hud) a janela solta nao se encaixa sozinha num
+    -- painel do canto: fica onde o jogador a pos. As de moveOnlyToMain (minimapa e outras) seguem a regra de sempre.
+    if self.semEncaixe and widget.UIMiniWindowContainer and not widget.moveOnlyToMain then
+        return false
+    end
     if (self.onlyPhantomDrop and not (widget.moveOnlyToMain)) or (widget.moveOnlyToMain and not (self.onlyPhantomDrop)) then
         return true
     end

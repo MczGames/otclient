@@ -301,7 +301,7 @@ function UIMiniWindow:onDragMove(mousePos, mouseMoved)
     local overAnyWidget = false
     for i = 1, #children do
         local child = children[i]
-        if child:getParent():getClassName() == 'UIMiniWindowContainer' then
+        if child:getParent():getClassName() == 'UIMiniWindowContainer' and not child:getParent().semEncaixe then
             overAnyWidget = true
 
             local childCenterY = child:getY() + child:getHeight() / 2
@@ -339,7 +339,34 @@ function UIMiniWindow:onDragMove(mousePos, mouseMoved)
         self.movedWidget = nil
     end
 
-    return UIWindow.onDragMove(self, mousePos, mouseMoved)
+    local resultado = UIWindow.onDragMove(self, mousePos, mouseMoved)
+    self:desviarDosFixos()
+    return resultado
+end
+
+-- projeto (pedido do Adriano em 04/12/2026): a janela solta nao passa por baixo do que fica fixo na tela (vida e mana e o menu
+-- do topo do HUD de tela cheia): para logo abaixo deles. UIMiniWindow.fixosNaTela vem do game_hud, so no HUD.
+function UIMiniWindow:desviarDosFixos()
+    local fixos = UIMiniWindow.fixosNaTela and UIMiniWindow.fixosNaTela()
+    local parent = self:getParent()
+    if not fixos or not parent or parent:getClassName() == 'UIMiniWindowContainer' then
+        return
+    end
+    local r = self:getRect()
+    local y = r.y
+    for _ = 1, 2 do -- duas voltas: ao descer de um, a janela pode encostar no outro
+        for _, w in ipairs(fixos) do
+            if w and not w:isDestroyed() and w:isVisible() then
+                local o = w:getRect()
+                if r.x < o.x + o.width and r.x + r.width > o.x and y < o.y + o.height and y + r.height > o.y then
+                    y = o.y + o.height + 2
+                end
+            end
+        end
+    end
+    if y ~= r.y then
+        self:setPosition({ x = r.x, y = y })
+    end
 end
 
 function UIMiniWindow:onMousePress()
