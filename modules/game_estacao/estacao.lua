@@ -83,6 +83,7 @@ local function pintarDetalhe()
     local retorno = d:getChildById('retorno')
     retorno:setVisible(dados.retorno ~= nil)
     retorno:setText(dados.retorno and tr('Retorno: cerca de %s%% dos materiais voltam.', tostring(dados.retorno)) or '')
+    retorno:setColor(dados.bonus and '#8fd16a' or '#9fa6b2')
     local q = d:getChildById('qualidade')
     if r.qualidade and type(dados.chances) == 'table' then
         local partes = {}
@@ -136,7 +137,12 @@ local function pintar()
         return
     end
     pintarAbas()
-    janela:setText(tostring(dados.titulo or tr('Estação')))
+    local titulo = tostring(dados.titulo or tr('Estação'))
+    janela:setText(dados.cidade and string.format('%s - %s', titulo, tostring(dados.cidade)) or titulo)
+    -- bonus da cidade (P1 do plano das estacoes): o servidor manda o texto pronto quando a estacao tem bonus
+    local bonus = janela:getChildById('bonus')
+    bonus:setVisible(dados.bonus ~= nil)
+    bonus:setText(dados.bonus and tostring(dados.bonus) or '')
     janela:getChildById('profissao'):setText(tr('%s nível %d', dados.profissao or '', tonumber(dados.nivel) or 1))
     janela:getChildById('ouro'):setText(tr('Ouro: %s', milhar(dados.ouro)))
     local lista = janela:getChildById('lista')
