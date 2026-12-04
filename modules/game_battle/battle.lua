@@ -1479,6 +1479,7 @@ function init()
     -- B com o chat desligado (pedido de 02/12/2026); com o chat ligado, letra e texto: Ctrl+B
     Keybind.new("Windows", "Show/hide battle list", { [CHAT_MODE.ON] = "Ctrl+B", [CHAT_MODE.OFF] = "B" }, "")
     Keybind.bind("Windows", "Show/hide battle list", {{ type = KEY_DOWN, callback = toggle }})
+    iniciarAtalhosAlvo() -- Espaco, Tab e seguir/parado (alvo.lua)
 
     -- Setup scrollbar - use default MiniWindow behavior
     local scrollbar = battleWindow:getChildById('miniwindowScrollBar')
@@ -1985,6 +1986,14 @@ function toggleFilterPanel() -- Switching modes of filter panel (hide/show)
     if mainInstance then
         mainInstance:toggleFilterPanel()
     end
+end
+
+-- Botoes da lista de batalha principal, na ordem da tela; vazio se ela estiver fechada (usado por alvo.lua)
+function botoesDaListaPrincipal()
+    if not battleWindow or not battlePanel or not battleWindow:isVisible() then
+        return {}
+    end
+    return battlePanel:getChildren()
 end
 
 function attackNext(previous)
@@ -2610,6 +2619,7 @@ function terminate() -- Terminating the Module (unload)
     toggleFilterButton = nil
 
     Keybind.delete("Windows", "Show/hide battle list")
+    encerrarAtalhosAlvo()
 
     disconnect(g_game, {
         onAttackingCreatureChange = onAttack,

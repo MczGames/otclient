@@ -266,7 +266,7 @@ function consoleController:onInit()
 
     -- tibia like hotkeys
     local gameRootPanel = modules.game_interface.getRootPanel()
-    Keybind.new("Chat Channel", "Next Channel", "Tab", "")
+    Keybind.new("Chat Channel", "Next Channel", "Ctrl+Tab", "") -- Tab troca o alvo (game_battle/alvo.lua)
     Keybind.bind("Chat Channel", "Next Channel", {
         {
           type = KEY_PRESS,
@@ -274,7 +274,7 @@ function consoleController:onInit()
         }
       }, consolePanel)
 
-    Keybind.new("Chat Channel", "Previous Channel", "Shift+Tab", "")
+    Keybind.new("Chat Channel", "Previous Channel", "Ctrl+Shift+Tab", "")
     Keybind.bind("Chat Channel", "Previous Channel", {
         {
           type = KEY_PRESS,
