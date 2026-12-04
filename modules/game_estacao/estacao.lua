@@ -1,7 +1,8 @@
 -- Janela das estacoes de fabricacao: consumiveis (M1) e refino e fabricacao de equipamento (M2 da economia dos jogadores). Quem
 -- decide e o servidor (datapack lib/economia/servicos/estacao.lua, opcode estendido 135 v1, docs/protocolo.md do mmo-jjk): o
 -- cliente so mostra as receitas e pede. Servidor -> cliente: "estado" (as receitas de um tier, com o encantamento escolhido) e
--- "recusa". Cliente -> servidor: "1 abrir [tier] [encantamento]" e "1 fabricar <receita> <vezes> [encantamento]". Abre ao usar a
+-- "recusa". Cliente -> servidor: "1 abrir [tier] [encantamento]", "1 fabricar <receita> <vezes> [encantamento]" e, na estacao de
+-- guilda, "1 gestao <alimentar|taxa|acesso> [valor] [tier] [encantamento]". Abre ao usar a
 -- estacao no mapa; fecha sozinha ao se afastar.
 local OPCODE = 135
 local LONGE = 3 -- tiles da posicao em que abriu: mais que isso, a janela fecha
@@ -64,8 +65,13 @@ local function pintarDetalhe()
     d:getChildById('nome'):setText(tostring(r.nome))
     d:getChildById('sai'):setText(tr('Sai: %dx %s  (T%d)', r.saida * n, r.nome, r.tier))
     local req = d:getChildById('requisito')
-    req:setText(tr('Pede %s nível %d', dados.profissao or '', r.nivel))
-    req:setColor((tonumber(dados.nivel) or 0) >= r.nivel and '#c8ccd4' or VERMELHO)
+    if r.trava then
+        req:setText(tostring(r.trava))
+        req:setColor(VERMELHO)
+    else
+        req:setText(tr('Pede %s nível %d', dados.profissao or '', r.nivel))
+        req:setColor((tonumber(dados.nivel) or 0) >= r.nivel and '#c8ccd4' or VERMELHO)
+    end
     local lista = d:getChildById('ingredientes')
     lista:destroyChildren()
     for _, i in ipairs(r.ingredientes or {}) do
@@ -78,11 +84,16 @@ local function pintarDetalhe()
     end
     local taxa = (tonumber(r.taxa) or 0) * n
     local custo = d:getChildById('custo')
-    custo:setText(tr('Taxa da estação: %s de ouro   |   +%s de experiência', milhar(taxa), milhar(r.xp * n)))
+    if r.nut then
+        custo:setText(tr('Taxa da guilda: %s de ouro   |   nutrição %s   |   +%s de experiência', milhar(taxa), milhar(r.nut * n), milhar(r.xp * n)))
+    else
+        custo:setText(tr('Taxa da estação: %s de ouro   |   +%s de experiência', milhar(taxa), milhar(r.xp * n)))
+    end
     custo:setColor((tonumber(dados.ouro) or 0) >= taxa and '#9fa6b2' or VERMELHO)
     local retorno = d:getChildById('retorno')
     retorno:setVisible(dados.retorno ~= nil)
     retorno:setText(dados.retorno and tr('Retorno: cerca de %s%% dos materiais voltam.', tostring(dados.retorno)) or '')
+    retorno:setColor(dados.bonus and '#8fd16a' or '#9fa6b2')
     local q = d:getChildById('qualidade')
     if r.qualidade and type(dados.chances) == 'table' then
         local partes = {}
@@ -104,6 +115,48 @@ local function escolher(id)
     end
     definirVezes(1)
     pintarDetalhe()
+end
+
+-- Estacao de guilda (P3): a guilda e o terreno no alto, nutricao, taxa e acesso embaixo; botoes de gestao para lider e vice.
+local function pintarGuilda()
+    local g = dados.guilda
+    local painel = janela:getChildById('guildaPainel')
+    painel:setVisible(g ~= nil)
+    painel:setHeight(g and 26 or 0)
+    if not g then
+        return
+    end
+    local bonus = janela:getChildById('bonus')
+    bonus:setVisible(true)
+    local cab = tr('Guilda %s  |  %s (%s)  |  nível %d', tostring(g.nome), tostring(g.terreno), tostring(g.zona), tonumber(g.nivel) or 1)
+    if g.situacao ~= 'ativo' then
+        cab = cab .. tr('  |  aluguel vencido')
+    end
+    bonus:setText(cab)
+    bonus:setColor(g.situacao == 'ativo' and '#8fd16a' or VERMELHO)
+    local acesso = g.acesso == 'guilda' and tr('só a guilda') or tr('aberta a todos')
+    painel:getChildById('guildaInfo'):setText(tr('Nutrição %s / %s   |   taxa %s a cada 100   |   %s', milhar(g.nutricao), milhar(g.max), tostring(g.taxa), acesso))
+    for _, id in ipairs({ 'alimentar', 'taxaMenos', 'taxaMais', 'acesso' }) do
+        painel:getChildById(id):setVisible(g.gestor == true)
+    end
+end
+
+-- Botoes de gestao da estacao de guilda: o servidor confere o cargo e devolve a janela no mesmo tier e encantamento.
+function gerir(acao, passo)
+    local g = dados and dados.guilda
+    if not g then
+        return
+    end
+    local tier, enc = tonumber(dados.tier) or 1, tonumber(dados.enc) or 0
+    if acao == 'taxa' then
+        local n = (tonumber(g.taxa) or 0) + (passo or 0) * (tonumber(g.passo) or 50)
+        n = math.max(tonumber(g.taxa_min) or 0, math.min(tonumber(g.taxa_max) or 2000, n))
+        enviar(string.format('gestao taxa %d %d %d', n, tier, enc))
+    elseif acao == 'acesso' then
+        enviar(string.format('gestao acesso %s %d %d', g.acesso == 'guilda' and 'todos' or 'guilda', tier, enc))
+    else
+        enviar(string.format('gestao alimentar 0 %d %d', tier, enc))
+    end
 end
 
 -- Abas: um botao por tier que a estacao tem e, quando o tier encanta, um por encantamento.
@@ -136,7 +189,14 @@ local function pintar()
         return
     end
     pintarAbas()
-    janela:setText(tostring(dados.titulo or tr('Estação')))
+    local titulo = tostring(dados.titulo or tr('Estação'))
+    janela:setText(dados.cidade and string.format('%s - %s', titulo, tostring(dados.cidade)) or titulo)
+    -- bonus da cidade (P1 do plano das estacoes): o servidor manda o texto pronto quando a estacao tem bonus
+    local bonus = janela:getChildById('bonus')
+    bonus:setVisible(dados.bonus ~= nil)
+    bonus:setText(dados.bonus and tostring(dados.bonus) or '')
+    bonus:setColor('#8fd16a')
+    pintarGuilda()
     janela:getChildById('profissao'):setText(tr('%s nível %d', dados.profissao or '', tonumber(dados.nivel) or 1))
     janela:getChildById('ouro'):setText(tr('Ouro: %s', milhar(dados.ouro)))
     local lista = janela:getChildById('lista')
@@ -148,7 +208,10 @@ local function pintar()
         w:getChildById('item'):setItemId(tonumber(r.item) or 0)
         w:getChildById('nome'):setText(tostring(r.nome))
         local info = w:getChildById('info')
-        if (tonumber(dados.nivel) or 0) < r.nivel then
+        if r.trava then
+            info:setText(tostring(r.trava))
+            info:setColor(VERMELHO)
+        elseif (tonumber(dados.nivel) or 0) < r.nivel then
             info:setText(tr('T%d  |  pede nível %d', r.tier, r.nivel))
             info:setColor(VERMELHO)
         else
