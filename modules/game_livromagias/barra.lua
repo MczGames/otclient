@@ -220,20 +220,17 @@ end
 -- Pedido de 04/12/2026: os modos de combate que valem no jogo (ficar parado, seguir o alvo e o modo seguro) saem do painel do
 -- inventário e ficam colados à esquerda da barra, acompanhando-a quando ela é arrastada. Ataque/equilibrado/defesa e os modos
 -- de PvP (pomba, mãos, punho) saíram: o cliente fixa o modo equilibrado, o único sem bônus nem perda no motor (Player::attackTotal).
+local TAM_BOTAO, VAO_BOTAO = 24, 3 -- BarraCombateBotao e o espaco da coluna (livromagias.otui)
 local FOLGA_ESQUERDA = 0 -- largura reservada à esquerda da barra para os botões (0 no celular, que não os tem)
 
-local function folha(x, y)
-    return { x = x, y = y, width = 20, height = 20 }
-end
-
 local COMBATE = {
-    { id = 'parado', icone = '/images/inventory/buttons_general', linha = 0, dica = 'Ficar parado ao atacar',
+    { id = 'parado', icone = '/modules/game_hud/images/icones/combate_parado', dica = 'Ficar parado ao atacar',
       ligado = function() return g_game.getChaseMode() == DontChase end,
       acao = function() g_game.setChaseMode(DontChase) end },
-    { id = 'seguir', icone = '/images/inventory/buttons_general', linha = 20, dica = 'Seguir o alvo ao atacar',
+    { id = 'seguir', icone = '/modules/game_hud/images/icones/combate_seguir', dica = 'Seguir o alvo ao atacar',
       ligado = function() return g_game.getChaseMode() == ChaseOpponent end,
       acao = function() g_game.setChaseMode(ChaseOpponent) end },
-    { id = 'seguro', icone = '/images/game/combatmodes/safefight', marcado = 20, dica = 'Modo seguro: não ataca jogadores sem querer',
+    { id = 'seguro', icone = '/modules/game_hud/images/icones/combate_seguro', dica = 'Modo seguro: não ataca jogadores sem querer',
       ligado = function() return g_game.isSafeFight() end,
       acao = function() g_game.setSafeFight(not g_game.isSafeFight()) end },
 }
@@ -246,11 +243,6 @@ local function pintarCombate()
         local w = combate:getChildById(d.id)
         local sim = g_game.isOnline() and d.ligado() or false
         w:setOn(sim)
-        if d.linha then
-            w:setIconClip(folha(sim and 20 or 0, d.linha))
-        else
-            w:setIconClip(folha(0, sim and d.marcado or 0))
-        end
     end
 end
 
@@ -292,7 +284,8 @@ local function montarCombate(painel)
         end
     end
     local n = #COMBATE
-    combate:setWidth(n * 26 + (n - 1) * 3)
+    -- em coluna (pedido de 04/12/2026), no centro da altura da barra
+    combate:setHeight(n * TAM_BOTAO + (n - 1) * VAO_BOTAO)
     FOLGA_ESQUERDA = combate:getWidth() + combate:getMarginRight()
     pintarCombate()
 end
