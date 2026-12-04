@@ -11,8 +11,8 @@
 -- Servidor -> cliente (JSON Latin-1): acao "estado" (retrato completo), "pendente" (troca com espera),
 -- "conjurada" (inicia a recarga) e "recusa" (motivo + mensagem).
 --
--- Regras que a interface mostra (quem decide e o servidor): 6 espacos, no maximo 1 Suprema por barra, troca so fora
--- de combate e sem marca de PvP com 5 s de espera, recarga de 60 s compartilhada entre as Supremas.
+-- Regras que a interface mostra (quem decide e o servidor): 6 espacos, no maximo 1 Suprema por barra, troca na hora em
+-- qualquer lugar, ate em combate (desde 04/12/2026), recarga de 60 s compartilhada entre as Supremas.
 -- Janela: menu Personagem do HUD, botao do topo ou Ctrl+Shift+L. Barra na tela: barra.lua (pocoes em F1 e F2, magias de F3 a F8; teclas trocaveis).
 
 local OPCODE = 125
@@ -414,7 +414,7 @@ local function atualizarTroca()
         rotulo:setText(tr('Trocando a barra em %.1f s (não entre em combate).', falta / 1000))
         rotulo:setColor('#e0a040')
     else
-        rotulo:setText(tr('Arraste a magia para o espaço. Na zona protegida a troca é na hora; fora dela, só sem combate. Máximo de 1 Suprema.'))
+        rotulo:setText(tr('Arraste a magia para o espaço. A troca vale na hora, até em combate. Máximo de 1 Suprema.'))
         rotulo:setColor('#9fa6b2')
     end
 end
