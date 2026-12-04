@@ -16,6 +16,16 @@ local CHEGOU = 2            -- a esta distancia o alvo conta como alcancado
 local CONFERE_MS = 350      -- de quanto em quanto tempo a caminhada e conferida
 local TENTATIVAS = 6        -- paradas seguidas sem chegar antes de desistir
 
+-- A busca de caminho do motor (g_map.findPath) roda no meio do quadro e trava a tela enquanto procura. Quando nao ha caminho,
+-- ela olha todos os tiles alcancaveis ate o teto: uns 60 ms numa cidade. Em Valdorne cada casa e um pedaco fechado do mapa, e
+-- o calculo antigo testava os 30 pedacos em volta do personagem: 2 s de tela parada a cada clique no mapa e a cada vez que a
+-- seta do guia refazia o caminho (Adriano, 04/12/2026). Agora o calculo testa so os pedacos que chegam perto do destino, do
+-- maior (a terra firme) para o menor, e para nos tetos abaixo.
+local COMPLEXIDADE = 40000  -- teto de tiles de uma busca do motor
+local MAX_FALHAS = 4        -- buscas sem caminho num calculo de rota
+local MAX_MS = 250          -- tempo de um calculo de rota; passou disso, para de testar e usa o que ja achou
+local MAX_LIVRE = 6         -- tiles em volta de um destino ocupado testados
+
 local rotas = nil           -- {c, nos = {{x, y, z}}, viz = {[i] = {j...}}, celula = {[chave] = {i...}}}; false = sem arquivo
 local rota = nil            -- caminhada longa em andamento
 local evento = nil
@@ -70,8 +80,9 @@ local function carregar()
         va[#va + 1] = b
         vb[#vb + 1] = a
     end
-    -- pedacos do mapa ligados entre si (cada ilha, cada caverna...): a chegada tem de estar no mesmo pedaco da saida
-    r.comp = {}
+    -- pedacos do mapa ligados entre si (cada ilha, cada caverna...): a chegada tem de estar no mesmo pedaco da saida.
+    -- tamanho = quantos pontos o pedaco tem (o maior de cada lugar e a terra firme, onde o personagem quase sempre esta)
+    r.comp, r.tamanho = {}, {}
     local n = 0
     for i = 1, #r.nos do
         if not r.comp[i] then
@@ -87,6 +98,7 @@ local function carregar()
                 end
                 k = k + 1
             end
+            r.tamanho[n] = #fila
         end
     end
     rotas = r
@@ -113,11 +125,18 @@ local function pontos_perto(pos, aneis)
     return lista
 end
 
-local function alcanca(de, ate)
+-- Teto da busca pela distancia: perto, um caminho de verdade (mesmo dando a volta num muro) olha poucos tiles, e a busca que
+-- falha custa pouco. Longe (60 sqm ou mais), o teto cheio.
+local function teto(de, ate)
+    local d = dist(de, ate)
+    return math.min(COMPLEXIDADE, 4000 + 10 * d * d)
+end
+
+local function alcanca(de, ate, maximo)
     if de.x == ate.x and de.y == ate.y and de.z == ate.z then
         return true
     end
-    local _, resultado = g_map.findPath(de, ate, 40000, PathFindFlags.AllowCreatures)
+    local _, resultado = g_map.findPath(de, ate, maximo or teto(de, ate), PathFindFlags.AllowCreatures)
     return resultado == PathFindResults.Ok
 end
 
@@ -145,7 +164,10 @@ local function destino_livre(pos, destino)
         end
         return a.d < b.d
     end)
-    for _, c in ipairs(lista) do
+    for k, c in ipairs(lista) do
+        if k > MAX_LIVRE then
+            break
+        end
         if alcanca(pos, c.p) then
             return c.p
         end
@@ -223,51 +245,100 @@ local function achar_rota(ini, fim)
     return nil
 end
 
+-- Rota da saida ini (um ponto que o personagem alcanca) ate o destino. A chegada e um ponto do mesmo pedaco do mapa que alcanca o
+-- destino ou, sem nenhum (destino na agua, numa parede ou num pedaco fechado), o ponto do pedaco mais perto dele.
+local function montar(ini, perto_destino, destino, conta)
+    local comp, mesmo = rotas.comp[ini], {}
+    for _, c in ipairs(perto_destino) do
+        if rotas.comp[c.i] == comp then
+            mesmo[#mesmo + 1] = c
+        end
+    end
+    if #mesmo == 0 then
+        return nil
+    end
+    local fim, final = nil, destino
+    for k = 1, math.min(#mesmo, 8) do
+        if mesmo[k].d > 64 or conta.esgotou() then          -- a lista vem do mais perto para o mais longe
+            break
+        end
+        if conta.testa(rotas.nos[mesmo[k].i], destino) then
+            fim = mesmo[k].i
+            break
+        end
+    end
+    if not fim then
+        fim = mesmo[1].i
+        final = rotas.nos[fim]
+    end
+    local lista = achar_rota(ini, fim)
+    if not lista then
+        return nil
+    end
+    local pontos = {}
+    for _, i in ipairs(lista) do
+        pontos[#pontos + 1] = rotas.nos[i]
+    end
+    if final ~= pontos[#pontos] then
+        pontos[#pontos + 1] = final
+    end
+    return pontos
+end
+
 -- lista de pontos do personagem ate o destino (o ultimo e o destino, ou o ponto andavel mais perto dele); nil sem caminho.
--- A saida e um ponto que o personagem alcanca; a chegada, um ponto do mesmo pedaco do mapa (perto de barracas e arvores ha
--- pedacinhos fechados que nao levam a lugar nenhum) que alcanca o destino, ou o mais perto dele se o destino e agua ou parede.
+-- So servem de saida os pedacos do mapa com ponto de passagem perto do destino (perto de casas, barracas e arvores ha pedacinhos
+-- fechados que nao levam a lugar nenhum). Deles, os dois pontos mais perto do personagem, do pedaco maior para o menor: o
+-- primeiro que o personagem alcanca da a rota.
 local function planejar(pos, destino)
     if not carregar() then
         return nil
     end
-    local saidas, vistos = {}, {}
+    local inicio, falhas = g_clock.realMillis(), 0
+    local conta = {}
+    function conta.esgotou()
+        return falhas >= MAX_FALHAS or g_clock.realMillis() - inicio > MAX_MS
+    end
+    function conta.testa(de, ate, maximo)
+        if alcanca(de, ate, maximo) then
+            return true
+        end
+        falhas = falhas + 1
+        return false
+    end
+    local perto_destino, util = pontos_perto(destino, 4), {}
+    for _, c in ipairs(perto_destino) do
+        util[rotas.comp[c.i]] = true
+    end
+    local saidas, quantos = {}, {}
     for _, c in ipairs(pontos_perto(pos, 1)) do
         local comp = rotas.comp[c.i]
-        if not vistos[comp] and alcanca(pos, rotas.nos[c.i]) then
-            vistos[comp] = true
-            saidas[#saidas + 1] = c.i
+        if util[comp] and (quantos[comp] or 0) < 2 then
+            quantos[comp] = (quantos[comp] or 0) + 1
+            saidas[#saidas + 1] = c
         end
     end
-    local perto_destino = pontos_perto(destino, 4)
-    for _, ini in ipairs(saidas) do
-        local mesmo = {}
-        for _, c in ipairs(perto_destino) do
-            if rotas.comp[c.i] == rotas.comp[ini] then
-                mesmo[#mesmo + 1] = c
-            end
+    table.sort(saidas, function(a, b)
+        local ta, tb = rotas.tamanho[rotas.comp[a.i]], rotas.tamanho[rotas.comp[b.i]]
+        if ta ~= tb then
+            return ta > tb
         end
-        if #mesmo > 0 then
-            local fim, final = nil, destino
-            for k = 1, math.min(#mesmo, 8) do
-                if mesmo[k].d <= 64 and alcanca(rotas.nos[mesmo[k].i], destino) then
-                    fim = mesmo[k].i
-                    break
-                end
+        return a.d < b.d
+    end)
+    local feito = {}
+    for _, s in ipairs(saidas) do
+        local comp = rotas.comp[s.i]
+        if not feito[comp] then
+            if conta.esgotou() then
+                registro('rota: parou de testar depois de %d buscas sem caminho (%d ms)', falhas, g_clock.realMillis() - inicio)
+                break
             end
-            if not fim then
-                fim = mesmo[1].i
-                final = rotas.nos[fim]
-            end
-            local lista = achar_rota(ini, fim)
-            if lista then
-                local pontos = {}
-                for _, i in ipairs(lista) do
-                    pontos[#pontos + 1] = rotas.nos[i]
+            -- a saida usa o teto cheio: o ponto mais perto pode estar do outro lado de um rio, com a ponte longe
+            if conta.testa(pos, rotas.nos[s.i], COMPLEXIDADE) then
+                feito[comp] = true
+                local pontos = montar(s.i, perto_destino, destino, conta)
+                if pontos then
+                    return pontos
                 end
-                if final ~= pontos[#pontos] then
-                    pontos[#pontos + 1] = final
-                end
-                return pontos
             end
         end
     end
