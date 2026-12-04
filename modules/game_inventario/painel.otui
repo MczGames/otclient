@@ -63,20 +63,6 @@ PainelBotao < UIButton
   $pressed:
     image-clip: 56 0 28 28
 
-PainelCombate < UIButton
-  size: 24 24
-  image-source: /modules/game_inventario/images/painel/botao
-  image-clip: 0 0 28 28
-  icon-size: 20 20
-  icon-offset: 2 2
-  focusable: false
-
-  $hover !disabled:
-    image-clip: 28 0 28 28
-
-  $on:
-    image-clip: 56 0 28 28
-
 PainelAba < UIButton
   height: 22
   width: 92
@@ -93,11 +79,6 @@ PainelAba < UIButton
   $on:
     image-clip: 0 24 28 24
     color: #f2c14e
-
-PainelSeparador < UIWidget
-  size: 2 20
-  background-color: #3c388180
-  phantom: true
 
 InventarioPainel < UIWidget
   id: inventarioPainel
@@ -203,21 +184,9 @@ InventarioPainel < UIWidget
     phantom: true
 
   UIWidget
-    id: combate
-    height: 24
-    anchors.top: equipamentos.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 10
-    phantom: true
-    layout:
-      type: horizontalBox
-      spacing: 3
-      fit-children: true
-
-  UIWidget
     id: cargaBarra
     height: 10
-    anchors.top: combate.bottom
+    anchors.top: equipamentos.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 10

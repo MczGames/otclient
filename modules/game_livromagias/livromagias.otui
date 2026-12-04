@@ -138,6 +138,31 @@ BarraEngrenagem < UIButton
   $pressed:
     background-color: #6a5cffd0
 
+// Modos de combate colados a esquerda da barra (barra.lua, PC): parado, seguir e modo seguro.
+BarraCombate < UIWidget
+  height: 26
+  margin-right: 6
+  focusable: false
+  phantom: true
+  layout:
+    type: horizontalBox
+    spacing: 3
+
+BarraCombateBotao < UIButton
+  size: 26 26
+  icon-size: 20 20
+  icon-offset: 3 3
+  background-color: #10142cd8
+  border-width: 1
+  border-color: #6a5cffa0
+  focusable: false
+  phantom: false
+  $hover:
+    border-color: #f2c14e
+  $on:
+    background-color: #6a5cffd0
+    border-color: #f2c14e
+
 BarraMover < UIButton
   background-color: #10142cc0
   border-width: 2

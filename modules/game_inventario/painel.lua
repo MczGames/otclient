@@ -31,91 +31,11 @@ local emPainel = false      -- HUD ligado: as janelas 14 e 15 moram no painel
 local compacto = false
 local LARGURA, LARGURA_COMPACTA = 332, 205   -- 4 colunas de 64 px; no compacto, 3 de 45 (o resto e moldura, margens e rolagem)
 local LADO_COMPACTO, VAO_COMPACTO = 45, 6   -- itens 30% menores no inventario compacto (pedido de 02/12/2026)
-local SO_NO_CHEIO = { 'atributosBotao', 'nome', 'classe', 'poder', 'equipamentos', 'combate', 'cargaBarra', 'busca' }
+local SO_NO_CHEIO = { 'atributosBotao', 'nome', 'classe', 'poder', 'equipamentos', 'cargaBarra', 'busca' }
 local aba = ID_ITENS
 local espacos = {}          -- [slot do motor] = widget
-local botoesCombate = {}    -- { widget, definição }
 local cargaAtual = nil
 local poderMedio = nil
-
--- ------------------------------------------------------------------ combate
-
-local function folha(x, y)
-    return { x = x, y = y, width = 20, height = 20 }
-end
-
-local COMBATE = {
-    { id = 'ataque', icone = '/images/inventory/buttons_general', linha = 40, dica = 'Ataque total',
-      ligado = function() return g_game.getFightMode() == FightOffensive end,
-      acao = function() g_game.setFightMode(FightOffensive) end },
-    { id = 'equilibrio', icone = '/images/inventory/buttons_general', linha = 80, dica = 'Equilibrado',
-      ligado = function() return g_game.getFightMode() == FightBalanced end,
-      acao = function() g_game.setFightMode(FightBalanced) end },
-    { id = 'defesa', icone = '/images/inventory/buttons_general', linha = 60, dica = 'Defesa total',
-      ligado = function() return g_game.getFightMode() == FightDefensive end,
-      acao = function() g_game.setFightMode(FightDefensive) end },
-    '|',
-    { id = 'parado', icone = '/images/inventory/buttons_general', linha = 0, dica = 'Ficar parado ao atacar',
-      ligado = function() return g_game.getChaseMode() == DontChase end,
-      acao = function() g_game.setChaseMode(DontChase) end },
-    { id = 'seguir', icone = '/images/inventory/buttons_general', linha = 20, dica = 'Seguir o alvo ao atacar',
-      ligado = function() return g_game.getChaseMode() == ChaseOpponent end,
-      acao = function() g_game.setChaseMode(ChaseOpponent) end },
-    '|',
-    { id = 'seguro', icone = '/images/game/combatmodes/safefight', marcado = 20, dica = 'Modo seguro: não ataca jogadores sem querer',
-      ligado = function() return g_game.isSafeFight() end,
-      acao = function() g_game.setSafeFight(not g_game.isSafeFight()) end },
-    { id = 'pomba', icone = '/images/game/combatmodes/whitedovemode', marcado = 20, pvp = true, dica = 'Pomba branca: só se defende',
-      ligado = function() return g_game.getPVPMode() == PVPWhiteDove end,
-      acao = function() g_game.setPVPMode(PVPWhiteDove) end },
-    { id = 'maoBranca', icone = '/images/game/combatmodes/whitehandmode', marcado = 20, pvp = true, dica = 'Mão branca: ataca quem ataca o grupo',
-      ligado = function() return g_game.getPVPMode() == PVPWhiteHand end,
-      acao = function() g_game.setPVPMode(PVPWhiteHand) end },
-    { id = 'maoAmarela', icone = '/images/game/combatmodes/yellowhandmode', marcado = 20, pvp = true, dica = 'Mão amarela: ataca quem tem marca',
-      ligado = function() return g_game.getPVPMode() == PVPYellowHand end,
-      acao = function() g_game.setPVPMode(PVPYellowHand) end },
-    { id = 'punho', icone = '/images/game/combatmodes/redfistmode', marcado = 20, pvp = true, dica = 'Punho vermelho: ataca qualquer jogador',
-      ligado = function() return g_game.getPVPMode() == PVPRedFist end,
-      acao = function() g_game.setPVPMode(PVPRedFist) end },
-}
-
-local function pintarCombate()
-    for _, b in ipairs(botoesCombate) do
-        local w, d = b[1], b[2]
-        local sim = g_game.isOnline() and d.ligado() or false
-        w:setOn(sim)
-        if d.linha then
-            w:setIconClip(folha(sim and 20 or 0, d.linha))
-        else
-            w:setIconClip(folha(0, sim and d.marcado or 0))
-        end
-        if d.pvp then
-            w:setVisible(g_game.getFeature(GamePVPMode))
-        end
-    end
-end
-
-local function montarCombate()
-    local linha = painel:getChildById('combate')
-    linha:destroyChildren()
-    botoesCombate = {}
-    for _, d in ipairs(COMBATE) do
-        if d == '|' then
-            g_ui.createWidget('PainelSeparador', linha)
-        else
-            local w = g_ui.createWidget('PainelCombate', linha)
-            w:setId(d.id)
-            w:setIcon(d.icone)
-            w:setTooltip(tr(d.dica))
-            w.onClick = function()
-                d.acao()
-                addEvent(pintarCombate)
-            end
-            botoesCombate[#botoesCombate + 1] = { w, d }
-        end
-    end
-    pintarCombate()
-end
 
 -- ------------------------------------------------------------------ equipamentos
 
@@ -626,7 +546,6 @@ function abrirPainel(qualAba, querCompacto)
     painel:raise()
     pintarCabecalho()
     pintarEquipamentos()
-    pintarCombate()
     pintarOuro()
     pintarCarga()
     local c = g_game.getContainer(aba)
@@ -730,7 +649,6 @@ local function criarPainel()
         addEvent(pintarCarga)
     end
     montarEquipamentos()
-    montarCombate()
     aplicarCompacto()
     connect(painel:getParent(), { onGeometryChange = aoMudarTela })
 end
@@ -780,12 +698,6 @@ local function aoMudarEspaco(player, slot, item)
     end
 end
 
-local function aoMudarCombate()
-    if painel then
-        pintarCombate()
-    end
-end
-
 local function aoMudarSaldo(valor, antes, tipo)
     if tipo == ResourceTypes.BANK_BALANCE then
         pintarOuro()
@@ -809,7 +721,6 @@ local function aoEntrarNoPainel()
         addEvent(function()
             pintarCabecalho()
             pintarEquipamentos()
-            pintarCombate()
             pintarOuro()
             pintarCarga()
         end)
@@ -830,10 +741,6 @@ function iniciarPainel()
     connect(g_game, {
         onGameStart = aoEntrarNoPainel,
         onGameEnd = aoSairDoPainel,
-        onFightModeChange = aoMudarCombate,
-        onChaseModeChange = aoMudarCombate,
-        onSafeFightChange = aoMudarCombate,
-        onPVPModeChange = aoMudarCombate,
         onResourcesBalanceChange = aoMudarSaldo
     })
     connect(Container, { onOpen = aoAbrirOutro, onClose = aoFecharOutro })
@@ -850,10 +757,6 @@ function terminarPainel()
     disconnect(g_game, {
         onGameStart = aoEntrarNoPainel,
         onGameEnd = aoSairDoPainel,
-        onFightModeChange = aoMudarCombate,
-        onChaseModeChange = aoMudarCombate,
-        onSafeFightChange = aoMudarCombate,
-        onPVPModeChange = aoMudarCombate,
         onResourcesBalanceChange = aoMudarSaldo
     })
     if emPainel then
@@ -870,5 +773,4 @@ function terminarPainel()
         painel = nil
     end
     espacos = {}
-    botoesCombate = {}
 end

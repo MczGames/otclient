@@ -127,7 +127,7 @@ EstacaoJanela < MainWindow
     id: lista
     anchors.top: tiers.bottom
     anchors.left: parent.left
-    anchors.bottom: fecharBotao.top
+    anchors.bottom: guildaPainel.top
     width: 250
     margin-top: 8
     margin-bottom: 8
@@ -280,6 +280,58 @@ EstacaoJanela < MainWindow
       anchors.right: parent.right
       anchors.bottom: parent.bottom
       @onClick: modules.game_estacao.fabricar()
+
+  // estacao de guilda (P3): nutricao, taxa e acesso; os botoes so aparecem para o lider e o vice
+  Panel
+    id: guildaPainel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: fecharBotao.top
+    height: 0
+    margin-bottom: 4
+    visible: false
+
+    Label
+      id: guildaInfo
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      text-auto-resize: true
+      color: #8fd16a
+
+    Button
+      id: acesso
+      !text: tr('Acesso')
+      size: 70 22
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      @onClick: modules.game_estacao.gerir('acesso')
+
+    Button
+      id: taxaMais
+      !text: tr('Taxa +')
+      size: 60 22
+      anchors.right: acesso.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 4
+      @onClick: modules.game_estacao.gerir('taxa', 1)
+
+    Button
+      id: taxaMenos
+      !text: tr('Taxa -')
+      size: 60 22
+      anchors.right: taxaMais.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 4
+      @onClick: modules.game_estacao.gerir('taxa', -1)
+
+    Button
+      id: alimentar
+      !text: tr('Alimentar')
+      size: 80 22
+      anchors.right: taxaMenos.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 4
+      @onClick: modules.game_estacao.gerir('alimentar')
 
   Label
     id: mensagem
