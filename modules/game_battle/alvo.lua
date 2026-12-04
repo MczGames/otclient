@@ -15,6 +15,10 @@ local function ehMonstroAtacavel(criatura, posJogador)
     if not pos or pos.z ~= posJogador.z then
         return false
     end
+    -- mesma regra da lista de batalha: so o que aparece na tela do mapa
+    if not criatura:canBeSeen() or not modules.game_interface.getMapPanel():isInRange(pos) then
+        return false
+    end
     -- invocacao de jogador conta como do jogador
     local mestre = criatura:getMasterId()
     if mestre and mestre ~= 0 then
