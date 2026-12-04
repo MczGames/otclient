@@ -26,3 +26,16 @@ StatusIconContainer < UIWidget
     image-source: /images/game/states/player-state-flags
     image-size: 20 20
     phantom: true
+
+// Tempo que falta num icone (comida): texto pequeno embaixo do icone.
+StatusIconTempo < UILabel
+  id: tempo
+  anchors.bottom: parent.bottom
+  anchors.horizontalCenter: parent.horizontalCenter
+  font: verdana-8px-rounded
+  color: #ffffff
+  background-color: #000000b0
+  text-auto-resize: true
+  text-align: center
+  phantom: true
+
