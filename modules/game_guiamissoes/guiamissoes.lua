@@ -52,13 +52,19 @@ end
 
 -- ------------------------------------------------------------------ destino da missao seguida
 
--- Para onde ir: o NPC (pegar e entregar) ou os destinos da missao.
+-- Para onde ir: o NPC (pegar e entregar) ou os destinos da missao. NPC dentro de caverna (o servidor manda npc.entrada): antes,
+-- a entrada dela; sem ela, quem estava fora ficava sem seta e o "Ir ate la" nao fazia nada (Jardineiro Oco, 04/12/2026).
 local function destinos(m)
     if not m then
         return {}
     end
     if m.estado ~= 'andamento' then
-        return { { t = 'npc', nome = m.npc.nome, x = m.npc.x, y = m.npc.y, z = m.npc.z } }
+        local npc = { t = 'npc', nome = m.npc.nome, x = m.npc.x, y = m.npc.y, z = m.npc.z }
+        local e = m.npc.entrada
+        if type(e) == 'table' then
+            return { { t = 'entrada', nome = e.nome, x = e.x, y = e.y, z = e.z }, npc }
+        end
+        return { npc }
     end
     return m.destinos or {}
 end
@@ -411,12 +417,18 @@ local function seguir(id)
     atualizarPainel()
 end
 
+-- Nome do lugar ao lado do botao: os destinos da missao; as entradas de caverna so quando nao ha outro (a seta passa por elas).
 local function lugarDe(m)
     local nomes, vistos = {}, {}
-    for _, d in ipairs(destinos(m)) do
-        if not vistos[d.nome] then
-            vistos[d.nome] = true
-            nomes[#nomes + 1] = d.nome
+    for _, entrada in ipairs({ false, true }) do
+        for _, d in ipairs(destinos(m)) do
+            if (d.t == 'entrada') == entrada and not vistos[d.nome] then
+                vistos[d.nome] = true
+                nomes[#nomes + 1] = d.nome
+            end
+        end
+        if #nomes > 0 then
+            break
         end
     end
     return (nomes[1] or '') .. (#nomes > 1 and string.format(' (+%d)', #nomes - 1) or '')
