@@ -18,6 +18,7 @@ local MARGEM_MOVEL = { direita = 183, baixo = 14 } -- à esquerda dos botões Atac
 local RECUSADAS = { Escape = true, Enter = true, Tab = true, Up = true, Down = true, Left = true, Right = true, Backspace = true }
 
 local barra, engrenagem, mover, janela, captura = nil, nil, nil, nil, nil
+local combate = nil -- modos de combate, colados à esquerda da barra (PC)
 local teclas, ligadas = {}, {}
 local posicao = nil -- { x, y }: canto superior esquerdo, em fração do espaço livre do mapa; nil = padrão
 
@@ -215,6 +216,87 @@ local function segurarClique(w)
     end
 end
 
+-- ---------------------------------------------------------------- combate
+-- Pedido de 04/12/2026: os modos de combate que valem no jogo (ficar parado, seguir o alvo e o modo seguro) saem do painel do
+-- inventário e ficam colados à esquerda da barra, acompanhando-a quando ela é arrastada. Ataque/equilibrado/defesa e os modos
+-- de PvP (pomba, mãos, punho) saíram: o cliente fixa o modo equilibrado, o único sem bônus nem perda no motor (Player::attackTotal).
+local FOLGA_ESQUERDA = 0 -- largura reservada à esquerda da barra para os botões (0 no celular, que não os tem)
+
+local function folha(x, y)
+    return { x = x, y = y, width = 20, height = 20 }
+end
+
+local COMBATE = {
+    { id = 'parado', icone = '/images/inventory/buttons_general', linha = 0, dica = 'Ficar parado ao atacar',
+      ligado = function() return g_game.getChaseMode() == DontChase end,
+      acao = function() g_game.setChaseMode(DontChase) end },
+    { id = 'seguir', icone = '/images/inventory/buttons_general', linha = 20, dica = 'Seguir o alvo ao atacar',
+      ligado = function() return g_game.getChaseMode() == ChaseOpponent end,
+      acao = function() g_game.setChaseMode(ChaseOpponent) end },
+    { id = 'seguro', icone = '/images/game/combatmodes/safefight', marcado = 20, dica = 'Modo seguro: não ataca jogadores sem querer',
+      ligado = function() return g_game.isSafeFight() end,
+      acao = function() g_game.setSafeFight(not g_game.isSafeFight()) end },
+}
+
+local function pintarCombate()
+    if not combate then
+        return
+    end
+    for _, d in ipairs(COMBATE) do
+        local w = combate:getChildById(d.id)
+        local sim = g_game.isOnline() and d.ligado() or false
+        w:setOn(sim)
+        if d.linha then
+            w:setIconClip(folha(sim and 20 or 0, d.linha))
+        else
+            w:setIconClip(folha(0, sim and d.marcado or 0))
+        end
+    end
+end
+
+local function fixarEquilibrado()
+    if g_game.isOnline() and g_game.getFightMode() ~= FightBalanced then
+        g_game.setFightMode(FightBalanced)
+    end
+end
+
+local function aoMudarCombate()
+    addEvent(pintarCombate)
+end
+
+local function aoMudarModoDeLuta()
+    addEvent(fixarEquilibrado)
+end
+
+local function aoEntrarCombate()
+    -- depois do game_inventory, que devolve no início do jogo os modos salvos do personagem
+    scheduleEvent(function()
+        fixarEquilibrado()
+        pintarCombate()
+    end, 200)
+end
+
+local function montarCombate(painel)
+    combate = g_ui.createWidget('BarraCombate', painel)
+    segurarClique(combate)
+    combate:addAnchor(AnchorRight, barra:getId(), AnchorLeft)
+    combate:addAnchor(AnchorVerticalCenter, barra:getId(), AnchorVerticalCenter)
+    for _, d in ipairs(COMBATE) do
+        local w = g_ui.createWidget('BarraCombateBotao', combate)
+        w:setId(d.id)
+        w:setIcon(d.icone)
+        w:setTooltip(tr(d.dica))
+        w.onClick = function()
+            d.acao()
+            addEvent(pintarCombate)
+        end
+    end
+    local n = #COMBATE
+    combate:setWidth(n * 26 + (n - 1) * 3)
+    FOLGA_ESQUERDA = combate:getWidth() + combate:getMarginRight()
+    pintarCombate()
+end
+
 -- ---------------------------------------------------------------- posição
 
 -- A coluna da direita (minimapa, painéis e, no celular, os botões de ação) fica por cima do mapa: a barra não entra embaixo
@@ -231,7 +313,7 @@ end
 
 local function espacoLivre()
     local pai, topo = barra:getParent(), g_platform.isMobile() and FOLGA_MOVEL or 0
-    return math.max(1, pai:getWidth() - barra:getWidth() - colunaDaDireita()), math.max(1, pai:getHeight() - barra:getHeight() - topo), topo
+    return math.max(1, pai:getWidth() - barra:getWidth() - colunaDaDireita() - FOLGA_ESQUERDA), math.max(1, pai:getHeight() - barra:getHeight() - topo), topo
 end
 
 -- margemBaixo: do centro, no PC (definirMargemHud).
@@ -250,7 +332,7 @@ function posicionarBarra()
         local lx, ly, topo = espacoLivre()
         barra:addAnchor(AnchorTop, 'parent', AnchorTop)
         barra:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        barra:setMarginLeft(math.floor(lx * posicao.x))
+        barra:setMarginLeft(FOLGA_ESQUERDA + math.floor(lx * posicao.x))
         barra:setMarginTop(topo + math.floor(ly * posicao.y))
     elseif g_platform.isMobile() then
         barra:addAnchor(AnchorRight, 'parent', AnchorRight)
@@ -340,7 +422,7 @@ local function comecarAMover()
     end
     mover.onDragMove = function(self, pos)
         local lx, ly, topo = espacoLivre()
-        posicao = { x = math.max(0, math.min(1, (inicio.bx + pos.x - inicio.x) / lx)),
+        posicao = { x = math.max(0, math.min(1, (inicio.bx - FOLGA_ESQUERDA + pos.x - inicio.x) / lx)),
             y = math.max(0, math.min(1, (inicio.by + pos.y - inicio.y - topo) / ly)) }
         self.moveu = true
         posicionarBarra()
@@ -546,6 +628,9 @@ function montarBarra(painel)
         engrenagem:setIconOffset({ x = 6, y = 6 })
     end
     engrenagem.onClick = abrirConfiguracao
+    if not g_platform.isMobile() then
+        montarCombate(painel)
+    end
     connect(painel, { onGeometryChange = aoMudarOMapa })
     connect(g_game, { updateInventoryItems = atualizarPocoes })
     lerPosicao()
@@ -558,6 +643,12 @@ function mostrarBarra(sim)
     if barra then
         barra:setVisible(sim)
         engrenagem:setVisible(sim)
+        if combate then
+            combate:setVisible(sim)
+            if sim then
+                pintarCombate()
+            end
+        end
     end
     if not sim then
         pararDeMover()
@@ -565,9 +656,17 @@ function mostrarBarra(sim)
     end
 end
 
+local EVENTOS_COMBATE = {
+    onGameStart = aoEntrarCombate,
+    onFightModeChange = aoMudarModoDeLuta,
+    onChaseModeChange = aoMudarCombate,
+    onSafeFightChange = aoMudarCombate
+}
+
 function iniciarBarra()
     lerTeclas()
     ligarTeclas()
+    connect(g_game, EVENTOS_COMBATE)
 end
 
 function terminarBarra()
@@ -577,8 +676,14 @@ function terminarBarra()
     end
     esperaPocao = { vida = 0, mana = 0 }
     desligarTeclas()
+    disconnect(g_game, EVENTOS_COMBATE)
     pararDeMover()
     fecharJanela()
+    if combate then
+        combate:destroy()
+        combate = nil
+    end
+    FOLGA_ESQUERDA = 0
     if barra then
         disconnect(g_game, { updateInventoryItems = atualizarPocoes })
         disconnect(barra:getParent(), { onGeometryChange = aoMudarOMapa })
