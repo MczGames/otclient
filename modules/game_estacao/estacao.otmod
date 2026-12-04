@@ -1,0 +1,7 @@
+Module
+  name: game_estacao
+  description: Janela das estacoes de fabricacao (alquimia e cozinha). Servidor: opcode 135 v1.
+  sandboxed: true
+  scripts: [ estacao ]
+  @onLoad: init()
+  @onUnload: terminate()

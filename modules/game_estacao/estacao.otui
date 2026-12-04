@@ -1,0 +1,240 @@
+// Janela da estacao de fabricacao (estacao.lua): receitas a esquerda, detalhes e o botao Fabricar a direita.
+
+EstacaoReceita < UIWidget
+  height: 48
+  background-color: #ffffff08
+  border-width: 1
+  border-color: #ffffff14
+  focusable: false
+  $hover:
+    background-color: #ffffff18
+  $on:
+    background-color: #6a5cff50
+    border-color: #6a5cffa0
+
+  UIItem
+    id: item
+    size: 40 40
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    virtual: true
+    &identidade: 'nenhuma'
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: item.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 8
+    margin-top: 7
+    margin-right: 6
+    text-auto-resize: false
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: info
+    anchors.left: nome.left
+    anchors.top: nome.bottom
+    margin-top: 3
+    text-auto-resize: true
+    color: #9fa6b2
+    phantom: true
+
+EstacaoIngrediente < UIWidget
+  height: 36
+  phantom: true
+
+  UIItem
+    id: item
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    virtual: true
+    &identidade: 'nenhuma'
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: item.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    text-auto-resize: true
+    phantom: true
+
+EstacaoJanela < MainWindow
+  id: estacaoWindow
+  size: 640 470
+  @onEscape: modules.game_estacao.fechar()
+
+  Label
+    id: profissao
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+    color: #f2c14e
+
+  Label
+    id: ouro
+    anchors.top: parent.top
+    anchors.right: parent.right
+    text-auto-resize: true
+    color: #f2c14e
+
+  ScrollablePanel
+    id: lista
+    anchors.top: profissao.bottom
+    anchors.left: parent.left
+    anchors.bottom: fecharBotao.top
+    width: 250
+    margin-top: 8
+    margin-bottom: 8
+    vertical-scrollbar: rolagem
+    layout:
+      type: verticalBox
+      spacing: 3
+
+  VerticalScrollBar
+    id: rolagem
+    anchors.top: lista.top
+    anchors.bottom: lista.bottom
+    anchors.left: lista.right
+    step: 40
+    pixels-scroll: true
+
+  UIWidget
+    id: detalhe
+    anchors.top: lista.top
+    anchors.left: rolagem.right
+    anchors.right: parent.right
+    anchors.bottom: lista.bottom
+    margin-left: 12
+    background-color: #00000040
+    border-width: 1
+    border-color: #ffffff14
+    padding: 10
+
+    UIItem
+      id: item
+      size: 64 64
+      anchors.top: parent.top
+      anchors.left: parent.left
+      virtual: true
+      &identidade: 'nenhuma'
+      phantom: true
+
+    Label
+      id: nome
+      anchors.top: parent.top
+      anchors.left: item.right
+      anchors.right: parent.right
+      margin-left: 10
+      margin-top: 6
+      font: verdana-11px-rounded
+      color: #ffffff
+
+    Label
+      id: sai
+      anchors.top: nome.bottom
+      anchors.left: nome.left
+      anchors.right: parent.right
+      margin-top: 4
+      color: #c8ccd4
+
+    Label
+      id: requisito
+      anchors.top: sai.bottom
+      anchors.left: nome.left
+      anchors.right: parent.right
+      margin-top: 4
+      color: #c8ccd4
+
+    Label
+      id: tituloIngredientes
+      anchors.top: item.bottom
+      anchors.left: parent.left
+      margin-top: 12
+      !text: tr('Ingredientes')
+      text-auto-resize: true
+      color: #f2c14e
+
+    Panel
+      id: ingredientes
+      anchors.top: tituloIngredientes.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 4
+      height: 120
+      layout:
+        type: verticalBox
+        spacing: 2
+
+    Label
+      id: custo
+      anchors.top: ingredientes.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      color: #9fa6b2
+
+    Button
+      id: menos
+      !text: '-'
+      size: 24 24
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
+      @onClick: modules.game_estacao.mudarVezes(-1)
+
+    TextEdit
+      id: vezes
+      size: 50 24
+      anchors.left: menos.right
+      anchors.bottom: parent.bottom
+      margin-left: 4
+      text-align: center
+      max-length: 3
+
+    Button
+      id: mais
+      !text: '+'
+      size: 24 24
+      anchors.left: vezes.right
+      anchors.bottom: parent.bottom
+      margin-left: 4
+      @onClick: modules.game_estacao.mudarVezes(1)
+
+    Button
+      id: maximo
+      !text: tr('Máx')
+      size: 46 24
+      anchors.left: mais.right
+      anchors.bottom: parent.bottom
+      margin-left: 4
+      @onClick: modules.game_estacao.vezesMaximo()
+
+    Button
+      id: fabricar
+      !text: tr('Fabricar')
+      size: 110 28
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      @onClick: modules.game_estacao.fabricar()
+
+  Label
+    id: mensagem
+    anchors.left: parent.left
+    anchors.right: fecharBotao.left
+    anchors.verticalCenter: fecharBotao.verticalCenter
+    margin-right: 8
+    text-auto-resize: false
+    color: #9fa6b2
+
+  Button
+    id: fecharBotao
+    !text: tr('Fechar')
+    width: 90
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_estacao.fechar()

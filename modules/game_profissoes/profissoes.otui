@@ -79,18 +79,23 @@ ProfissaoLinha < UIWidget
     text-auto-resize: true
     color: #9fa6b2
 
+ProfissaoGrupo < Label
+  height: 22
+  text-align: bottomLeft
+  font: verdana-11px-rounded
+  color: #f2c14e
+
 ProfissoesJanela < MainWindow
   id: profissoesWindow
   !text: tr('Profissões')
-  size: 560 500
+  size: 580 560
   @onEscape: modules.game_profissoes.fechar()
 
   Label
     id: grupo
     anchors.top: parent.top
     anchors.left: parent.left
-    text-auto-resize: true
-    color: #f2c14e
+    height: 0
 
   Label
     id: vazio
@@ -103,17 +108,26 @@ ProfissoesJanela < MainWindow
     color: #9fa6b2
     visible: false
 
-  Panel
+  ScrollablePanel
     id: lista
     anchors.top: grupo.bottom
     anchors.left: parent.left
-    anchors.right: parent.right
+    anchors.right: rolagem.left
     anchors.bottom: fecharBotao.top
-    margin-top: 6
     margin-bottom: 8
+    margin-right: 2
+    vertical-scrollbar: rolagem
     layout:
       type: verticalBox
       spacing: 3
+
+  VerticalScrollBar
+    id: rolagem
+    anchors.top: lista.top
+    anchors.bottom: lista.bottom
+    anchors.right: parent.right
+    step: 40
+    pixels-scroll: true
 
   Button
     id: fecharBotao
