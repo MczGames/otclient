@@ -39,24 +39,29 @@ local function atualizar()
     end
     local lista = janela:getChildById('lista')
     lista:destroyChildren()
-    local grupo = dados.grupos and dados.grupos[1]
-    janela:getChildById('grupo'):setText(grupo and grupo.nome or '')
-    for _, r in ipairs(grupo and grupo.ramos or {}) do
-        local l = g_ui.createWidget('ProfissaoLinha', lista)
-        l:getChildById('icone'):setItemId(tonumber(r.icone) or 0)
-        l:getChildById('nome'):setText(tostring(r.nome))
-        l:getChildById('nivel'):setText(tr('nível %d', r.nivel))
-        l:getChildById('tier'):setText(r.dominio and tr('Coleta até T%d  (T%d no nível %d)', r.tier, r.tier + 1, r.dominio) or tr('Coleta até T%d', r.tier))
-        l:getChildById('bonus'):setText(tr('Velocidade +%s%%   Rendimento +%s%%', pct(r.velocidade), pct(r.rendimento)))
-        local trilho = l:getChildById('trilho')
-        local ultimo = (tonumber(r.proximo) or 0) <= 0
-        trilho:getChildById('conta'):setText(ultimo and tr('nível máximo') or string.format('%s / %s', milhar(r.xp), milhar(r.proximo)))
-        local cheio = trilho:getChildById('cheio')
-        local function encher()
-            cheio:setWidth(math.max(1, math.floor((trilho:getWidth() - 2) * (ultimo and 1 or math.min(1, r.xp / r.proximo)))))
+    -- um titulo por grupo (Coleta, Fabricacao) e as linhas dele
+    for _, grupo in ipairs(dados.grupos or {}) do
+        g_ui.createWidget('ProfissaoGrupo', lista):setText(tostring(grupo.nome or ''))
+        local coleta = grupo.id == 'coleta'
+        local verbo = coleta and tr('Coleta') or tr('Fabrica')
+        for _, r in ipairs(grupo.ramos or {}) do
+            local l = g_ui.createWidget('ProfissaoLinha', lista)
+            l:getChildById('icone'):setItemId(tonumber(r.icone) or 0)
+            l:getChildById('nome'):setText(tostring(r.nome))
+            l:getChildById('nivel'):setText(tr('nível %d', r.nivel))
+            l:getChildById('tier'):setText(r.dominio and tr('%s até T%d  (T%d no nível %d)', verbo, r.tier, r.tier + 1, r.dominio) or tr('%s até T%d', verbo, r.tier))
+            l:getChildById('bonus'):setText(coleta and tr('Velocidade +%s%%   Rendimento +%s%%', pct(r.velocidade), pct(r.rendimento))
+                or tr('Use a estação da vila para fabricar.'))
+            local trilho = l:getChildById('trilho')
+            local ultimo = (tonumber(r.proximo) or 0) <= 0
+            trilho:getChildById('conta'):setText(ultimo and tr('nível máximo') or string.format('%s / %s', milhar(r.xp), milhar(r.proximo)))
+            local cheio = trilho:getChildById('cheio')
+            local function encher()
+                cheio:setWidth(math.max(1, math.floor((trilho:getWidth() - 2) * (ultimo and 1 or math.min(1, r.xp / r.proximo)))))
+            end
+            trilho.onGeometryChange = encher -- a largura so existe depois do layout
+            encher()
         end
-        trilho.onGeometryChange = encher -- a largura so existe depois do layout
-        encher()
     end
     janela:getChildById('vazio'):setVisible(lista:getChildCount() == 0)
 end

@@ -42,6 +42,7 @@ Module
     - game_inventario
     - game_profissoes
     - game_coleta
+    - game_estacao
     - game_cacadas
     - game_fusionlive
     - game_olharitem
