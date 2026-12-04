@@ -265,7 +265,7 @@ local function updateViewMode()
 end
 
 function showMap()
-    g_minimap.saveOtmm('/minimap.otmm')
+    g_minimap.saveOtmm(MINIMAPA_JOGADOR or '/minimap-eryndor.otmm') -- nome em game_minimap (o antigo guarda a ilha antiga)
     UI = g_ui.loadUI("map", contentContainer)
     UI:show()
     controllerCyclopedia:registerEvents(LocalPlayer, {
@@ -501,8 +501,8 @@ function Cyclopedia.loadMap()
     g_minimap.clean()
 
     local loaded = false
-    local minimapFile = "/minimap.otmm"
-    local dataMinimapFile = "/data" .. minimapFile
+    local minimapFile = MINIMAPA_JOGADOR or "/minimap-eryndor.otmm" -- o do jogador (game_minimap)
+    local dataMinimapFile = "/data/minimap.otmm"
     local versionedMinimapFile = "/minimap" .. clientVersion .. ".otmm"
 
     if g_resources.fileExists(dataMinimapFile) then
@@ -595,6 +595,10 @@ function Cyclopedia.loadMap()
     end
 
     criarNomesDoMundo(minimapWidget)
+    if modules.game_minimap and modules.game_minimap.camadaServicos then -- contorno da PZ e icones de servico (loja, cura...)
+        modules.game_minimap.camadaPz(minimapWidget)
+        modules.game_minimap.camadaServicos(minimapWidget)
+    end
     if modules.game_guiamissoes and modules.game_guiamissoes.camada then -- missoes: icones e areas
         modules.game_guiamissoes.camada(minimapWidget)
     end

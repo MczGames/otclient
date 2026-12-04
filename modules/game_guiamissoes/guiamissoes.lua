@@ -251,7 +251,12 @@ end
 
 local function marca(minimap, imagemMarca, p, dica, lado)
     local w = g_ui.createWidget('GuiaMarca')
-    minimap:insertChild(math.min(minimap:getChildCount() + 1, 1 + (minimap.guiaAreas or 0)), w)
+    -- por cima dos icones de servico (game_minimap, camadaServicos): o "!" de um NPC que tambem vende nao some
+    local acima = 1 + (minimap.guiaAreas or 0)
+    for _, s in ipairs(minimap.servicos or {}) do
+        acima = math.max(acima, minimap:getChildIndex(s) + 1)
+    end
+    minimap:insertChild(math.min(minimap:getChildCount() + 1, acima), w)
     w:setSize({ width = lado, height = lado })
     w:setImageSource(imagemMarca)
     w:setTooltip(dica)
