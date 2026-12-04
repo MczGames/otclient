@@ -54,7 +54,7 @@ HudBotaoMini < UIButton
 
 // Vida e mana no canto superior esquerdo, com o nivel embaixo (pedido de 02/12/2026).
 HudPainel < UIWidget
-  size: 260 52
+  size: 260 85
   phantom: true
   focusable: false
 
@@ -80,6 +80,45 @@ HudPainel < UIWidget
     text-align: left
     font: verdana-11px-rounded
     color: #f2c14e
+    phantom: true
+
+  // efeitos de pocao correndo (game_hud.lua, efeitoPocao): icone e segundos que faltam
+  UIWidget
+    id: efeitos
+    anchors.top: nivel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 30
+    margin-top: 3
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+// Efeito de pocao (game_hud.lua, efeitoPocao)
+HudEfeito < UIWidget
+  size: 30 30
+  background-color: #000000a0
+  border-width: 1
+  border-color: #6a5cff60
+  phantom: true
+
+  UIItem
+    id: item
+    anchors.centerIn: parent
+    size: 28 28
+    virtual: true
+    &identidade: 'sem_fundo'
+    phantom: true
+
+  Label
+    id: tempo
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 1
+    text-auto-resize: true
+    font: Verdana Bold-11px-outline
+    color: #ffffff
     phantom: true
 
 // Experiencia: fina, embaixo da barra de magias (metade da altura das outras). O numero fica na dica e no painel de vida.

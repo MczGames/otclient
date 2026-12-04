@@ -4,6 +4,10 @@
 local PADRAO = { 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8' }
 local POCOES_PADRAO = { 10040, 10041 } -- as do kit inicial: vida e mana
 local POCOES = { 10040, 10042, 10041, 10043 } -- vida, vida forte, mana, mana forte
+-- Desde 03/12/2026 as pocoes curam em 30 s e tem espera (servidor: lib/core/pocoes.lua); vida e mana esperam separado.
+local TIPO_POCAO = { [10040] = 'vida', [10042] = 'vida', [10041] = 'mana', [10043] = 'mana' }
+local esperaPocao = { vida = 0, mana = 0 } -- g_clock.millis() em que a espera termina
+local relogioPocoes = nil
 local CHAVE_TECLAS, CHAVE_POCOES = 'barraTeclas', 'barraPocoes'
 local CHAVE_POSICAO = g_platform.isMobile() and 'barraPosicaoMovel' or 'barraPosicao'
 local NUM_POCOES = 2
@@ -104,6 +108,43 @@ local function quantas(id)
     return jogador and jogador:getInventoryCount(id, 0) or 0
 end
 
+-- Contagem da espera sobre os espacos de pocao. Devolve true se ainda ha alguma correndo.
+local function pintarEsperas()
+    if not barra then
+        return false
+    end
+    local agora, alguma = g_clock.millis(), false
+    for i, id in ipairs(pocoesDoPersonagem()) do
+        local w = barra:getChildById('pocao' .. i)
+        local t = w and w:getChildById('tempo')
+        if t then
+            local falta = (esperaPocao[TIPO_POCAO[id]] or 0) - agora
+            t:setVisible(falta > 0)
+            if falta > 0 then
+                t:setText(tostring(math.ceil(falta / 1000)))
+                alguma = true
+            end
+        end
+    end
+    return alguma
+end
+
+-- Livro de magias (opcode 125): "pocao" (o jogador tomou ou deu uma pocao) e o "estado" (ao entrar) trazem a espera.
+function esperaDaPocao(tipo, ms)
+    if not esperaPocao[tipo] then
+        return
+    end
+    esperaPocao[tipo] = g_clock.millis() + (tonumber(ms) or 0)
+    if pintarEsperas() and not relogioPocoes then
+        relogioPocoes = cycleEvent(function()
+            if not pintarEsperas() then
+                removeEvent(relogioPocoes)
+                relogioPocoes = nil
+            end
+        end, 200)
+    end
+end
+
 function atualizarPocoes()
     if not barra or not g_game.isOnline() then
         return
@@ -118,6 +159,7 @@ function atualizarPocoes()
         w:getChildById('tecla'):setVisible(teclas[i] ~= '' and not g_platform.isMobile())
         w:setTooltip(nomeDoItem(id) .. '\n' .. tr('Arraste uma poção para cá ou clique com o botão direito para trocar.'))
     end
+    pintarEsperas()
 end
 
 local function escolherPocao(i, id)
@@ -141,6 +183,11 @@ function usarPocao(i)
     local id = pocoesDoPersonagem()[i]
     if quantas(id) == 0 then
         modules.game_textmessage.displayFailureMessage(tr('Você não tem mais: %s.', nomeDoItem(id)))
+        return
+    end
+    local falta = (esperaPocao[TIPO_POCAO[id]] or 0) - g_clock.millis()
+    if falta > 0 then
+        modules.game_textmessage.displayFailureMessage(tr('Espere %d s para a próxima poção.', math.ceil(falta / 1000)))
         return
     end
     g_game.useInventoryItemWith(id, jogador, -1)
@@ -524,6 +571,11 @@ function iniciarBarra()
 end
 
 function terminarBarra()
+    if relogioPocoes then
+        removeEvent(relogioPocoes)
+        relogioPocoes = nil
+    end
+    esperaPocao = { vida = 0, mana = 0 }
     desligarTeclas()
     pararDeMover()
     fecharJanela()

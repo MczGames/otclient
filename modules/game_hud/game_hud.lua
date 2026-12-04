@@ -1157,7 +1157,71 @@ local function aoIniciarJogo()
     eventoIcones = scheduleEvent(repetir, 200)
 end
 
+-- ------------------------------------------------------------------ efeitos de pocao
+
+-- Pocao de vida ou de mana correndo (curam em 30 s desde 03/12/2026; servidor lib/core/pocoes.lua). O livro de magias recebe
+-- "pocao_efeito" e chama aqui: um icone por tipo ao lado da vida, com os segundos que faltam. Tomar outra do mesmo tipo troca.
+local CORES_EFEITO = { vida = '#ff8a7a', mana = '#8ab4ff' }
+local efeitos, relogioEfeitos = {}, nil -- [tipo] = { w, fim }
+
+local function pintarEfeitos()
+    local agora, algum = g_clock.millis(), false
+    for tipo, e in pairs(efeitos) do
+        local falta = e.fim - agora
+        if falta <= 0 or e.w:isDestroyed() then
+            if not e.w:isDestroyed() then
+                e.w:destroy()
+            end
+            efeitos[tipo] = nil
+        else
+            e.w:getChildById('tempo'):setText(tostring(math.ceil(falta / 1000)))
+            algum = true
+        end
+    end
+    return algum
+end
+
+local function limparEfeitos()
+    if relogioEfeitos then
+        removeEvent(relogioEfeitos)
+        relogioEfeitos = nil
+    end
+    for tipo, e in pairs(efeitos) do
+        if not e.w:isDestroyed() then
+            e.w:destroy()
+        end
+    end
+    efeitos = {}
+end
+
+function efeitoPocao(tipo, itemId, ms)
+    local caixa = hud and hud:getChildById('efeitos')
+    if not caixa or not CORES_EFEITO[tipo] then
+        return
+    end
+    local e = efeitos[tipo]
+    if not e or e.w:isDestroyed() then
+        e = { w = g_ui.createWidget('HudEfeito', caixa) }
+        efeitos[tipo] = e
+    end
+    if itemId then
+        e.w:getChildById('item'):setItemId(itemId)
+    end
+    e.w:getChildById('tempo'):setColor(CORES_EFEITO[tipo])
+    e.w:setTooltip(tipo == 'vida' and tr('Poção de vida curando') or tr('Poção de mana recuperando'))
+    e.fim = g_clock.millis() + (tonumber(ms) or 0)
+    if pintarEfeitos() and not relogioEfeitos then
+        relogioEfeitos = cycleEvent(function()
+            if not pintarEfeitos() then
+                removeEvent(relogioEfeitos)
+                relogioEfeitos = nil
+            end
+        end, 250)
+    end
+end
+
 local function aoSairDoJogo()
+    limparEfeitos()
     fecharSubmenu()
     fecharLoja()
 end

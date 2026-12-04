@@ -611,6 +611,8 @@ local function aoReceber(protocolo, opcode, d)
             end
         end
         trocaAte = (tonumber(d.troca_ms) or 0) > 0 and (t + d.troca_ms) or 0
+        esperaDaPocao('vida', d.pocao_vida_ms)
+        esperaDaPocao('mana', d.pocao_mana_ms)
         atualizarJanela()
         atualizarHud()
         if algumaRecarga() then
@@ -640,6 +642,12 @@ local function aoReceber(protocolo, opcode, d)
         end
         atualizarHud()
         iniciarRelogio()
+    elseif d.acao == 'pocao' then
+        esperaDaPocao(d.tipo, d.recarga_ms)
+    elseif d.acao == 'pocao_efeito' then
+        if modules.game_hud and modules.game_hud.efeitoPocao then
+            modules.game_hud.efeitoPocao(d.tipo, tonumber(d.item), tonumber(d.efeito_ms))
+        end
     elseif d.acao == 'recusa' then
         local texto = d.mensagem or d.motivo or tr('Pedido recusado.')
         if d.motivo == 'versao' then
