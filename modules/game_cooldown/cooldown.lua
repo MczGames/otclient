@@ -312,4 +312,9 @@ function setSpellGroupCooldownsVisible(visible)
         cooldownWindow:hide()
         cooldownWindow:setHeight(10)
     end
+    -- a barra de status (game_healthcircle) fica ao lado da barra de recargas quando ela aparece
+    local barra = modules.game_healthcircle and modules.game_healthcircle.StatusIconBar
+    if barra and barra.updatePosition then
+        addEvent(barra.updatePosition)
+    end
 end

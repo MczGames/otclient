@@ -344,6 +344,10 @@ private:
     // walk related
     uint8_t m_walkAnimationPhase{ 0 };
     uint8_t m_walkedPixels{ 0 };
+    // quadro pela distancia (g_game.setWalkFramePixels): pixels andados desde o inicio da caminhada continua e os ja
+    // contados no passo atual
+    int m_walkPhasePixels{ 0 };
+    uint8_t m_walkPhaseStepPixels{ 0 };
 
     uint8_t m_exactSize{ 0 };
 

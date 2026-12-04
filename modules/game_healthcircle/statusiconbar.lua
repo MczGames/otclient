@@ -19,6 +19,10 @@ local config = {
 local SETTINGS_FILE = '/settings_conditions_hud.json'
 local DECORATIVE_CHILD_COUNT = 0
 local sobrepeso = false
+-- Comida: o servidor manda os segundos que faltam (regeneracao "padrao" do motor, ver actions/comidas.lua); aqui o tempo
+-- corre sozinho entre um pacote e outro. nil = o cliente nao sabe o tempo de comida (usa o estado Hungry do motor).
+local fimComida = nil
+local eventoComida = nil
 local SELECTED_COLOR = '#585858'
 local ROW_COLOR_ODD = '#484848'
 local ROW_COLOR_EVEN = '#414141'
@@ -487,11 +491,12 @@ function StatusIconBar.isConditionActive(player, condition, states)
         return emblem ~= 0
     end
 
-    if condition.id == 'condition_hungry' then
-        local regenTime = safeCall(player, 'getRegenerationTime')
-        if regenTime ~= nil and regenTime == 0 then
-            return true
-        end
+    if condition.id == 'condition_alimentado' then
+        return fimComida ~= nil and fimComida > g_clock.millis()
+    end
+
+    if condition.id == 'condition_hungry' and fimComida ~= nil then
+        return fimComida <= g_clock.millis()
     end
 
     if condition.id == 'condition_restingarea' then
@@ -567,25 +572,67 @@ function StatusIconBar.clearAll()
     end
 end
 
--- Altura ocupada entre as magias e a mensagem de status (game_textmessage); 0 com a barra vazia.
+-- Barra de status na mesma linha da barra de recargas (acima das hotkeys), encostada na ponta direita dela.
+local aoLadoDasRecargas = false
+
+-- Altura ocupada entre as magias e a mensagem de status (game_textmessage); 0 com a barra vazia ou ao lado das recargas.
 function StatusIconBar.altura()
-    if not statusIconPanel or not statusIconPanel:isExplicitlyVisible() then
+    if aoLadoDasRecargas or not statusIconPanel or not statusIconPanel:isExplicitlyVisible() then
         return 0
     end
     return statusIconPanel:getHeight() + config.folga
+end
+
+-- A barra de recargas (game_cooldown) aparece acima das hotkeys, no painel raiz do HUD?
+local function barraDeRecargas()
+    local recarga = modules.game_cooldown and modules.game_cooldown.cooldownWindow
+    local raiz = modules.game_interface.getRootPanel()
+    if recarga and not recarga:isDestroyed() and recarga:isVisible() and recarga:getHeight() > 0
+        and recarga:getParent() == raiz then
+        return recarga, raiz
+    end
+end
+
+-- Volta a barra para o mapa, centralizada (sem o HUD ou sem a barra de recargas).
+local function voltarAoMapa()
+    if not aoLadoDasRecargas then
+        return
+    end
+    aoLadoDasRecargas = false
+    statusIconPanel:setParent(mapPanel)
+    statusIconPanel:breakAnchors()
+    statusIconPanel:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+    statusIconPanel:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+    statusIconPanel:setMarginRight(0)
 end
 
 function StatusIconBar.updatePosition()
     if not statusIconPanel then
         return
     end
-    -- HUD do PC: acima do rodape (barra de magias, vida e mana e recargas)
+    -- HUD do PC: ao lado da barra de recargas, ou acima do rodape (barra de magias, vida e mana) se ela nao aparece
     local hud = modules.game_hud
     local topo = hud and hud.topoDoRodape and hud.topoDoRodape()
     if topo then
+        local recarga, raiz = barraDeRecargas()
+        if recarga then
+            if not aoLadoDasRecargas then
+                aoLadoDasRecargas = true
+                statusIconPanel:setParent(raiz)
+                statusIconPanel:breakAnchors()
+                statusIconPanel:addAnchor(AnchorVerticalCenter, recarga:getId(), AnchorVerticalCenter)
+                statusIconPanel:addAnchor(AnchorRight, recarga:getId(), AnchorRight)
+                statusIconPanel:setMarginBottom(0)
+                statusIconPanel:setMarginRight(2)
+            end
+            statusIconPanel:raise()
+            return
+        end
+        voltarAoMapa()
         statusIconPanel:setMarginBottom(topo + config.folga)
         return
     end
+    voltarAoMapa()
     local livro = modules.game_livromagias
     local margem = livro and livro.margemHud and livro.margemHud()
     margem = margem and (margem - config.folga - statusIconPanel:getHeight()) or config.margemPadrao
@@ -644,6 +691,7 @@ function StatusIconBar.refreshIcons()
         container:setTooltip(condition.tooltip or '')
         applyIconWidgetStyle(container, condition)
     end
+    StatusIconBar.atualizarComida()
 
     for index, condition in ipairs(activeConditions) do
         local container = activeIcons[condition.id]
@@ -684,17 +732,66 @@ function StatusIconBar.onEmblemChange()
     StatusIconBar.refreshIcons()
 end
 
+-- Le do personagem os segundos de comida que faltam (o motor manda a cada pacote de atributos).
+local function lerComida()
+    local player = g_game.getLocalPlayer()
+    local segundos = player and safeCall(player, 'getRegenerationTime')
+    fimComida = segundos ~= nil and (g_clock.millis() + segundos * 1000) or nil
+end
+
+local function textoTempo(ms)
+    local s = math.ceil(ms / 1000)
+    if s >= 60 then
+        return math.floor(s / 60) .. 'm'
+    end
+    return s .. 's'
+end
+
+-- Icone de alimentado: o tempo que falta embaixo dele e na dica; ao acabar, a barra troca para o de fome.
+function StatusIconBar.atualizarComida()
+    if eventoComida then
+        removeEvent(eventoComida)
+        eventoComida = nil
+    end
+    local container = activeIcons['condition_alimentado']
+    if not container or not fimComida then
+        return
+    end
+    local restante = fimComida - g_clock.millis()
+    if restante <= 0 then
+        return StatusIconBar.refreshIcons()
+    end
+    local tempo = container:getChildById('tempo') or g_ui.createWidget('StatusIconTempo', container)
+    tempo:setText(textoTempo(restante))
+    local s = math.ceil(restante / 1000)
+    container:setTooltip(string.format('Alimentado: regenerando vida e mana.\nFaltam %d:%02d. S\243 d\225 para comer de novo quando acabar.',
+        math.floor(s / 60), s % 60))
+    -- acorda na virada do proximo segundo
+    eventoComida = scheduleEvent(StatusIconBar.atualizarComida, (restante % 1000) + 20)
+end
+
 function StatusIconBar.onRegenerationChange()
+    lerComida()
     StatusIconBar.refreshIcons()
 end
 
 function StatusIconBar.onGameStart()
+    lerComida()
     StatusIconBar.refreshIcons()
     StatusIconBar.updatePosition()
 end
 
+local function pararComida()
+    if eventoComida then
+        removeEvent(eventoComida)
+        eventoComida = nil
+    end
+    fimComida = nil
+end
+
 function StatusIconBar.onGameEnd()
     sobrepeso = false
+    pararComida()
     StatusIconBar.clearAll()
 end
 
@@ -742,11 +839,13 @@ function StatusIconBar.terminate()
     })
 
     cancelHudRetryEvents()
+    pararComida()
     StatusIconBar.clearAll()
 
     if statusIconPanel then
         statusIconPanel:destroy()
         statusIconPanel = nil
+        aoLadoDasRecargas = false
     end
 
     ConditionsHUD.listWidget = nil

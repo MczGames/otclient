@@ -479,14 +479,12 @@ ConditionIcons = {
         state = PlayerStates.Hungry,
         clip = 32,
         name = "hungry",
-        path = 'images/conditions/player-state-flags-client-02.png',
+        path = 'images/conditions/fome.png',
         id = 'condition_hungry',
-        visibleHud = false,
+        visibleHud = true,
         visibleBar = true,
         tooltipBar = tr('You are hungry'),
-        tooltip = tr(
-            "Com fome, o personagem n\227o regenera vida nem energia.\nComa algo: o Comerciante vende marmita, onigiri, lanche,\nch\225 gelado e bebida energ\233tica."
-        )
+        tooltip = "Com fome: o personagem n\227o regenera vida nem mana.\nComa algo para voltar a regenerar."
     },
     -- Hidden entries for specific states not in top 35
     [36] = { state = PlayerStates.ManaShield, clip = 5, tooltip = tr('You are protected by a magic shield'),  id = 'condition_magic_shield', hidden = true },
@@ -498,6 +496,9 @@ ConditionIcons = {
     [42] = { state = PlayerStates.Rewards, clip = 30, tooltip = tr('Rewards'),  id = 'condition_Rewards', hidden = true },
     -- Fusion Legacy: carga do inventario em 100% ou mais (game_inventario avisa a barra de status)
     [43] = { name = 'sobrepeso', path = 'images/conditions/sobrepeso.png', id = 'condition_sobrepeso', tooltip = '',
+        visibleHud = true, visibleBar = false },
+    -- Fusion Legacy: comida ativa (regenerando); o icone mostra o tempo que falta (game_healthcircle/statusiconbar)
+    [44] = { name = 'alimentado', path = 'images/conditions/alimentado.png', id = 'condition_alimentado', tooltip = '',
         visibleHud = true, visibleBar = false },
 }
 
