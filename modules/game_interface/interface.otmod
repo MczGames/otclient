@@ -75,6 +75,7 @@ Module
     - game_atributos
     - game_eventoglobal
     - game_hud
+    - game_passo
 
   @onLoad: init()
   @onUnload: terminate()
