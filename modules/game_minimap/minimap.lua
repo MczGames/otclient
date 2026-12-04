@@ -239,6 +239,9 @@ function mapController:onGameStart()
     if modules.game_guiamissoes and modules.game_guiamissoes.camada then
         modules.game_guiamissoes.camada(self.ui.minimapBorder.minimap)
     end
+    if modules.game_coleta and modules.game_coleta.camadaMarcas then -- onde coletar o recurso marcado na Enciclopedia
+        modules.game_coleta.camadaMarcas(self.ui.minimapBorder.minimap)
+    end
     atualizarBotaoZonas()
 end
 

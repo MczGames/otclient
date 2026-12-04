@@ -392,6 +392,20 @@ function Cyclopedia.centralizarNoJogador()
     trocarAndar(pos.z)
 end
 
+-- Abre a aba do mapa olhando para pos (o botao Marcar no mapa da aba Itens). A vista deixa de acompanhar o personagem ate o
+-- botao de centralizar.
+function Cyclopedia.mostrarNoMapa(pos)
+    if not pos or not Cyclopedia.openTab('map') or not UI or UI:isDestroyed() or not UI.MapBase then
+        return
+    end
+    local minimapWidget = UI.MapBase.minimap
+    minimapWidget:setCameraPosition({ x = pos.x, y = pos.y, z = pos.z })
+    trocarAndar(pos.z)
+    if modules.game_coleta and modules.game_coleta.camadaMarcas then -- as marcas do andar novo aparecem ja
+        modules.game_coleta.camadaMarcas(minimapWidget)
+    end
+end
+
 -- aceita "1080, 2496, 7", "1080 2496 7", "(1080,2496,7)" ou so "x, y" (fica no andar que o mapa mostra)
 local function lerCoordenada(texto)
     local n = {}
@@ -597,6 +611,9 @@ function Cyclopedia.loadMap()
     criarNomesDoMundo(minimapWidget)
     if modules.game_guiamissoes and modules.game_guiamissoes.camada then -- missoes: icones e areas
         modules.game_guiamissoes.camada(minimapWidget)
+    end
+    if modules.game_coleta and modules.game_coleta.camadaMarcas then -- onde coletar o recurso marcado na aba Itens
+        modules.game_coleta.camadaMarcas(minimapWidget)
     end
     configurarFerramentas()
 
