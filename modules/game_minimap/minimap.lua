@@ -229,7 +229,9 @@ function mapController:onGameStart()
     end
 
     self.ui.minimapBorder.minimap:load()
-    ligarMapaHd(self.ui.minimapBorder.minimap)
+    -- 03/12/2026: o preenchimento voltou a ser uma cor por tile (o Robson pediu); molduras e botoes seguem em HD.
+    -- O mapa HD (ligarMapaHd) continua na Enciclopedia; para voltar a usa-lo aqui, troque esta linha por ligarMapaHd(...).
+    self.ui.minimapBorder.minimap:setSatelliteMode(false)
     pontosDeBoss(self.ui.minimapBorder.minimap)
     if modules.game_zonas and modules.game_zonas.camadaZonas then
         modules.game_zonas.camadaZonas(self.ui.minimapBorder.minimap)
