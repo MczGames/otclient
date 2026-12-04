@@ -555,6 +555,9 @@ void Creature::walk(const Position& oldPos, const Position& newPos)
     m_walking = true;
     m_walkTimer.restart();
     m_walkedPixels = 0;
+    m_walkPhaseStepPixels = 0;
+    if (m_walkAnimationPhase == 0) // parado: a caminhada nova comeca no primeiro quadro
+        m_walkPhasePixels = 0;
 
     // no direction need to be changed when the walk ends
     m_walkTurnDirection = Otc::InvalidDirection;
@@ -732,6 +735,13 @@ void Creature::updateWalkAnimation()
         return;
     }
 
+    // quadro pela distancia andada (opcao do Fusion Legacy; 0 = desligado)
+    const bool vertical = m_direction == Otc::North || m_direction == Otc::South;
+    if (const int framePixels = g_game.getWalkFramePixelsFor(m_outfit.getId(), vertical); framePixels > 0) {
+        m_walkAnimationPhase = 1 + (m_walkPhasePixels / framePixels) % footAnimPhases;
+        return;
+    }
+
     int minFootDelay = 20;
     const int maxFootDelay = footAnimPhases > 2 ? 80 : 205;
     int footAnimDelay = footAnimPhases;
@@ -844,6 +854,11 @@ void Creature::updateWalk()
     m_walkedPixels = std::max<int>(m_walkedPixels, totalPixelsWalked);
 
     const auto oldWalkOffset = m_walkOffset;
+
+    if (m_walkedPixels > m_walkPhaseStepPixels) {
+        m_walkPhasePixels += m_walkedPixels - m_walkPhaseStepPixels;
+        m_walkPhaseStepPixels = m_walkedPixels;
+    }
 
     updateWalkAnimation();
     updateWalkOffset(m_walkedPixels);

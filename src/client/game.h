@@ -320,6 +320,28 @@ public:
     // otclient only
     void changeMapAwareRange(uint8_t xrange, uint8_t yrange);
 
+    // Fusion Legacy (teste, 04/12/2026): troca o quadro de andar pela distancia andada (px por quadro) em vez do tempo.
+    // 0 = como antes (quadro por tempo). Com um valor (ex.: 16), o desenho que recua o pe de apoio esse tanto por quadro
+    // deixa o pe parado no chao em qualquer velocidade.
+    void setWalkFramePixels(const int pixels) { m_walkFramePixels = std::max<int>(0, pixels); }
+    int getWalkFramePixels() const { return m_walkFramePixels; }
+    // valor proprio para andar no norte e no sul (0 = o mesmo do horizontal): os desenhos de perfil ja trazem a passada
+    // lateral, os de frente e de costas nao recuam o pe na vertical
+    void setWalkFramePixelsVertical(const int pixels) { m_walkFramePixelsVertical = std::max<int>(0, pixels); }
+    int getWalkFramePixelsVertical() const { return m_walkFramePixelsVertical; }
+    // valor proprio de um looktype (o desenho de cada outfit tem a sua passada); 0 tira o valor proprio
+    void setOutfitWalkFramePixels(const uint16_t lookType, const int pixels)
+    {
+        if (pixels > 0) m_outfitWalkFramePixels[lookType] = pixels;
+        else m_outfitWalkFramePixels.erase(lookType);
+    }
+    int getWalkFramePixelsFor(const uint16_t lookType, const bool vertical = false) const
+    {
+        const auto it = m_outfitWalkFramePixels.find(lookType);
+        if (it != m_outfitWalkFramePixels.end()) return it->second;
+        return vertical && m_walkFramePixelsVertical > 0 ? m_walkFramePixelsVertical : m_walkFramePixels;
+    }
+
     // dynamic support for game features
     void enableFeature(const Otc::GameFeature feature) { m_features.set(feature, true); }
     void disableFeature(const Otc::GameFeature feature) { m_features.set(feature, false); }
@@ -533,6 +555,9 @@ private:
     std::string m_clientSignature;
     std::vector<uint8_t > m_gmActions;
     std::bitset<Otc::LastGameFeature> m_features;
+    int m_walkFramePixels{ 0 };
+    int m_walkFramePixelsVertical{ 0 };
+    std::unordered_map<uint16_t, int> m_outfitWalkFramePixels;
 
     stdext::map<int, ContainerPtr> m_containers;
     stdext::map<int, Vip> m_vips;

@@ -1,0 +1,8 @@
+Module
+  name: game_passo
+  description: Fusion Legacy - troca o quadro de andar pela distancia andada (pe de apoio desliza menos). Ver game_passo.lua.
+  author: Fusion Legacy
+  sandboxed: true
+  scripts: [ game_passo ]
+  @onLoad: init()
+  @onUnload: terminate()
