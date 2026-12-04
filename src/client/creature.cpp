@@ -436,24 +436,33 @@ void Creature::internalDraw(Point dest, const Color& color)
             const bool useFramebuffer = !replaceColorShader && hasShader() && g_shaders.getShaderById(m_shaderId)->useFramebuffer();
 
             const auto& drawCreature = [&](const Point& dest) {
+                // mmo-jjk: outfit com 4 ou 5 padroes Y = o y 3 e a "pose do addon 2" (ex.: Guardiao 191 com o braco
+                // estendido segurando a cruz). Com o addon 2 ativo, o corpo (y 0) e trocado por essa pose e, se houver
+                // o y 4, o addon 1 tambem (o elmo acompanhando a cabeca da pose). Os y 3 e 4 nunca sao addons.
+                const int numAddonPatterns = std::min<int>(getNumPatternY(), 3);
+                const bool poseAddon2 = getNumPatternY() > 3 && (m_outfit.getAddons() & 2);
+                const bool addon1NaPose = poseAddon2 && getNumPatternY() > 4;
+
                 // yPattern => creature addon
-                for (int yPattern = 0; yPattern < getNumPatternY(); ++yPattern) {
+                for (int yPattern = 0; yPattern < numAddonPatterns; ++yPattern) {
                     // continue if we dont have this addon
                     if (yPattern > 0 && !(m_outfit.getAddons() & (1 << (yPattern - 1))))
                         continue;
+
+                    const int y = (yPattern == 0 && poseAddon2) ? 3 : (yPattern == 1 && addon1NaPose) ? 4 : yPattern;
 
                     if (!replaceColorShader && hasShader() && !useFramebuffer) {
                         g_drawPool.setShaderProgram(g_shaders.getShaderById(m_shaderId), true/*, shaderAction*/);
                     }
 
-                    datType->draw(dest, 0, m_numPatternX, yPattern, m_numPatternZ, animationPhase, color);
+                    datType->draw(dest, 0, m_numPatternX, y, m_numPatternZ, animationPhase, color);
 
                     if (m_drawOutfitColor && !replaceColorShader && getLayers() > 1) {
                         g_drawPool.setCompositionMode(CompositionMode::MULTIPLY);
-                        datType->draw(dest, SpriteMaskYellow, m_numPatternX, yPattern, m_numPatternZ, animationPhase, m_outfit.getHeadColor());
-                        datType->draw(dest, SpriteMaskRed, m_numPatternX, yPattern, m_numPatternZ, animationPhase, m_outfit.getBodyColor());
-                        datType->draw(dest, SpriteMaskGreen, m_numPatternX, yPattern, m_numPatternZ, animationPhase, m_outfit.getLegsColor());
-                        datType->draw(dest, SpriteMaskBlue, m_numPatternX, yPattern, m_numPatternZ, animationPhase, m_outfit.getFeetColor());
+                        datType->draw(dest, SpriteMaskYellow, m_numPatternX, y, m_numPatternZ, animationPhase, m_outfit.getHeadColor());
+                        datType->draw(dest, SpriteMaskRed, m_numPatternX, y, m_numPatternZ, animationPhase, m_outfit.getBodyColor());
+                        datType->draw(dest, SpriteMaskGreen, m_numPatternX, y, m_numPatternZ, animationPhase, m_outfit.getLegsColor());
+                        datType->draw(dest, SpriteMaskBlue, m_numPatternX, y, m_numPatternZ, animationPhase, m_outfit.getFeetColor());
                         g_drawPool.resetCompositionMode();
                     }
                 }
