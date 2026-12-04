@@ -139,29 +139,33 @@ BarraEngrenagem < UIButton
     background-color: #6a5cffd0
 
 // Modos de combate colados a esquerda da barra (barra.lua, PC): parado, seguir e modo seguro.
+// Coluna com a moldura dos botoes do HUD (botao_topo) e icones proprios (tools/assets/icones_menu.py, combate_*).
 BarraCombate < UIWidget
-  height: 26
+  width: 24
   margin-right: 6
   focusable: false
   phantom: true
   layout:
-    type: horizontalBox
+    type: verticalBox
     spacing: 3
 
 BarraCombateBotao < UIButton
-  size: 26 26
-  icon-size: 20 20
+  size: 24 24
+  image-source: /modules/game_hud/images/botao_topo
+  image-clip: 0 0 38 38
+  icon-size: 18 18
   icon-offset: 3 3
-  background-color: #10142cd8
-  border-width: 1
-  border-color: #6a5cffa0
+  icon-color: #ffffffa0
   focusable: false
   phantom: false
-  $hover:
-    border-color: #f2c14e
+  $hover !disabled:
+    image-clip: 38 0 38 38
+    icon-color: #ffffff
   $on:
-    background-color: #6a5cffd0
-    border-color: #f2c14e
+    image-clip: 76 0 38 38
+    icon-color: #ffffff
+  $pressed:
+    image-clip: 76 0 38 38
 
 BarraMover < UIButton
   background-color: #10142cc0
