@@ -91,6 +91,14 @@ EstacaoJanela < MainWindow
     text-auto-resize: true
     color: #f2c14e
 
+  Label
+    id: bonus
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    text-auto-resize: true
+    color: #8fd16a
+    visible: false
+
   Panel
     id: tiers
     anchors.top: profissao.bottom
