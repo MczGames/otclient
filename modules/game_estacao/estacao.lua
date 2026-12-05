@@ -1,14 +1,16 @@
 -- Janela das estacoes de fabricacao: consumiveis (M1) e refino e fabricacao de equipamento (M2 da economia dos jogadores). Quem
 -- decide e o servidor (datapack lib/economia/servicos/estacao.lua, opcode estendido 135 v1, docs/protocolo.md do mmo-jjk): o
 -- cliente so mostra as receitas e pede. Servidor -> cliente: "estado" (as receitas de um tier, com o encantamento escolhido) e
--- "recusa". Cliente -> servidor: "1 abrir [tier] [encantamento]", "1 fabricar <receita> <vezes> [encantamento]" e, na estacao de
--- guilda, "1 gestao <alimentar|taxa|acesso> [valor] [tier] [encantamento]". Abre ao usar a
--- estacao no mapa; fecha sozinha ao se afastar.
+-- "recusa" e "ficha" (o que sai da receita: nivel, classe, atributos...). Cliente -> servidor: "1 abrir [tier] [encantamento]",
+-- "1 fabricar <receita> <vezes> [encantamento]", "1 ver <receita> [encantamento]" e, na estacao de guilda,
+-- "1 gestao <alimentar|taxa|acesso> [valor] [tier] [encantamento]". Abre ao usar a estacao no mapa (ou um tile da base dela);
+-- fecha sozinha ao se afastar.
 local OPCODE = 135
 local LONGE = 3 -- tiles da posicao em que abriu: mais que isso, a janela fecha
 
 local janela, dados, escolhida, origem = nil, nil, nil, nil
 local fabricando = false -- esperando a resposta de um "fabricar" (a troca de aba tambem devolve um estado)
+local fichas, pedidas = {}, {} -- ficha do que sai, por "receita:encantamento" (a definicao do item nao muda na sessao)
 local VERMELHO, BRANCO, VERDE = '#ff5a4a', '#ffffff', '#7fd18a'
 
 local function enviar(texto)
@@ -63,13 +65,51 @@ local function mensagem(texto, cor)
     m:setColor(cor or '#9fa6b2')
 end
 
+-- Ficha do que sai (pedido do Robson de 05/12/2026): as linhas da janela do Olhar, pedidas ao servidor na primeira vez.
+-- campo (l[3]): "Rotulo = valor" (Tier, Nivel, Classe, Atributos, Peso, Descricao); sem campo e um atributo, recuado.
+local function chaveFicha(r)
+    return string.format('%s:%d', tostring(r.id), tonumber(r.enc) or 0)
+end
+
+local function pintarFicha(r)
+    local painel = janela:recursiveGetChildById('fichaLinhas')
+    painel:destroyChildren()
+    if not r then
+        return
+    end
+    local linhas = fichas[chaveFicha(r)]
+    if not linhas then
+        g_ui.createWidget('EstacaoFichaAtributo', painel):setText(tr('Carregando...'))
+        if not pedidas[chaveFicha(r)] then
+            pedidas[chaveFicha(r)] = true
+            enviar(string.format('ver %s %d', r.id, tonumber(r.enc) or 0))
+        end
+        return
+    end
+    for _, l in ipairs(linhas) do
+        local rotulo, valor, campo = tostring(l[1] or ''), tostring(l[2] or ''), l[3] == true
+        local w = g_ui.createWidget(campo and 'EstacaoFichaCampo' or 'EstacaoFichaAtributo', painel)
+        if campo then
+            local branco = valor ~= '' and string.format('{ %s, #ffffff}', (valor:gsub('[{}]', ''))) or ''
+            w:setColoredText(string.format('{%s =, #f2c14e}%s', (rotulo:gsub('[{},]', '')), branco))
+        else
+            w:setText(rotulo ~= '' and (rotulo .. ': ' .. valor) or valor)
+        end
+    end
+end
+
 -- Detalhe da receita escolhida, para "n" vezes.
 local function pintarDetalhe()
     local r = receitaPorId(escolhida)
     local d = janela:getChildById('detalhe')
     d:setVisible(r ~= nil)
+    janela:getChildById('ficha'):setVisible(r ~= nil)
     if not r then
         return
+    end
+    if janela.fichaDe ~= chaveFicha(r) then -- a ficha so muda com a receita (nao a cada "vezes")
+        janela.fichaDe = chaveFicha(r)
+        pintarFicha(r)
     end
     local n = vezes()
     d:getChildById('item'):setItemId(tonumber(r.item) or 0)
@@ -285,6 +325,7 @@ local function aoReceber(protocolo, opcode, d)
     if d.acao == 'estado' then
         local mesma = dados and dados.estacao == d.estacao and janela:isVisible()
         dados = d
+        pedidas = {} -- um "ver" que o limite do servidor descartou volta a ser pedido
         if not mesma then
             escolhida = nil
             mensagem('')
@@ -299,6 +340,13 @@ local function aoReceber(protocolo, opcode, d)
             mensagem(tr('Pronto.'), VERDE)
         end
         fabricando = false
+    elseif d.acao == 'ficha' then
+        local chave = string.format('%s:%d', tostring(d.receita), tonumber(d.enc) or 0)
+        fichas[chave] = type(d.linhas) == 'table' and d.linhas or {}
+        local r = receitaPorId(escolhida)
+        if r and chaveFicha(r) == chave then
+            pintarFicha(r)
+        end
     elseif d.acao == 'recusa' and janela:isVisible() then
         fabricando = false
         mensagem(tostring(d.mensagem or ''), VERMELHO)
@@ -317,6 +365,7 @@ end
 local function aoSair()
     fechar()
     dados, escolhida = nil, nil
+    fichas, pedidas = {}, {}
 end
 
 function init()
