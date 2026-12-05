@@ -3,8 +3,10 @@
 --   {"acao":"iniciou","nome","cargas","max","tempo","ferramenta","dur","durmax","item"}     item: o que o ponto rende
 --   {"acao":"ciclo", ...os mesmos, "itemNome","qtd","xp"}     um ciclo terminou e o proximo ja comecou
 --   {"acao":"parou","motivo","texto"}
--- Cliente -> servidor: "1 parar". Comecar e o uso normal do ponto.
+--   {"acao":"corpos","ids":[...]}     corpos de bicho de caca: o clique direito esfola (resposta a "1 corpos")
+-- Cliente -> servidor: "1 parar" e, ao entrar, "1 corpos". Comecar e o uso normal do ponto.
 local OPCODE = 134
+local esfolaveis = {} -- [id do corpo] = true
 local PASSO = 40             -- ms entre dois desenhos da barra
 local DURA_MOTIVO = 2600     -- ms com o motivo da parada na tela
 
@@ -143,18 +145,41 @@ local function aoReceber(protocolo, opcode, d)
         end
     elseif d.acao == 'parou' then
         parou(tostring(d.texto or ''))
+    elseif d.acao == 'corpos' then
+        esfolaveis = {}
+        for _, id in pairs(type(d.ids) == 'table' and d.ids or {}) do
+            esfolaveis[tonumber(id) or 0] = true
+        end
     end
+end
+
+-- O corpo no chao e de bicho de caca? O clique direito manda "abrir" nele (o servidor esfola), e nao o saque rapido
+-- (game_interface, modo "saque no botao direito"; pedido do Robson, 05/12/2026).
+function esfolavel(thing)
+    return thing ~= nil and thing:isItem() and esfolaveis[thing:getId()] == true
+end
+
+local function pedirCorpos()
+    enviar('corpos')
+end
+
+local function aoSair()
+    esfolaveis = {}
+    esconder()
 end
 
 function init()
     g_ui.importStyle('coleta')
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
-    connect(g_game, { onGameEnd = esconder })
+    connect(g_game, { onGameStart = pedirCorpos, onGameEnd = aoSair })
+    if g_game.isOnline() then
+        pedirCorpos()
+    end
     iniciarOndeColetar()
 end
 
 function terminate()
-    disconnect(g_game, { onGameEnd = esconder })
+    disconnect(g_game, { onGameStart = pedirCorpos, onGameEnd = aoSair })
     terminarOndeColetar()
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     esconder()

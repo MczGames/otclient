@@ -1330,6 +1330,10 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                             -- For depot chests, lockers, depot boxes, inbox, etc., always open them
                             g_game.open(useThing)
                             return true
+                        elseif modules.game_coleta and modules.game_coleta.esfolavel and modules.game_coleta.esfolavel(useThing) then
+                            -- Corpo de bicho de caca: "abrir" e o servidor esfola (o saque rapido nao passa pela Action)
+                            g_game.open(useThing)
+                            return true
                         elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
                             -- For containers in the world, quickloot
                             g_game.sendQuickLoot(1, useThing)
