@@ -59,6 +59,15 @@
     .panelBotons {height: 35px;  margin-bottom: 15px; --focusable: false; width: 175px; margin-left: 15px;}
     .npc-button { width: 19px; height: 19px; --icon-source: /game_npctrade/assets/images/icons-npcdialog; margin-right: 2px; }
 
+    /* Filtros da loja (Fusion Legacy, 04/12/2026): no vazio abaixo do NPC. Controlador: controllers/npc_filtros.lua */
+    .painelFiltros { width: 176px; height: 262px; margin-top: 80px; margin-left: 12px; display: block; }
+    .filtroTitulo { display: block; height: 14px; margin-top: 4px; margin-left: 1px; }
+    .gradeTipos { display: block; width: 176px; height: 89px; }
+    .gradeTiers { display: block; width: 176px; height: 43px; }
+    .gradeOrdem { display: block; width: 176px; height: 20px; }
+    .botaoFiltro { --text-wrap: false; }
+    .botaoSoPossiveis { display: block; width: 156px; height: 0px; margin-top: 8px; --text-wrap: false; }
+
     /* ==============================================================================================
        TRADE INTERFACE (RIGHT PANEL)
        ============================================================================================== */
@@ -124,6 +133,32 @@
         <label class="title" placement="top-left">{{self.creatureName}}</label>
         <img class="podium" src="assets/images/backdrop-npcdialog-podestal" placement="top-left" />
         <uicreature id="creatureOutfit" class="creature-display" placement="top-left"></uicreature>
+
+        <!-- Filtros da loja: tipo, tier, ordem e "so o que posso" (controllers/npc_filtros.lua) -->
+        <div id="painelFiltros" class="painelFiltros" placement="top-left" *visible="self.isTradeOpen">
+            <label class="filtroTitulo fontText colorGrey" *text="self.TEXTO_TIPO"></label>
+            <div class="gradeTipos" layout="type: grid; cell-size: 85 20; cell-spacing: 3; num-columns: 2">
+                <button *for="local f in self.FILTROS_TIPO" class="botaoFiltro" *text="f.texto"
+                    *on="self.filtroTipo == f.id" *color="self.filtroTipo == f.id and '#ffd36a' or '#ffffff'" *enabled="(self.contagemTipo[f.id] or 0) > 0"
+                    *tooltip="self:dicaTipo(f)" onclick="self:escolherTipo(f.id)"></button>
+            </div>
+
+            <label class="filtroTitulo fontText colorGrey" *visible="self.temTier" *text="self.TEXTO_TIER"></label>
+            <div class="gradeTiers" *visible="self.temTier" layout="type: grid; cell-size: 42 20; cell-spacing: 3; num-columns: 4">
+                <button *for="local t in self.FILTROS_TIER" class="botaoFiltro" *text="'T' .. t"
+                    *on="self.filtroTier == t" *color="self.filtroTier == t and '#ffd36a' or '#ffffff'" *enabled="(self.contagemTier[t] or 0) > 0"
+                    *tooltip="self:dicaTier(t)" onclick="self:escolherTier(t)"></button>
+            </div>
+
+            <label class="filtroTitulo fontText colorGrey" *text="self.TEXTO_ORDEM"></label>
+            <div class="gradeOrdem" layout="type: grid; cell-size: 56 20; cell-spacing: 4; num-columns: 3">
+                <button *for="local o in self.ORDENS" class="botaoFiltro" *text="o.texto"
+                    *on="self.sortBy == o.id" *color="self.sortBy == o.id and '#ffd36a' or '#ffffff'" onclick="self:escolherOrdem(o.id)"></button>
+            </div>
+
+            <button class="botaoSoPossiveis" *on="self.soPossiveis" *color="self.soPossiveis and '#ffd36a' or '#ffffff'" *text="self:textoSoPossiveis()"
+                onclick="self:alternarSoPossiveis()"></button>
+        </div>
 
 
         <div id="panelBotons" placement="bottom-left" class="panelBotons">
