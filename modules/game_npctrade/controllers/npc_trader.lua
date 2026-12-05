@@ -78,6 +78,7 @@ function controllerNpcTrader:onOpenNpcTrade(items, currencyId, currencyName)
 
         controllerNpcTrader.tradeMode = initialMode
         controllerNpcTrader.searchText = ""
+        controllerNpcTrader:limparFiltros()
         controllerNpcTrader.itemBatchSize = controllerNpcTrader.ITEM_BATCH_SIZE
         controllerNpcTrader.loadedItems = 0
         controllerNpcTrader.currentList = {}
@@ -462,7 +463,8 @@ function controllerNpcTrader:refreshPlayerGoods(skipFilter)
     if display then
         display:setText(tostring(money))
     end
-    if not skipFilter and self.tradeMode == controllerNpcTrader.SELL then
+    -- "so o que posso pagar" depende do ouro: refiltra tambem ao comprar
+    if not skipFilter and (self.tradeMode == controllerNpcTrader.SELL or self.soPossiveis) then
         self:filterTradeList(self.searchText or "")
     end
     if self.selectedItem then
@@ -497,10 +499,14 @@ function controllerNpcTrader:filterTradeList(searchText)
     self.searchText = searchText
     local lowerSearch = searchText:lower()
     local filteredItems = {}
+    self:contarFiltros() -- npc_filtros.lua: tipo e tier de cada item, botoes vazios apagados
 
     for _, item in ipairs(self.allTradeItems) do
         local includeItem = true
         if searchText ~= "" and not item.name:lower():find(lowerSearch, 1, true) then
+            includeItem = false
+        end
+        if includeItem and not self:passaNosFiltros(item) then
             includeItem = false
         end
 
