@@ -74,9 +74,24 @@ EstacaoAba < Button
     color: #f2c14e
     image-color: #6a5cffff
 
+EstacaoFichaCampo < Label
+  text-wrap: true
+  text-vertical-auto-resize: true
+  text-align: topLeft
+  margin-top: 4
+  color: #ffffff
+  phantom: true
+EstacaoFichaAtributo < Label
+  text-wrap: true
+  text-vertical-auto-resize: true
+  text-align: topLeft
+  margin-top: 2
+  margin-left: 12
+  color: #d9d9e6
+  phantom: true
 EstacaoJanela < MainWindow
   id: estacaoWindow
-  size: 700 540
+  size: 920 560
   @onEscape: modules.game_estacao.fechar()
 
   Label
@@ -144,11 +159,48 @@ EstacaoJanela < MainWindow
     step: 40
     pixels-scroll: true
 
+  // ficha do que sai (nivel, classe, atributos...): o servidor manda ao escolher a receita (pedido "ver")
+  UIWidget
+    id: ficha
+    anchors.top: lista.top
+    anchors.right: parent.right
+    anchors.bottom: lista.bottom
+    width: 220
+    margin-left: 8
+    background-color: #00000040
+    border-width: 1
+    border-color: #ffffff14
+    padding: 8
+    Label
+      id: fichaTitulo
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      !text: tr('O que sai')
+      color: #f2c14e
+    ScrollablePanel
+      id: fichaLinhas
+      anchors.top: fichaTitulo.bottom
+      anchors.left: parent.left
+      anchors.right: fichaRolagem.left
+      anchors.bottom: parent.bottom
+      margin-top: 2
+      vertical-scrollbar: fichaRolagem
+      layout:
+        type: verticalBox
+    VerticalScrollBar
+      id: fichaRolagem
+      anchors.top: fichaLinhas.top
+      anchors.bottom: parent.bottom
+      anchors.right: parent.right
+      width: 10
+      step: 20
+      pixels-scroll: true
   UIWidget
     id: detalhe
     anchors.top: lista.top
     anchors.left: rolagem.right
-    anchors.right: parent.right
+    anchors.right: ficha.left
     anchors.bottom: lista.bottom
     margin-left: 12
     background-color: #00000040
