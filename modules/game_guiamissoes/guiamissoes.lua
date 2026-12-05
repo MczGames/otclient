@@ -112,7 +112,7 @@ local function alvoAtual(m, pos)
         return nil
     end
     if aqui then
-        return { t = 'saida', nome = 'SaŸda da caverna', x = aqui.x, y = aqui.y, z = aqui.z }, false
+        return { t = 'saida', nome = 'Sa\237da da caverna', x = aqui.x, y = aqui.y, z = aqui.z }, false
     end
     return nil, false
 end
