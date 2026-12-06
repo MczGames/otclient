@@ -1,0 +1,10 @@
+Module
+  name: game_alturanome
+  description: Nome e barra de vida dos monstros grandes (2 x 2 tiles) acima da cabeca, mesmo quando a imagem do monstro demora a carregar.
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1000
+  dependencies: [ game_interface ]
+  scripts: [ alturanome ]
+  @onLoad: init()
+  @onUnload: terminate()
