@@ -21,6 +21,108 @@ local RISCO = { zona_verde = 'Ao morrer: nao perde nada', zona_amarela = 'Ao mor
     zona_vermelha = 'Ao morrer: cai o inventario e 1 equipamento', zona_preta = 'Ao morrer: cai o inventario e todos os equipamentos' }
 local ZOOM_TATICO = -3
 local taticoLigado, zoomAntes = false, nil
+
+-- Nome comprido em duas linhas (pedido do Adriano em 05/12/2026: nada de nome grande atravessando o mapa). Ate QUEBRA_NOME
+-- letras o nome fica numa linha. Com a faixa de nivel (ou outro "(...)") no fim, o nome fica em cima e a faixa embaixo, se o
+-- nome tiver ate NOME_COM_FAIXA letras. O "Verde 1: Campos Esquecidos" quebra nos dois-pontos. O resto quebra no espaco que deixa
+-- as duas linhas mais parecidas, nunca dentro dos parenteses.
+local QUEBRA_NOME, NOME_COM_FAIXA = 14, 18
+local function duasLinhas(nome)
+    if #nome <= QUEBRA_NOME then
+        return nome
+    end
+    local base, faixa = nome:match('^(.-)%s+(%b())$')
+    if base and #base <= NOME_COM_FAIXA then
+        return base .. '\n' .. faixa
+    end
+    local antes, depois = nome:match('^([^:(]+):%s+(.+)$')
+    if antes then
+        return antes .. '\n' .. depois
+    end
+    local melhor, corte, fundo = nil, nil, 0
+    for i = 1, #nome do
+        local c = nome:sub(i, i)
+        if c == '(' then
+            fundo = fundo + 1
+        elseif c == ')' then
+            fundo = math.max(0, fundo - 1)
+        elseif c == ' ' and fundo == 0 then
+            local largura = math.max(i - 1, #nome - i)
+            if not melhor or largura <= melhor then
+                melhor, corte = largura, i
+            end
+        end
+    end
+    if not corte then
+        return nome
+    end
+    return nome:sub(1, corte - 1) .. '\n' .. nome:sub(corte + 1)
+end
+
+-- Nomes que se cobrem (05/12/2026, mesmo pedido): de longe, lugares vizinhos poem os nomes um em cima do outro. A cada zoom
+-- ou passada do mapa, os nomes entram por ordem de importancia (cidade, caverna, area de caca, regiao e zona, bairro; no
+-- empate, a ordem do mundo_lugares.json). Cada um fica no proprio lugar ou, se ali encostar num nome ja posto, logo acima ou
+-- logo abaixo dele. Sem espaco nos tres, ele se esconde ate o zoom chegar perto o bastante. Os icones de monstros e de boss
+-- nao entram na conta.
+local ORDEM_NOME = { cidade = 1, caverna = 2, caca = 3, regiao = 4, zona_verde = 4, zona_amarela = 4, zona_vermelha = 4,
+    zona_preta = 4, bairro = 5, estacao = 6 }
+local FOLGA_NOME = 2 -- px de cada lado: dois nomes ficam a 4 px um do outro
+local function separarNomes(minimapWidget)
+    local cam = minimapWidget:getCameraPosition()
+    if not cam then
+        return
+    end
+    local area = minimapWidget:getRect()
+    local nomes = {}
+    for i, w in ipairs(minimapWidget.alternatives or {}) do
+        if w.nome then
+            if w:getMarginTop() ~= 0 then
+                w:setMarginTop(0)
+            end
+            if w:isExplicitlyVisible() and w.pos.z == cam.z then -- de outro andar o nome nao tem ponto no mapa
+                local p = minimapWidget:getTilePoint(w.pos)
+                if p.x > area.x - 200 and p.x < area.x + area.width + 200 and p.y > area.y - 100 and
+                    p.y < area.y + area.height + 100 then
+                    nomes[#nomes + 1] = { w = w, p = p, ordem = ORDEM_NOME[w.tipo] or 7, i = i }
+                end
+            end
+        end
+    end
+    table.sort(nomes, function(a, b)
+        if a.ordem ~= b.ordem then
+            return a.ordem < b.ordem
+        end
+        return a.i < b.i
+    end)
+    local postos = {}
+    for _, n in ipairs(nomes) do
+        local s = n.w:getSize()
+        local meiaL, meiaA = s.width / 2 + FOLGA_NOME, s.height / 2 + FOLGA_NOME
+        local achou = nil
+        for _, dy in ipairs({ 0, -2 * meiaA, 2 * meiaA }) do
+            local x1, y1, x2, y2 = n.p.x - meiaL, n.p.y + dy - meiaA, n.p.x + meiaL, n.p.y + dy + meiaA
+            local livre = true
+            for _, o in ipairs(postos) do
+                if x1 < o[3] and o[1] < x2 and y1 < o[4] and o[2] < y2 then
+                    livre = false
+                    break
+                end
+            end
+            if livre then
+                achou = { x1, y1, x2, y2, dy }
+                break
+            end
+        end
+        if achou then
+            postos[#postos + 1] = achou
+            if achou[5] ~= 0 then
+                n.w:setMarginTop(achou[5])
+            end
+        else
+            n.w:hide()
+        end
+    end
+end
 local seguirEvento = nil
 local ultimaPos = nil
 
@@ -85,6 +187,7 @@ local function filtrarAndar(minimapWidget)
     if minimapWidget.camadaTatica then
         minimapWidget.camadaTatica:setVisible(taticoLigado and cam.z == minimapWidget.camadaTatica.andar)
     end
+    separarNomes(minimapWidget)
 end
 
 local function criarNomesDoMundo(minimapWidget)
@@ -120,14 +223,17 @@ local function criarNomesDoMundo(minimapWidget)
             minimapWidget:addAlternativeWidget(caixa, { x = lugar.x, y = lugar.y, z = lugar.z }, lugar.zoom)
         else
         local rotulo = g_ui.createWidget('UILabel')
+        local texto = duasLinhas(lugar.nome)
         rotulo:setFont(FONTE_GRANDE[lugar.tipo] and 'verdana-11px-rounded' or 'verdana-9px-bold')
-        rotulo:setText(lugar.nome)
+        rotulo:setText(texto)
+        rotulo:setTextAlign(AlignCenter)
         rotulo:setColor(CORES_LUGAR[lugar.tipo] or '#ffffff')
         rotulo:setBackgroundColor('#000000aa')
         rotulo:setTextAutoResize(true)
         rotulo:setPhantom(false)
-        rotulo.tipo, rotulo.nome = lugar.tipo, lugar.nome
-        rotulo.nomeCurto = lugar.nome:gsub('%s*:.*$', ''):gsub('%s*%b()%s*$', ''):gsub('^Zona (%u)', '%1')
+        rotulo.tipo, rotulo.nome = lugar.tipo, texto
+        local curto = lugar.nome:gsub('%s*:.*$', ''):gsub('%s*%b()%s*$', ''):gsub('^Zona (%u)', '%1')
+        rotulo.nomeCurto = duasLinhas(curto)
         if lugar.tipo == 'zona_preta' then
             rotulo.nomeCurto = 'Zona Preta'
         end
