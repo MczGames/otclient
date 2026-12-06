@@ -38,9 +38,72 @@
    "ir": "inicial"
   },
   {
+   "nome": "Acampamento dos Pescadores",
+   "x": 355,
+   "y": 4856,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
+   "nome": "Torre Tombada",
+   "x": 365,
+   "y": 4848,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
+   "nome": "Ruinas do Cais Velho",
+   "x": 380,
+   "y": 4867,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
+   "nome": "Guarita da Ponte",
+   "x": 354,
+   "y": 4828,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
+   "nome": "Carroca Tombada",
+   "x": 375,
+   "y": 4841,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
+   "nome": "Cemiterio dos Naufragos",
+   "x": 383,
+   "y": 4858,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
+   "nome": "Curral Abandonado",
+   "x": 313,
+   "y": 4733,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
    "nome": "Trilha do Cais (1-12)",
-   "x": 416,
-   "y": 4824,
+   "x": 422,
+   "y": 4835,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -48,8 +111,8 @@
   },
   {
    "nome": "Mata da Ilha (25-50)",
-   "x": 309,
-   "y": 4749,
+   "x": 303,
+   "y": 4748,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -57,8 +120,8 @@
   },
   {
    "nome": "Campos da Ilha (8-22)",
-   "x": 379,
-   "y": 4765,
+   "x": 395,
+   "y": 4776,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -66,12 +129,48 @@
   },
   {
    "nome": "Ruinas da Ilha (18-32)",
-   "x": 398,
-   "y": 4711,
+   "x": 403,
+   "y": 4716,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
    "ir": "ruinas_ilha"
+  },
+  {
+   "nome": "Antigo Pomar (25-50)",
+   "x": 318,
+   "y": 4833,
+   "z": 7,
+   "tipo": "caca",
+   "zoom": -1,
+   "ir": "pomar_ilha"
+  },
+  {
+   "nome": "Acampamento Rubro (25-50)",
+   "x": 310,
+   "y": 4723,
+   "z": 7,
+   "tipo": "caca",
+   "zoom": -1,
+   "ir": "acampamento_ilha"
+  },
+  {
+   "nome": "Naufragio do Norte (25-50)",
+   "x": 338,
+   "y": 4716,
+   "z": 7,
+   "tipo": "caca",
+   "zoom": -1,
+   "ir": "naufragio_ilha"
+  },
+  {
+   "nome": "Pesqueiro do Lago (8-22)",
+   "x": 330,
+   "y": 4743,
+   "z": 7,
+   "tipo": "caca",
+   "zoom": -1,
+   "ir": "pesqueiro_ilha"
   },
   {
    "nome": "Caverna das Ruinas (18-32)",
