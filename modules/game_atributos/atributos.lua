@@ -2,7 +2,7 @@
 -- inventário e no menu Personagem. No HUD do PC fica à esquerda do painel do inventário (ou no canto superior direito, se ele
 -- estiver fechado).
 -- Dados: o cliente (nível, vida, mana, velocidade, carga e perícias) e o servidor, pelo opcode estendido 137 v1 (poder médio,
--- ataque, armadura, defesa, proteção, regeneração e o que vem das peças; datapack lib/core/atributos_janela.lua). Só mostra:
+-- ataque, armadura, resistência mágica, proteção, regeneração e o que vem das peças; datapack lib/core/atributos_janela.lua). Só mostra:
 -- nenhuma conta do jogo muda aqui.
 
 local OPCODE = 137
@@ -119,9 +119,12 @@ local function linhas(player)
             regeneracao('Regeneração de mana', d.regen_mana, d.regen_mana_classe),
         } },
         { 'Combate', {
-            { 'Ataque da arma', srv(d.ataque, milhar) },
-            { 'Dano do cajado', tem and d.dano and (milhar(d.dano[1]) .. ' - ' .. milhar(d.dano[2])) or '-' },
-            { 'Poder das magias', srv(d.poder, function(v) return sinal(v, '%') end) },
+            { 'Ataque da arma', srv(d.ataque, milhar),
+              tr('Dano de cada golpe da arma, com a maestria da perícia da classe (antes da defesa do alvo).') },
+            { 'Poder de habilidade', srv(d.poder, function(v) return milhar(v) .. '%' end),
+              tr('Multiplica o poder das magias: 100%% é o poder da magia, 120%% dá 20%% a mais.') },
+            { 'Dano e cura', srv(d.bonus_dano, function(v) return sinal(v, '%') end),
+              tr('Bônus do peitoral nos golpes, nas magias e nas curas.') },
             { 'Ataques por segundo', srv(d.ataques_s, function(v) return decimal(v, 2) end) },
             { 'Alcance', srv(d.alcance, function(v) return v > 0 and tr('%d quadrados', v) or '-' end) },
             { 'Chance de crítico', srv(d.critico_chance, base) },
@@ -130,8 +133,10 @@ local function linhas(player)
               tr('Chance de roubar vida a cada golpe e quanto do dano volta como vida.') },
         } },
         { 'Defesa', {
-            { 'Armadura', srv(d.armadura, milhar) },
-            { 'Defesa', srv(d.defesa, milhar), tr('Defesa do escudo ou livro; sem ele, a da arma.') },
+            { 'Armadura', srv(d.armadura, milhar),
+              tr('Reduz o dano físico recebido: passa %s%% do golpe.', d.passa_fisico and decimal(d.passa_fisico, 1) or '-') },
+            { 'Resistência mágica', srv(d.resistencia_magica, milhar),
+              tr('Reduz o dano mágico recebido: passa %s%% do golpe.', d.passa_magico and decimal(d.passa_magico, 1) or '-') },
             { 'Proteção', srv(d.protecao, function(v) return sinal(v, '%') end), tr('Reduz o dano recebido de todos os tipos.') },
         } },
         { 'Utilidade', {
@@ -141,6 +146,9 @@ local function linhas(player)
     }
     local pecas = {}
     if tem then
+        if (d.vida_pecas or 0) ~= 0 then
+            pecas[#pecas + 1] = { 'Vida máxima', sinal(d.vida_pecas) }
+        end
         if (d.vida_pct or 0) ~= 0 then
             pecas[#pecas + 1] = { 'Vida máxima', sinal(d.vida_pct, '%') }
         end
