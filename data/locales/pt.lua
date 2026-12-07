@@ -1029,6 +1029,7 @@ locale = {
     ["Customise Character"] = "Personalizar personagem",
     ["Preview"] = "Pré-visualização",
     ["Show Floor"] = "Mostrar chão",
+    ["Show Walking"] = "Mostrar andando",
     ["Show Mount"] = "Mostrar montaria",
     ["Configure"] = "Configurar",
     ["Change Appearance"] = "Mudar aparência",
