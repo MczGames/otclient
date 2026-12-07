@@ -10,6 +10,16 @@ local VERMELHO, BRANCO, OURO = '#ff5a4a', '#ffffff', '#f2c14e'
 -- Largura da caixa: a do dica.otui, alargada ate caber a linha de atributo mais comprida sem quebrar (pedido do Robson em
 -- 07/12/2026: "Bonus de regeneracao de vida: +150%" quebrava em duas). Acima do maximo a linha volta a quebrar.
 local LARGURA, LARGURA_MAX = 260, 460
+-- Moldura pela qualidade da peca (pedido do Robson em 07/12/2026): o servidor manda "qual" (0 Normal a 4 Obra-prima) so para
+-- equipamento com qualidade; o resto fica com o painel de sempre. Imagens: tools/assets/desenhar_molduras_dica.py (mmo-jjk).
+local PAINEL = '/modules/game_inventario/images/painel/painel'
+local function moldura(qual)
+    local q = tonumber(qual)
+    if q and q >= 0 and q <= 4 then
+        return '/modules/game_olharitem/images/moldura_q' .. math.floor(q)
+    end
+    return PAINEL
+end
 -- id da classe no cliente -> nome que o Olhar mostra (as quatro classes do jogo)
 local CLASSES = { [1] = 'Guerreiro', [2] = 'Feiticeiro', [3] = 'Arqueiro', [4] = 'Guardião' }
 
@@ -121,6 +131,7 @@ end
 
 local function pintar(destino, msg)
     local c = caixa(destino)
+    c:setImageSource(moldura(msg.qual))
     c:getChildById('titulo'):setText(destino == 'equipado' and tr('Equipado') or '')
     local qtd = tonumber(msg.qtd) or 1
     local item = c:getChildById('quadro'):getChildById('item')
