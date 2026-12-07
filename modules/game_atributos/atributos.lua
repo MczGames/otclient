@@ -89,14 +89,14 @@ end
 local function linhas(player)
     local d = dados or {}
     local tem = dados ~= nil
-    -- da classe (só com comida) mais a das peças (sempre)
-    local function regeneracao(nome, pecas, classe)
+    -- da classe e das peças do Albion (só com comida; a vida das peças só fora de combate) mais a das peças antigas (sempre)
+    local function regeneracao(nome, pecas, classe, albion, foraDeCombate)
         if not tem or (pecas == nil and classe == nil) then
             return { nome, '-' }
         end
-        local total = (pecas or 0) + (classe or 0)
-        return { nome, decimal(total, 2) .. '/s',
-            tr('Com comida, da classe: %s/s. Das peças: %s/s.', decimal(classe or 0, 2), decimal(pecas or 0, 2)) }
+        local total = (pecas or 0) + (classe or 0) + (albion or 0)
+        local dica = tr('Com comida, da classe: %s/s. Das peças: %s/s', decimal(classe or 0, 2), decimal((albion or 0) + (pecas or 0), 2))
+        return { nome, decimal(total, 2) .. '/s', dica .. (foraDeCombate and tr(' (a das peças só fora de combate).') or '.') }
     end
     local function srv(valor, formato)
         if not tem or valor == nil then
@@ -114,17 +114,27 @@ local function linhas(player)
         } },
         { 'Recursos', {
             { 'Vida', milhar(player:getHealth()) .. ' / ' .. milhar(player:getMaxHealth()) },
-            regeneracao('Regeneração de vida', d.regen_vida, d.regen_vida_classe),
+            regeneracao('Regeneração de vida', d.regen_vida, d.regen_vida_classe, d.regen_vida_pecas, true),
             { 'Mana', milhar(player:getMana()) .. ' / ' .. milhar(player:getMaxMana()) },
-            regeneracao('Regeneração de mana', d.regen_mana, d.regen_mana_classe),
+            regeneracao('Regeneração de mana', d.regen_mana, d.regen_mana_classe, d.regen_energia_pecas),
         } },
         { 'Combate', {
             { 'Ataque da arma', srv(d.ataque, milhar),
               tr('Dano de cada golpe da arma, com a maestria da perícia da classe (antes da defesa do alvo).') },
             { 'Poder de habilidade', srv(d.poder, function(v) return milhar(v) .. '%' end),
               tr('Multiplica o poder das magias: 100%% é o poder da magia, 120%% dá 20%% a mais.') },
-            { 'Dano e cura', srv(d.bonus_dano, function(v) return sinal(v, '%') end),
-              tr('Bônus do peitoral nos golpes, nas magias e nas curas.') },
+            { 'Maestria', srv(d.maestria, function(v) return '+' .. milhar(v) end),
+              tr('Poder que a perícia da classe soma a cada peça (no T5 ao T8, mais o modificador de maestria da peça).') },
+            { 'Dano de ataque', srv(d.bonus_ataque_fisico, function(v)
+                return sinal(v, '%') .. ' / ' .. sinal(d.bonus_ataque_magico, '%') end),
+              tr('Bônus do peitoral no golpe da arma: físico / mágico (cajados).') },
+            { 'Dano de habilidade', srv(d.bonus_hab_fisica, function(v)
+                return sinal(v, '%') .. ' / ' .. sinal(d.bonus_hab_magica, '%') end),
+              tr('Bônus do peitoral nas magias: físicas (Guerreiro e Arqueiro) / mágicas (Feiticeiro e Guardião).') },
+            { 'Cura causada', srv(d.bonus_cura, function(v) return sinal(v, '%') end), tr('Bônus do peitoral nas magias de cura.') },
+            { 'Duração de controle', srv(d.duracao_controle_monstros, function(v)
+                return sinal(v, '%') .. ' / ' .. sinal(d.duracao_controle_jogadores, '%') end),
+              tr('Lentidão, imobilização e atordoamento que você aplica duram mais: contra monstros / contra jogadores.') },
             { 'Ataques por segundo', srv(d.ataques_s, function(v) return decimal(v, 2) end) },
             { 'Alcance', srv(d.alcance, function(v) return v > 0 and tr('%d quadrados', v) or '-' end) },
             { 'Chance de crítico', srv(d.critico_chance, base) },
@@ -137,17 +147,34 @@ local function linhas(player)
               tr('Reduz o dano físico recebido: passa %s%% do golpe.', d.passa_fisico and decimal(d.passa_fisico, 1) or '-') },
             { 'Resistência mágica', srv(d.resistencia_magica, milhar),
               tr('Reduz o dano mágico recebido: passa %s%% do golpe.', d.passa_magico and decimal(d.passa_magico, 1) or '-') },
+            { 'Resistência a controle', srv(d.resistencia_controle, function(v) return milhar(math.floor(v + 0.5)) end),
+              tr('Encurta a lentidão, a imobilização e o atordoamento que você sofre de jogadores: dura 100 / (100 + resistência).') },
+            { 'Defesa do escudo', srv(d.defesa_monstros, function(v)
+                return sinal(v, '%') .. ' / ' .. sinal(d.defesa_jogadores, '%') end),
+              tr('Reduz o dano recebido depois da armadura: contra monstros / contra jogadores.') },
             { 'Proteção', srv(d.protecao, function(v) return sinal(v, '%') end), tr('Reduz o dano recebido de todos os tipos.') },
         } },
         { 'Utilidade', {
             { 'Velocidade', milhar(player:getSpeed()) },
             { 'Carga', cap > 0 and (milhar(cap - livre) .. ' / ' .. milhar(cap)) or '-' },
+            { 'Ameaça', srv(d.ameaca, function(v) return sinal(v, '%') end), tr('Do escudo, como no Albion. Ainda não muda o alvo dos monstros.') },
+            { 'Redução de conjuração', srv(d.reducao_conjuracao, function(v) return sinal(v, '%') end),
+              tr('Do livro, como no Albion. As magias daqui não têm tempo de conjuração.') },
         } },
     }
     local pecas = {}
     if tem then
         if (d.vida_pecas or 0) ~= 0 then
             pecas[#pecas + 1] = { 'Vida máxima', sinal(d.vida_pecas) }
+        end
+        if (d.energia_pecas or 0) ~= 0 then
+            pecas[#pecas + 1] = { 'Mana máxima', sinal(d.energia_pecas) }
+        end
+        if (d.regen_vida_bonus or 0) ~= 0 then
+            pecas[#pecas + 1] = { 'Bônus de regeneração de vida', sinal(d.regen_vida_bonus, '%') }
+        end
+        if (d.regen_energia_bonus or 0) ~= 0 then
+            pecas[#pecas + 1] = { 'Bônus de regeneração de mana', sinal(d.regen_energia_bonus, '%') }
         end
         if (d.vida_pct or 0) ~= 0 then
             pecas[#pecas + 1] = { 'Vida máxima', sinal(d.vida_pct, '%') }
