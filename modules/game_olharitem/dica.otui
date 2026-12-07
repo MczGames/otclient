@@ -76,6 +76,9 @@ OlharItemDica < UIWidget
     id: encantos
     anchors.bottom: parent.bottom
     anchors.left: parent.left
+    // longe dos enfeites dos cantos de baixo (rubi da Obra-prima, ponta da Excelente)
+    margin-left: 10
+    margin-bottom: 4
     height: 13
     width: 70
     visible: false

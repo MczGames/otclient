@@ -90,7 +90,7 @@ local function altura(c)
     end
     local encantos = c:getChildById('encantos')
     if encantos:isExplicitlyVisible() then
-        h = h + 8 + encantos:getHeight()
+        h = h + 12 + encantos:getHeight()
     end
     c:setHeight(h)
 end
