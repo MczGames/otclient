@@ -115,6 +115,7 @@ for _, lista in ipairs({ ESQUERDA, DIREITA, LARGO, { 'tier', 'tipo' } }) do
 end
 local COR_ROTULO = '#9fa6c0'
 local ESPACO_COLUNA = 18 -- entre a coluna da esquerda e a da direita (cabecalho e tabela)
+local TEXTO_LIVRE = { descricao = true, magias = true }
 local ZEBRA = { '#ffffff14', '#00000000' }
 
 local function semChaves(s)
@@ -318,7 +319,7 @@ local function pintar(destino, msg)
         elseif chave == 'atributo' then
             atributos[#atributos + 1] = { rotulo, valor }
         else
-            corpo[#corpo + 1] = { rotulo, valor, campo }
+            corpo[#corpo + 1] = { rotulo, valor, campo, chave }
         end
     end
 
@@ -370,7 +371,10 @@ local function pintar(destino, msg)
     for _, a in ipairs(corpo) do
         local l
         l, secao = linha(conteudo, a[1], a[2], a[3], secao)
-        largura = math.max(largura, l)
+        -- textos livres (descricao, magias liberadas) quebram linha dentro da caixa: nao alargam a dica
+        if not TEXTO_LIVRE[a[4]] then
+            largura = math.max(largura, l)
+        end
     end
     for _, l in ipairs(type(msg.linhas) == 'table' and msg.linhas or {}) do
         g_ui.createWidget('OlharItemLinha', conteudo):setText(l)
