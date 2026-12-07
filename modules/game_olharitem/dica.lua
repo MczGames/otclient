@@ -7,6 +7,9 @@
 local ESPERA = 300        -- ms com o mouse no item antes de pedir (passar o mouse por cima rapido nao pede nada)
 local VALIDADE = 15000    -- ms que a resposta do servidor fica guardada
 local VERMELHO, BRANCO, OURO = '#ff5a4a', '#ffffff', '#f2c14e'
+-- Largura da caixa: a do dica.otui, alargada ate caber a linha de atributo mais comprida sem quebrar (pedido do Robson em
+-- 07/12/2026: "Bonus de regeneracao de vida: +150%" quebrava em duas). Acima do maximo a linha volta a quebrar.
+local LARGURA, LARGURA_MAX = 260, 460
 -- id da classe no cliente -> nome que o Olhar mostra (as quatro classes do jogo)
 local CLASSES = { [1] = 'Guerreiro', [2] = 'Feiticeiro', [3] = 'Arqueiro', [4] = 'Guardião' }
 
@@ -58,8 +61,10 @@ local function naoAtende(rotulo, valor)
     return false
 end
 
+-- Cria a linha e devolve a largura que ela ocupa inteira, numa linha so (texto sem quebra mais a margem da esquerda).
 local function linha(conteudo, rotulo, valor, campo)
     local l = g_ui.createWidget(campo and 'OlharItemCampo' or 'OlharItemAtributo', conteudo)
+    l:setTextWrap(false)
     if campo then
         local cor = naoAtende(rotulo, valor) and VERMELHO or BRANCO
         local texto = valor ~= '' and string.format('{ %s, %s}', (valor:gsub('[{}]', '')), cor) or ''
@@ -67,6 +72,9 @@ local function linha(conteudo, rotulo, valor, campo)
     else
         l:setText(rotulo ~= '' and (rotulo .. ': ' .. valor) or valor)
     end
+    local largura = l:getTextSize().width + l:getMarginLeft() + l:getMarginRight()
+    l:setTextWrap(true)
+    return largura
 end
 
 local function altura(c)
@@ -131,9 +139,12 @@ local function pintar(destino, msg)
         end
     end
     conteudo:destroyChildren()
+    local maior = 0
     for _, a in ipairs(type(msg.atributos) == 'table' and msg.atributos or {}) do
-        linha(conteudo, tostring(a[1] or ''), tostring(a[2] or ''), a[3] == true)
+        maior = math.max(maior, linha(conteudo, tostring(a[1] or ''), tostring(a[2] or ''), a[3] == true))
     end
+    -- a caixa alarga ate a linha de atributo mais comprida caber inteira (as linhas de descricao continuam quebrando)
+    c:setWidth(math.min(LARGURA_MAX, math.max(LARGURA, maior + c:getPaddingLeft() + c:getPaddingRight() + 6)))
     for _, l in ipairs(type(msg.linhas) == 'table' and msg.linhas or {}) do
         g_ui.createWidget('OlharItemLinha', conteudo):setText(l)
     end
