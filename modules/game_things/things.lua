@@ -3,6 +3,30 @@ ThingsLoaderController = Controller:new()
 local filename = nil
 local loaded = false
 
+-- Fusion Legacy: o atualizar.ps1 (e a subida) regrava data/things/<versao>/ com o cliente aberto. O cliente guarda o
+-- appearances.dat na memoria, mas le as folhas de sprite do disco quando precisa: com a tabela velha e as folhas novas, um id
+-- aponta para o desenho de outra coisa (losangos numerados, itens trocados). Guardamos a assinatura do que foi carregado
+-- (assets.json.sha256 + catalog-content.json), avisamos no jogo quando ela muda no disco e recarregamos ao sair do jogo.
+local versaoCarregada = nil
+local assinaturaCarregada = nil
+local avisoEvento = nil
+local avisado = false
+local VERIFICAR_MS = 5000
+
+local function lerAssinatura(version)
+    local pasta = string.format('/data/things/%d/', version)
+    local partes = {}
+    for _, arquivo in ipairs({ 'assets.json.sha256', 'catalog-content.json' }) do
+        local ok, conteudo = pcall(g_resources.readFileContents, pasta .. arquivo)
+        partes[#partes + 1] = ok and conteudo or ''
+    end
+    return table.concat(partes, '\n')
+end
+
+local function graficosMudaram()
+    return versaoCarregada and assinaturaCarregada and lerAssinatura(versaoCarregada) ~= assinaturaCarregada
+end
+
 function setFileName(name)
     filename = name
 end
@@ -86,6 +110,7 @@ local function load(version)
 
     loaded = #errorList == 0
     if loaded then
+        versaoCarregada, assinaturaCarregada, avisado = version, lerAssinatura(version), false
         -- loading client files was successful, try to load sounds now
         -- sound files are optional, this means that failing to load them
         -- will not block logging into game
@@ -105,8 +130,57 @@ local function load(version)
     g_game.setProtocolVersion(0)
 end
 
+local function pararVerificacao()
+    if avisoEvento then
+        removeEvent(avisoEvento)
+        avisoEvento = nil
+    end
+end
+
+-- Durante o jogo: avisa uma vez que os graficos mudaram no disco (o cliente so pode recarrega-los fora do jogo).
+local function verificar()
+    avisoEvento = nil
+    if not g_game.isOnline() then
+        return
+    end
+    if not avisado and graficosMudaram() then
+        avisado = true
+        local texto = tr('Os gráficos do jogo foram atualizados enquanto você jogava. Saia e entre de novo para carregá-los: até lá, alguns desenhos podem aparecer trocados.')
+        if modules.game_textmessage then
+            modules.game_textmessage.displayGameMessage(texto)
+        end
+        local caixa = displayInfoBox(tr('Gráficos atualizados'), texto)
+        addEvent(function()
+            if caixa then
+                caixa:raise()
+            end
+        end)
+    end
+    avisoEvento = scheduleEvent(verificar, VERIFICAR_MS)
+end
+
+local function aoEntrar()
+    pararVerificacao()
+    avisoEvento = scheduleEvent(verificar, VERIFICAR_MS)
+end
+
+-- Ao sair do jogo, recarrega a tabela e as folhas se elas mudaram no disco: a proxima entrada ja usa os graficos novos.
+local function aoSair()
+    pararVerificacao()
+    if graficosMudaram() then
+        g_logger.info('[game_things] graficos mudaram no disco: recarregando ' .. versaoCarregada)
+        load(versaoCarregada)
+    end
+end
+
 function ThingsLoaderController:onInit()
     self:registerEvents(g_game, {
-        onClientVersionChange = load
+        onClientVersionChange = load,
+        onGameStart = aoEntrar,
+        onGameEnd = aoSair
     })
+end
+
+function ThingsLoaderController:onTerminate()
+    pararVerificacao()
 end
