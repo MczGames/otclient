@@ -10,15 +10,16 @@ local VERMELHO = '#ff5a4a'
 -- Largura da caixa: a do dica.otui, alargada ate caber a linha de atributo mais comprida sem quebrar (pedido do Robson em
 -- 07/12/2026: "Bonus de regeneracao de vida: +150%" quebrava em duas). Acima do maximo a linha volta a quebrar.
 local LARGURA, LARGURA_MAX = 260, 460
--- Moldura pela qualidade da peca (pedido do Robson em 07/12/2026): o servidor manda "qual" (0 Normal a 4 Obra-prima) so para
--- equipamento com qualidade; o resto fica com o painel de sempre. Imagens: tools/assets/desenhar_molduras_dica.py (mmo-jjk).
-local PAINEL = '/modules/game_inventario/images/painel/painel'
-local function moldura(qual)
+-- Moldura pela qualidade da peca (pedidos do Robson em 07/12/2026, no jeito da dica do Albion): o servidor manda "qual" (0 Normal a
+-- 4 Obra-prima) so para equipamento com qualidade; o resto fica com a moldura violeta. Os selos do tier e da quantidade sao do mesmo
+-- metal. Imagens: tools/assets/desenhar_molduras_dica.py (mmo-jjk).
+local IMAGENS = '/modules/game_olharitem/images/'
+local function sufixo(qual)
     local q = tonumber(qual)
     if q and q >= 0 and q <= 4 then
-        return '/modules/game_olharitem/images/moldura_q' .. math.floor(q)
+        return 'q' .. math.floor(q)
     end
-    return PAINEL
+    return 'sem'
 end
 -- id da classe no cliente -> nome que o Olhar mostra (as quatro classes do jogo)
 local CLASSES = { [1] = 'Guerreiro', [2] = 'Feiticeiro', [3] = 'Arqueiro', [4] = 'Guardião' }
@@ -84,18 +85,15 @@ end
 
 local function altura(c)
     local conteudo = c:getChildById('conteudo')
-    local h = c:getPaddingTop() + 30 + 52 + c:getPaddingBottom()
+    -- os encantamentos e os selos ficam na moldura (faixa de baixo e cantos): nao contam na altura
+    local h = c:getPaddingTop() + 18 + 52 + c:getPaddingBottom()
     if conteudo:getChildCount() > 0 then
         h = h + 6 + conteudo:getHeight()
-    end
-    local encantos = c:getChildById('encantos')
-    if encantos:isExplicitlyVisible() then
-        h = h + 12 + encantos:getHeight()
     end
     c:setHeight(h)
 end
 
--- Espacos de encantamento no pe da caixa, a esquerda (pedido do Robson em 07/12/2026): o servidor manda "enc": [atual, maximo] so
+-- Espacos de encantamento na faixa de baixo da moldura, a esquerda (pedido do Robson em 07/12/2026): o servidor manda "enc": [atual, maximo] so
 -- para o que aceita encantamento (peca e recurso do T4 em diante). Os cheios levam a cor do encantamento atual, a mesma do icone.
 local function encantos(c, enc)
     local fila = c:getChildById('encantos')
@@ -109,16 +107,16 @@ local function encantos(c, enc)
     local cor = v and v.encantamentos and v.encantamentos[atual] and v.encantamentos[atual].cor or '#ffffff'
     for i = 1, maximo do
         local e = g_ui.createWidget('UIWidget', fila)
-        e:setSize({ width = 13, height = 13 })
+        e:setSize({ width = 16, height = 16 })
         e:setPhantom(true)
         if i <= (atual or 0) then
-            e:setImageSource('/modules/game_olharitem/images/encanto_cheio')
+            e:setImageSource(IMAGENS .. 'encanto_cheio')
             e:setImageColor(cor)
         else
-            e:setImageSource('/modules/game_olharitem/images/encanto_vazio')
+            e:setImageSource(IMAGENS .. 'encanto_vazio')
         end
     end
-    fila:setWidth(maximo * 16)
+    fila:setWidth(maximo * 19)
     fila:show()
 end
 
@@ -155,9 +153,35 @@ local function posicionar()
     end
 end
 
+-- Selo redondo de um canto: texto por cima do disco; vazio esconde.
+local function selo(c, id, suf, texto)
+    local s = c:getChildById(id)
+    if not texto or texto == '' then
+        s:hide()
+        return
+    end
+    s:setImageSource(IMAGENS .. 'selo_' .. suf)
+    s:getChildById('texto'):setText(texto)
+    s:show()
+end
+
+-- Numeral do tier (I a VIII), da linha "Tier" dos atributos ("T4 Ressonancia").
+local function numeralTier(atributos)
+    local v = modules.game_inventario and modules.game_inventario.VisualItens
+    for _, a in ipairs(type(atributos) == 'table' and atributos or {}) do
+        if a[3] == true and tostring(a[1]):lower() == 'tier' then
+            local t = tonumber(tostring(a[2]):match('^T(%d+)'))
+            local def = t and v and v.tiers and v.tiers[t]
+            return def and def.numeral or (t and tostring(t))
+        end
+    end
+    return nil
+end
+
 local function pintar(destino, msg)
     local c = caixa(destino)
-    c:setImageSource(moldura(msg.qual))
+    local suf = sufixo(msg.qual)
+    c:setImageSource(IMAGENS .. 'moldura_' .. suf)
     encantos(c, msg.enc)
     c:getChildById('titulo'):setText(destino == 'equipado' and tr('Equipado') or '')
     local qtd = tonumber(msg.qtd) or 1
@@ -167,7 +191,8 @@ local function pintar(destino, msg)
     item:setItemCount(qtd)
     item:setShowCount(false)
     c:getChildById('nome'):setText(msg.nome or '')
-    c:getChildById('qtd'):setText(qtd > 1 and tr('Quantidade: %d', qtd) or '')
+    selo(c, 'selo_tier', suf, numeralTier(msg.atributos))
+    selo(c, 'selo_qtd', suf, qtd > 1 and tostring(qtd) or nil)
     local conteudo = c:getChildById('conteudo')
     -- a altura das linhas so sai depois do layout: a caixa acompanha o conteudo (como a janela do Olhar)
     conteudo.onGeometryChange = function()
