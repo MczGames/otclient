@@ -6,6 +6,37 @@ DialogoOpcao < Button
   anchors.left: parent.left
   anchors.right: parent.right
 
+  // conversa importante de missao: fundo tingido, tarja na esquerda e etiqueta do estado na direita (cores em dialogonpc.lua).
+  // O Button do tema tem 10 px de padding e as ancoras respeitam: as margens -10 levam tarja e fundo ate a borda.
+  UIWidget
+    id: fundo
+    anchors.fill: parent
+    margin: -10
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: tarja
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-top: -10
+    margin-bottom: -10
+    margin-left: -10
+    width: 6
+    phantom: true
+    visible: false
+
+  Label
+    id: etiqueta
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: -2
+    font: verdana-11px-rounded
+    text-auto-resize: true
+    phantom: true
+    visible: false
+
 MainWindow
   id: dialogoNpcWindow
   !text: 'Conversa'
@@ -28,7 +59,7 @@ MainWindow
       size: 64 64
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      margin-left: 6
+      margin-left: 10
       image-source: ""
       image-border: 0
       phantom: true
@@ -56,6 +87,28 @@ MainWindow
       text-auto-resize: true
       color: #ffffff
       phantom: true
+
+    // tela aberta por uma opcao de missao: tarja na esquerda e etiqueta no alto (dialogonpc.lua). Fica por ultimo para ser
+    // desenhada por cima do retrato e dos textos
+    UIWidget
+      id: tarja
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      width: 6
+      phantom: true
+      visible: false
+
+    Label
+      id: marca
+      anchors.right: parent.right
+      anchors.top: parent.top
+      margin-right: 8
+      margin-top: 8
+      font: verdana-11px-rounded
+      text-auto-resize: true
+      phantom: true
+      visible: false
 
   UIWidget
     id: opcoes
