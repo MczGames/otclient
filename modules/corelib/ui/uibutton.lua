@@ -23,6 +23,9 @@ function UIButton:onDestroy()
         end
         self.cursorPushed = false
     end
+    -- repassa ao UIWidget: e la que o tooltip.lua esconde a dica do botao destruido sob o mouse
+    -- (sem isso a dica ficava presa na tela, ex.: Aprimorar do livro de magias, que refaz a lista)
+    signalcall(UIWidget.onDestroy, self)
 end
 
 function UIButton:onHoverChange(hovered)
