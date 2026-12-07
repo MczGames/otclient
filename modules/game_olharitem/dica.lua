@@ -88,7 +88,38 @@ local function altura(c)
     if conteudo:getChildCount() > 0 then
         h = h + 6 + conteudo:getHeight()
     end
+    local encantos = c:getChildById('encantos')
+    if encantos:isExplicitlyVisible() then
+        h = h + 8 + encantos:getHeight()
+    end
     c:setHeight(h)
+end
+
+-- Espacos de encantamento no pe da caixa, a esquerda (pedido do Robson em 07/12/2026): o servidor manda "enc": [atual, maximo] so
+-- para o que aceita encantamento (peca e recurso do T4 em diante). Os cheios levam a cor do encantamento atual, a mesma do icone.
+local function encantos(c, enc)
+    local fila = c:getChildById('encantos')
+    fila:destroyChildren()
+    local atual, maximo = type(enc) == 'table' and tonumber(enc[1]), type(enc) == 'table' and tonumber(enc[2])
+    if not maximo or maximo <= 0 then
+        fila:hide()
+        return
+    end
+    local v = modules.game_inventario and modules.game_inventario.VisualItens
+    local cor = v and v.encantamentos and v.encantamentos[atual] and v.encantamentos[atual].cor or '#ffffff'
+    for i = 1, maximo do
+        local e = g_ui.createWidget('UIWidget', fila)
+        e:setSize({ width = 13, height = 13 })
+        e:setPhantom(true)
+        if i <= (atual or 0) then
+            e:setImageSource('/modules/game_olharitem/images/encanto_cheio')
+            e:setImageColor(cor)
+        else
+            e:setImageSource('/modules/game_olharitem/images/encanto_vazio')
+        end
+    end
+    fila:setWidth(maximo * 16)
+    fila:show()
 end
 
 -- Janela onde o item esta (painel do inventario, painel lateral ou janela solta): as caixas ficam fora dela, para nao cobrir
@@ -127,6 +158,7 @@ end
 local function pintar(destino, msg)
     local c = caixa(destino)
     c:setImageSource(moldura(msg.qual))
+    encantos(c, msg.enc)
     c:getChildById('titulo'):setText(destino == 'equipado' and tr('Equipado') or '')
     local qtd = tonumber(msg.qtd) or 1
     local item = c:getChildById('quadro'):getChildById('item')

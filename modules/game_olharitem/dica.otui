@@ -70,3 +70,16 @@ OlharItemDica < UIWidget
     layout:
       type: verticalBox
       fit-children: true
+
+  // espacos de encantamento (dica.lua, encantos): no pe da caixa, a esquerda
+  UIWidget
+    id: encantos
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    height: 13
+    width: 70
+    visible: false
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 3
