@@ -747,7 +747,8 @@ local function textoTempo(ms)
     return s .. 's'
 end
 
--- Icone de alimentado: o tempo que falta embaixo dele e na dica; ao acabar, a barra troca para o de fome.
+-- Icone de alimentado (bonus de comida de 30 min): o tempo que falta embaixo dele e na dica; ao acabar, a barra troca para o
+-- de fome (sem bonus; a regeneracao natural da classe continua).
 function StatusIconBar.atualizarComida()
     if eventoComida then
         removeEvent(eventoComida)
@@ -764,7 +765,7 @@ function StatusIconBar.atualizarComida()
     local tempo = container:getChildById('tempo') or g_ui.createWidget('StatusIconTempo', container)
     tempo:setText(textoTempo(restante))
     local s = math.ceil(restante / 1000)
-    container:setTooltip(string.format('Alimentado: regenerando vida e mana.\nFaltam %d:%02d. S\243 d\225 para comer de novo quando acabar.',
+    container:setTooltip(string.format('B\244nus de comida ativo.\nFaltam %d:%02d. Comer outra comida troca o b\244nus.',
         math.floor(s / 60), s % 60))
     -- acorda na virada do proximo segundo
     eventoComida = scheduleEvent(StatusIconBar.atualizarComida, (restante % 1000) + 20)

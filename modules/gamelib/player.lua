@@ -484,7 +484,7 @@ ConditionIcons = {
         visibleHud = true,
         visibleBar = true,
         tooltipBar = tr('You are hungry'),
-        tooltip = "Com fome: o personagem n\227o regenera vida nem mana.\nComa algo para voltar a regenerar."
+        tooltip = "Sem b\244nus de comida: o personagem regenera s\243 o normal da classe.\nComa algo para ganhar um b\244nus por 30 min."
     },
     -- Hidden entries for specific states not in top 35
     [36] = { state = PlayerStates.ManaShield, clip = 5, tooltip = tr('You are protected by a magic shield'),  id = 'condition_magic_shield', hidden = true },
@@ -497,7 +497,7 @@ ConditionIcons = {
     -- Fusion Legacy: carga do inventario em 100% ou mais (game_inventario avisa a barra de status)
     [43] = { name = 'sobrepeso', path = 'images/conditions/sobrepeso.png', id = 'condition_sobrepeso', tooltip = '',
         visibleHud = true, visibleBar = false },
-    -- Fusion Legacy: comida ativa (regenerando); o icone mostra o tempo que falta (game_healthcircle/statusiconbar)
+    -- Fusion Legacy: bonus de comida ativo (30 min); o icone mostra o tempo que falta (game_healthcircle/statusiconbar)
     [44] = { name = 'alimentado', path = 'images/conditions/alimentado.png', id = 'condition_alimentado', tooltip = '',
         visibleHud = true, visibleBar = false },
 }
