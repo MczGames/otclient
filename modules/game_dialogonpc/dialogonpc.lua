@@ -4,6 +4,14 @@
 local OPCODE = 124
 local DISTANCIA = 4 -- igual a Balanceamento.npcs.dialogo.distancia_max do servidor
 
+-- Conversas importantes de missao (campos "destaques" e "marca" do servidor): cor da tarja por estado. O dourado e o mesmo do
+-- guia de missoes (game_guiamissoes); azul = em andamento; verde = pronta para entregar.
+local CORES_DESTAQUE = {
+    nova = '#f2b82e',
+    andamento = '#6fa8e8',
+    entregar = '#4cc26a',
+}
+
 local janela = nil
 local npcAberto = nil
 local npcUltimo = nil -- da ultima conversa, mesmo ja fechada: a loja abre logo depois
@@ -134,6 +142,41 @@ local function ajustarAltura()
     opcoes:setHeight(totalOpcoes * 28)
 end
 
+-- Pinta (ou limpa) a tarja de um botao de opcao. d = { tipo = "nova" | "andamento" | "entregar", texto = etiqueta }.
+local function pintarOpcao(botao, d)
+    local cor = d and CORES_DESTAQUE[d.tipo]
+    local tarja, fundo, etiqueta = botao:getChildById('tarja'), botao:getChildById('fundo'), botao:getChildById('etiqueta')
+    tarja:setVisible(cor ~= nil)
+    fundo:setVisible(cor ~= nil)
+    etiqueta:setVisible(cor ~= nil and (d.texto or '') ~= '')
+    if not cor then
+        return
+    end
+    tarja:setBackgroundColor(cor)
+    fundo:setBackgroundColor(cor .. '2a')
+    etiqueta:setText(d.texto or '')
+    etiqueta:setColor(cor)
+    -- o texto da opcao sai centralizado no tema: puxa para a esquerda metade do espaco da etiqueta, para os dois nao se tocarem
+    botao:setTextOffset({ x = -math.floor((etiqueta:getWidth() + 12) / 2), y = 0 })
+end
+
+-- Tarja do cartao: a tela foi aberta por uma opcao de missao.
+local function pintarCartao(d)
+    local cartao = janela:getChildById('cartao')
+    local cor = d and CORES_DESTAQUE[d.tipo]
+    local tarja, marca = cartao:getChildById('tarja'), cartao:getChildById('marca')
+    tarja:setVisible(cor ~= nil)
+    marca:setVisible(cor ~= nil and (d.texto or '') ~= '')
+    if cor then
+        tarja:setBackgroundColor(cor)
+        marca:setText(d.texto or '')
+        marca:setColor(cor)
+        cartao:setBorderColor(cor)
+    else
+        cartao:setBorderColor('#272727')
+    end
+end
+
 local function mostrar(d)
     npcAberto = d.npc
     npcUltimo = d.npc
@@ -148,12 +191,21 @@ local function mostrar(d)
     janela:recursiveGetChildById('nome'):setText(d.nome or '')
     janela:recursiveGetChildById('texto'):setText(d.texto or '')
 
+    pintarCartao(type(d.marca) == 'table' and d.marca or nil)
+
+    local destaques = {}
+    for _, m in ipairs(type(d.destaques) == 'table' and d.destaques or {}) do
+        if type(m) == 'table' and tonumber(m.i) then
+            destaques[tonumber(m.i)] = m
+        end
+    end
     local opcoes = janela:getChildById('opcoes')
     opcoes:destroyChildren()
     totalOpcoes = 0
     for i, rotulo in ipairs(d.opcoes or {}) do
         local b = g_ui.createWidget('DialogoOpcao', opcoes)
         b:setText(i .. '. ' .. rotulo)
+        pintarOpcao(b, destaques[i])
         b.onClick = function()
             escolher(i)
         end
