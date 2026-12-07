@@ -97,13 +97,19 @@ local function semChaves(s)
     return (tostring(s or ''):gsub('[{}]', ''))
 end
 
+-- Cor do valor de um campo ("Qualidade", "Valor estimado no mercado"...), a mesma na janela e no cabecalho da dica.
+function corDoCampo(rotulo, valor)
+    rotulo, valor = semChaves(rotulo), semChaves(valor)
+    return (VALORES[rotulo] and CORES_OLHAR[VALORES[rotulo]]) or corDoNivel(rotulo, valor) or CORES_OLHAR.valor
+end
+
 -- Escreve a linha com cores. campo: "Rotulo = valor"; sem campo e um atributo recuado. secao: a do ultimo campo. cor: forca a cor do
 -- campo inteiro (o vermelho do nivel ou da classe que o personagem nao atende). Devolve a secao da proxima linha.
 function pintarLinha(l, rotulo, valor, campo, secao, cor)
     local C = CORES_OLHAR
     rotulo, valor = semChaves(rotulo), semChaves(valor)
     if campo then
-        local corValor = cor or (VALORES[rotulo] and C[VALORES[rotulo]]) or corDoNivel(rotulo, valor) or C.valor
+        local corValor = cor or corDoCampo(rotulo, valor)
         local texto = valor ~= '' and string.format('{ %s, %s}', valor, corValor) or ''
         l:setColoredText(string.format('{%s =, %s}%s', rotulo, cor or C.rotulo, texto))
         return SECOES[rotulo]
