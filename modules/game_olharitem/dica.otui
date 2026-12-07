@@ -1,11 +1,15 @@
 // Descricao do item ao passar o mouse (dica.lua): a mesma informacao do Olhar, numa caixa sem botoes que nao pega o mouse.
+// No jeito da dica do Albion (pedido do Robson em 07/12/2026): tier num circulo no canto de cima, quantidade num selo no canto de
+// baixo, cabecalho fixo (qualidade, poder do item, nivel, classe, peso, fabricante) e os atributos numa tabela de linhas alternadas.
 OlharItemDica < UIWidget
-  width: 260
-  height: 120
-  // molduras de tools/assets/desenhar_molduras_dica.py (mmo-jjk): aro de 16 px e, embaixo, a faixa dos encantamentos (42 px)
+  width: 300
+  height: 140
+  // molduras de tools/assets/desenhar_molduras_dica.py (mmo-jjk): aro de 16 px e, embaixo, a faixa dos encantamentos. A parte de
+  // baixo tem 46 px para levar junto o friso de cima da faixa: com 42, o friso ficava no miolo, que o cliente repete, e riscava a dica
+  // a cada 54 px.
   image-source: /modules/game_olharitem/images/moldura_sem
   image-border: 32
-  image-border-bottom: 42
+  image-border-bottom: 46
   padding: 16 18 50 18
   phantom: true
   focusable: false
@@ -27,14 +31,16 @@ OlharItemDica < UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 18
-    size: 52 52
+    size: 56 56
     background-color: #00000060
     border-width: 1
     border-color: #6a5cff60
     phantom: true
 
+    // sem numeral, moldura nem quantidade no icone: o tier fica no circulo, a qualidade na moldura e a quantidade no selo
     UIItem
       id: item
+      &identidade: 'nenhuma'
       anchors.centerIn: parent
       size: 48 48
       virtual: true
@@ -46,18 +52,53 @@ OlharItemDica < UIWidget
     anchors.left: quadro.right
     anchors.right: parent.right
     margin-left: 10
+    margin-top: 6
+    text-wrap: true
+    text-vertical-auto-resize: true
+    font: Verdana Bold-11px
+    color: #ffffff
+    phantom: true
+
+  // nome do tier na cor dele e o tipo do item ("Alicerce - Manto de tecido")
+  Label
+    id: subtitulo
+    anchors.top: nome.bottom
+    anchors.left: nome.left
+    anchors.right: parent.right
     margin-top: 4
     text-wrap: true
     text-vertical-auto-resize: true
-    color: #ffffff
+    color: #9fa6b2
+    phantom: true
+
+  // cabecalho fixo: duas colunas de "Rotulo: valor" (dica.lua, cabecalho)
+  UIWidget
+    id: cabecalho
+    anchors.top: quadro.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    phantom: true
+    layout:
+      type: verticalBox
+      fit-children: true
+
+  UIWidget
+    id: separador
+    anchors.top: cabecalho.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 1
+    background-color: #8a80ff50
     phantom: true
 
   UIWidget
     id: conteudo
-    anchors.top: quadro.bottom
+    anchors.top: separador.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 6
+    margin-top: 4
     phantom: true
     layout:
       type: verticalBox
@@ -84,9 +125,9 @@ OlharItemDica < UIWidget
     id: selo_qtd
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    margin-bottom: -56
-    margin-right: -24
-    size: 34 34
+    margin-bottom: -59
+    margin-right: -27
+    size: 40 40
     visible: false
     phantom: true
 
@@ -94,6 +135,85 @@ OlharItemDica < UIWidget
       id: texto
       anchors.fill: parent
       text-align: center
-      font: verdana-11px-rounded
+      font: Verdana Bold-11px
       color: #ffffff
       phantom: true
+
+  // circulo do tier, por cima do canto de cima a esquerda: disco na cor do tier, aro no metal da qualidade e o numeral
+  UIWidget
+    id: tier
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -24
+    margin-left: -26
+    size: 46 46
+    visible: false
+    phantom: true
+
+    UIWidget
+      id: disco
+      anchors.fill: parent
+      image-source: /modules/game_olharitem/images/tier_disco
+      phantom: true
+
+    UIWidget
+      id: aro
+      anchors.fill: parent
+      image-source: /modules/game_olharitem/images/tier_sem
+      phantom: true
+
+    // numeral do tier, centrado (o desenho do icone fica encostado a esquerda)
+    Label
+      id: numeral
+      anchors.centerIn: parent
+      text-auto-resize: true
+      font: Verdana Bold-13px
+      color: #ffffff
+      phantom: true
+
+// linha do cabecalho: um ou dois campos ("Qualidade: Boa", "Level: 8")
+OlharItemCabLinha < UIWidget
+  height: 15
+  phantom: true
+
+  Label
+    id: a
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+    phantom: true
+
+  Label
+    id: b
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+    phantom: true
+
+// linha da tabela dos atributos: rotulo e valor em colunas, fundo alternado
+OlharItemTabLinha < UIWidget
+  height: 16
+  phantom: true
+
+  Label
+    id: rotulo
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    margin-left: 6
+    text-auto-resize: true
+    color: #b9bdcc
+    phantom: true
+
+  Label
+    id: valor
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    text-auto-resize: true
+    phantom: true
+
+OlharItemSecao < Label
+  margin-top: 4
+  margin-bottom: 2
+  text-auto-resize: true
+  color: #f2c14e
+  phantom: true
