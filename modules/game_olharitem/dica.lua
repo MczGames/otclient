@@ -6,10 +6,21 @@
 
 local ESPERA = 300        -- ms com o mouse no item antes de pedir (passar o mouse por cima rapido nao pede nada)
 local VALIDADE = 15000    -- ms que a resposta do servidor fica guardada
-local VERMELHO, BRANCO, OURO = '#ff5a4a', '#ffffff', '#f2c14e'
+local VERMELHO = '#ff5a4a'
 -- Largura da caixa: a do dica.otui, alargada ate caber a linha de atributo mais comprida sem quebrar (pedido do Robson em
 -- 07/12/2026: "Bonus de regeneracao de vida: +150%" quebrava em duas). Acima do maximo a linha volta a quebrar.
 local LARGURA, LARGURA_MAX = 260, 460
+-- Moldura pela qualidade da peca (pedidos do Robson em 07/12/2026, no jeito da dica do Albion): o servidor manda "qual" (0 Normal a
+-- 4 Obra-prima) so para equipamento com qualidade; o resto fica com a moldura violeta. O selo da quantidade e do mesmo metal (o tier ja
+-- aparece no icone). Imagens: tools/assets/desenhar_molduras_dica.py (mmo-jjk).
+local IMAGENS = '/modules/game_olharitem/images/'
+local function sufixo(qual)
+    local q = tonumber(qual)
+    if q and q >= 0 and q <= 4 then
+        return 'q' .. math.floor(q)
+    end
+    return 'sem'
+end
 -- id da classe no cliente -> nome que o Olhar mostra (as quatro classes do jogo)
 local CLASSES = { [1] = 'Guerreiro', [2] = 'Feiticeiro', [3] = 'Arqueiro', [4] = 'Guardião' }
 
@@ -61,29 +72,52 @@ local function naoAtende(rotulo, valor)
     return false
 end
 
--- Cria a linha e devolve a largura que ela ocupa inteira, numa linha so (texto sem quebra mais a margem da esquerda).
-local function linha(conteudo, rotulo, valor, campo)
+-- Cria a linha (cores de pintarLinha, olharitem.lua) e devolve a largura que ela ocupa inteira, numa linha so (texto sem quebra mais a
+-- margem da esquerda), e a secao da proxima linha.
+local function linha(conteudo, rotulo, valor, campo, secao)
     local l = g_ui.createWidget(campo and 'OlharItemCampo' or 'OlharItemAtributo', conteudo)
     l:setTextWrap(false)
-    if campo then
-        local cor = naoAtende(rotulo, valor) and VERMELHO or BRANCO
-        local texto = valor ~= '' and string.format('{ %s, %s}', (valor:gsub('[{}]', '')), cor) or ''
-        l:setColoredText(string.format('{%s =, %s}%s', rotulo, cor == VERMELHO and VERMELHO or OURO, texto))
-    else
-        l:setText(rotulo ~= '' and (rotulo .. ': ' .. valor) or valor)
-    end
+    secao = pintarLinha(l, rotulo, valor, campo, secao, campo and naoAtende(rotulo, valor) and VERMELHO or nil)
     local largura = l:getTextSize().width + l:getMarginLeft() + l:getMarginRight()
     l:setTextWrap(true)
-    return largura
+    return largura, secao
 end
 
 local function altura(c)
     local conteudo = c:getChildById('conteudo')
-    local h = c:getPaddingTop() + 30 + 52 + c:getPaddingBottom()
+    -- os encantamentos e os selos ficam na moldura (faixa de baixo e cantos): nao contam na altura
+    local h = c:getPaddingTop() + 18 + 52 + c:getPaddingBottom()
     if conteudo:getChildCount() > 0 then
         h = h + 6 + conteudo:getHeight()
     end
     c:setHeight(h)
+end
+
+-- Espacos de encantamento na faixa de baixo da moldura, a esquerda (pedido do Robson em 07/12/2026): o servidor manda "enc": [atual, maximo] so
+-- para o que aceita encantamento (peca e recurso do T4 em diante). Os cheios levam a cor do encantamento atual, a mesma do icone.
+local function encantos(c, enc)
+    local fila = c:getChildById('encantos')
+    fila:destroyChildren()
+    local atual, maximo = type(enc) == 'table' and tonumber(enc[1]), type(enc) == 'table' and tonumber(enc[2])
+    if not maximo or maximo <= 0 then
+        fila:hide()
+        return
+    end
+    local v = modules.game_inventario and modules.game_inventario.VisualItens
+    local cor = v and v.encantamentos and v.encantamentos[atual] and v.encantamentos[atual].cor or '#ffffff'
+    for i = 1, maximo do
+        local e = g_ui.createWidget('UIWidget', fila)
+        e:setSize({ width = 16, height = 16 })
+        e:setPhantom(true)
+        if i <= (atual or 0) then
+            e:setImageSource(IMAGENS .. 'encanto_cheio')
+            e:setImageColor(cor)
+        else
+            e:setImageSource(IMAGENS .. 'encanto_vazio')
+        end
+    end
+    fila:setWidth(maximo * 19)
+    fila:show()
 end
 
 -- Janela onde o item esta (painel do inventario, painel lateral ou janela solta): as caixas ficam fora dela, para nao cobrir
@@ -119,8 +153,23 @@ local function posicionar()
     end
 end
 
+-- Selo redondo de um canto: texto por cima do disco; vazio esconde.
+local function selo(c, id, suf, texto)
+    local s = c:getChildById(id)
+    if not texto or texto == '' then
+        s:hide()
+        return
+    end
+    s:setImageSource(IMAGENS .. 'selo_' .. suf)
+    s:getChildById('texto'):setText(texto)
+    s:show()
+end
+
 local function pintar(destino, msg)
     local c = caixa(destino)
+    local suf = sufixo(msg.qual)
+    c:setImageSource(IMAGENS .. 'moldura_' .. suf)
+    encantos(c, msg.enc)
     c:getChildById('titulo'):setText(destino == 'equipado' and tr('Equipado') or '')
     local qtd = tonumber(msg.qtd) or 1
     local item = c:getChildById('quadro'):getChildById('item')
@@ -129,7 +178,7 @@ local function pintar(destino, msg)
     item:setItemCount(qtd)
     item:setShowCount(false)
     c:getChildById('nome'):setText(msg.nome or '')
-    c:getChildById('qtd'):setText(qtd > 1 and tr('Quantidade: %d', qtd) or '')
+    selo(c, 'selo_qtd', suf, qtd > 1 and tostring(qtd) or nil)
     local conteudo = c:getChildById('conteudo')
     -- a altura das linhas so sai depois do layout: a caixa acompanha o conteudo (como a janela do Olhar)
     conteudo.onGeometryChange = function()
@@ -139,9 +188,11 @@ local function pintar(destino, msg)
         end
     end
     conteudo:destroyChildren()
-    local maior = 0
+    local maior, secao = 0, nil
     for _, a in ipairs(type(msg.atributos) == 'table' and msg.atributos or {}) do
-        maior = math.max(maior, linha(conteudo, tostring(a[1] or ''), tostring(a[2] or ''), a[3] == true))
+        local largura
+        largura, secao = linha(conteudo, tostring(a[1] or ''), tostring(a[2] or ''), a[3] == true, secao)
+        maior = math.max(maior, largura)
     end
     -- a caixa alarga ate a linha de atributo mais comprida caber inteira (as linhas de descricao continuam quebrando)
     c:setWidth(math.min(LARGURA_MAX, math.max(LARGURA, maior + c:getPaddingLeft() + c:getPaddingRight() + 6)))

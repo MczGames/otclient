@@ -2,10 +2,11 @@
 OlharItemDica < UIWidget
   width: 260
   height: 120
-  image-source: /modules/game_inventario/images/painel/painel
-  image-border: 24
-  image-border-top: 42
-  padding: 10 12 12 12
+  // molduras de tools/assets/desenhar_molduras_dica.py (mmo-jjk): aro de 16 px e, embaixo, a faixa dos encantamentos (42 px)
+  image-source: /modules/game_olharitem/images/moldura_sem
+  image-border: 32
+  image-border-bottom: 42
+  padding: 16 18 50 18
   phantom: true
   focusable: false
   visible: false
@@ -15,7 +16,7 @@ OlharItemDica < UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: -2
+    margin-top: 0
     text-align: center
     font: verdana-11px-rounded
     color: #f2c14e
@@ -25,7 +26,7 @@ OlharItemDica < UIWidget
     id: quadro
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 30
+    margin-top: 18
     size: 52 52
     background-color: #00000060
     border-width: 1
@@ -51,15 +52,6 @@ OlharItemDica < UIWidget
     color: #ffffff
     phantom: true
 
-  Label
-    id: qtd
-    anchors.top: nome.bottom
-    anchors.left: nome.left
-    margin-top: 4
-    text-auto-resize: true
-    color: #9fa6b2
-    phantom: true
-
   UIWidget
     id: conteudo
     anchors.top: quadro.bottom
@@ -70,3 +62,38 @@ OlharItemDica < UIWidget
     layout:
       type: verticalBox
       fit-children: true
+
+  // espacos de encantamento (dica.lua, encantos): na faixa escura do pe da moldura, a esquerda
+  UIWidget
+    id: encantos
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    // centro da faixa (26 px, acima do aro de baixo); longe do rubi e do losango dos cantos de baixo
+    margin-left: 8
+    margin-bottom: -29
+    height: 16
+    width: 70
+    visible: false
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 3
+
+  // selo redondo da quantidade, por cima do canto de baixo a direita
+  UIWidget
+    id: selo_qtd
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-bottom: -56
+    margin-right: -24
+    size: 34 34
+    visible: false
+    phantom: true
+
+    Label
+      id: texto
+      anchors.fill: parent
+      text-align: center
+      font: verdana-11px-rounded
+      color: #ffffff
+      phantom: true
