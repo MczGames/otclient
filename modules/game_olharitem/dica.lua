@@ -6,7 +6,7 @@
 
 local ESPERA = 300        -- ms com o mouse no item antes de pedir (passar o mouse por cima rapido nao pede nada)
 local VALIDADE = 15000    -- ms que a resposta do servidor fica guardada
-local VERMELHO, BRANCO, OURO = '#ff5a4a', '#ffffff', '#f2c14e'
+local VERMELHO = '#ff5a4a'
 -- Largura da caixa: a do dica.otui, alargada ate caber a linha de atributo mais comprida sem quebrar (pedido do Robson em
 -- 07/12/2026: "Bonus de regeneracao de vida: +150%" quebrava em duas). Acima do maximo a linha volta a quebrar.
 local LARGURA, LARGURA_MAX = 260, 460
@@ -71,20 +71,15 @@ local function naoAtende(rotulo, valor)
     return false
 end
 
--- Cria a linha e devolve a largura que ela ocupa inteira, numa linha so (texto sem quebra mais a margem da esquerda).
-local function linha(conteudo, rotulo, valor, campo)
+-- Cria a linha (cores de pintarLinha, olharitem.lua) e devolve a largura que ela ocupa inteira, numa linha so (texto sem quebra mais a
+-- margem da esquerda), e a secao da proxima linha.
+local function linha(conteudo, rotulo, valor, campo, secao)
     local l = g_ui.createWidget(campo and 'OlharItemCampo' or 'OlharItemAtributo', conteudo)
     l:setTextWrap(false)
-    if campo then
-        local cor = naoAtende(rotulo, valor) and VERMELHO or BRANCO
-        local texto = valor ~= '' and string.format('{ %s, %s}', (valor:gsub('[{}]', '')), cor) or ''
-        l:setColoredText(string.format('{%s =, %s}%s', rotulo, cor == VERMELHO and VERMELHO or OURO, texto))
-    else
-        l:setText(rotulo ~= '' and (rotulo .. ': ' .. valor) or valor)
-    end
+    secao = pintarLinha(l, rotulo, valor, campo, secao, campo and naoAtende(rotulo, valor) and VERMELHO or nil)
     local largura = l:getTextSize().width + l:getMarginLeft() + l:getMarginRight()
     l:setTextWrap(true)
-    return largura
+    return largura, secao
 end
 
 local function altura(c)
@@ -150,9 +145,11 @@ local function pintar(destino, msg)
         end
     end
     conteudo:destroyChildren()
-    local maior = 0
+    local maior, secao = 0, nil
     for _, a in ipairs(type(msg.atributos) == 'table' and msg.atributos or {}) do
-        maior = math.max(maior, linha(conteudo, tostring(a[1] or ''), tostring(a[2] or ''), a[3] == true))
+        local largura
+        largura, secao = linha(conteudo, tostring(a[1] or ''), tostring(a[2] or ''), a[3] == true, secao)
+        maior = math.max(maior, largura)
     end
     -- a caixa alarga ate a linha de atributo mais comprida caber inteira (as linhas de descricao continuam quebrando)
     c:setWidth(math.min(LARGURA_MAX, math.max(LARGURA, maior + c:getPaddingLeft() + c:getPaddingRight() + 6)))
