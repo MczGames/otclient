@@ -11,8 +11,8 @@ local VERMELHO = '#ff5a4a'
 -- 07/12/2026: "Bonus de regeneracao de vida: +150%" quebrava em duas). Acima do maximo a linha volta a quebrar.
 local LARGURA, LARGURA_MAX = 260, 460
 -- Moldura pela qualidade da peca (pedidos do Robson em 07/12/2026, no jeito da dica do Albion): o servidor manda "qual" (0 Normal a
--- 4 Obra-prima) so para equipamento com qualidade; o resto fica com a moldura violeta. Os selos do tier e da quantidade sao do mesmo
--- metal. Imagens: tools/assets/desenhar_molduras_dica.py (mmo-jjk).
+-- 4 Obra-prima) so para equipamento com qualidade; o resto fica com a moldura violeta. O selo da quantidade e do mesmo metal (o tier ja
+-- aparece no icone). Imagens: tools/assets/desenhar_molduras_dica.py (mmo-jjk).
 local IMAGENS = '/modules/game_olharitem/images/'
 local function sufixo(qual)
     local q = tonumber(qual)
@@ -165,19 +165,6 @@ local function selo(c, id, suf, texto)
     s:show()
 end
 
--- Numeral do tier (I a VIII), da linha "Tier" dos atributos ("T4 Ressonancia").
-local function numeralTier(atributos)
-    local v = modules.game_inventario and modules.game_inventario.VisualItens
-    for _, a in ipairs(type(atributos) == 'table' and atributos or {}) do
-        if a[3] == true and tostring(a[1]):lower() == 'tier' then
-            local t = tonumber(tostring(a[2]):match('^T(%d+)'))
-            local def = t and v and v.tiers and v.tiers[t]
-            return def and def.numeral or (t and tostring(t))
-        end
-    end
-    return nil
-end
-
 local function pintar(destino, msg)
     local c = caixa(destino)
     local suf = sufixo(msg.qual)
@@ -191,7 +178,6 @@ local function pintar(destino, msg)
     item:setItemCount(qtd)
     item:setShowCount(false)
     c:getChildById('nome'):setText(msg.nome or '')
-    selo(c, 'selo_tier', suf, numeralTier(msg.atributos))
     selo(c, 'selo_qtd', suf, qtd > 1 and tostring(qtd) or nil)
     local conteudo = c:getChildById('conteudo')
     -- a altura das linhas so sai depois do layout: a caixa acompanha o conteudo (como a janela do Olhar)

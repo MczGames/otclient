@@ -79,25 +79,6 @@ OlharItemDica < UIWidget
       type: horizontalBox
       spacing: 3
 
-  // selo redondo do tier, por cima do canto de cima a esquerda (como a dica do Albion)
-  UIWidget
-    id: selo_tier
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: -22
-    margin-left: -24
-    size: 34 34
-    visible: false
-    phantom: true
-
-    Label
-      id: texto
-      anchors.fill: parent
-      text-align: center
-      font: verdana-11px-rounded
-      color: #ffffff
-      phantom: true
-
   // selo redondo da quantidade, por cima do canto de baixo a direita
   UIWidget
     id: selo_qtd
