@@ -303,8 +303,14 @@ end
 -- Surface View is only available for floors 0-7 (surface and above).
 -- Underground floors (8-15) always use Map View.
 local SEA_FLOOR = 7
+-- Mapa grande sem HD (pedido do Robson em 07/12/2026): a vista de satelite pesa demais aqui.
+-- O HD continua so no minimapa pequeno da tela (game_minimap).
+local MAPA_HD = false
 
 local function ensureViewFloorsLoaded()
+    if not MAPA_HD then
+        return
+    end
     local assetsDir = string.format("/data/things/%d", g_game.getClientVersion())
 
     -- Reset when switching game versions
@@ -353,7 +359,7 @@ local function updateViewMode()
     local separatorScroll = viewBase.SeparatorScroll
     local separatorLabel = viewBase.SeparatorLabel
 
-    local canUseSurface = isSurfaceFloor(virtualFloor) and g_satelliteMap.hasChunksForView(virtualFloor)
+    local canUseSurface = MAPA_HD and isSurfaceFloor(virtualFloor) and g_satelliteMap.hasChunksForView(virtualFloor)
 
     -- Underground: force Map View and lock the Surface option.
     -- selectWidget must come BEFORE setEnabled: UIRadioGroup calls setChecked(false)
@@ -650,7 +656,7 @@ function Cyclopedia.loadMap()
     -- Load satellite chunks for the floors needed by the current view only.
     -- Additional floors are indexed on demand when the user navigates deeper.
     ensureViewFloorsLoaded()
-    local chunkCount = g_satelliteMap.hasChunksForView(virtualFloor) and 1 or 0
+    local chunkCount = (MAPA_HD and g_satelliteMap.hasChunksForView(virtualFloor)) and 1 or 0
 
     -- Views panel is always visible; satellite chunks determine whether Surface View is enabled.
     local viewBase = UI.InformationBase.InternalBase.DisplayBase.ViewBase1
@@ -670,7 +676,7 @@ function Cyclopedia.loadMap()
     taticoLigado, zoomAntes = false, nil
 
     viewRadioGroup.onSelectionChange = function(self, selected)
-        local inSurface = selected == surfaceCheck and isSurfaceFloor(virtualFloor) and
+        local inSurface = MAPA_HD and selected == surfaceCheck and isSurfaceFloor(virtualFloor) and
                               g_satelliteMap.hasChunksForView(virtualFloor)
         minimapWidget:setSatelliteMode(inSurface)
         aplicarTatico(selected == viewBase.TaticoCheck)
