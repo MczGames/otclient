@@ -203,6 +203,19 @@ function onMovementChange(checkBox, checked)
     end
 
     settings.movement = checked
+    -- Caixa "Mostrar andando" e o icone da previa ficam iguais
+    if window and window.preview.options.showWalking then
+        local walkCheck = window.preview.options.showWalking.check
+        if walkCheck:isChecked() ~= checked then
+            walkCheck:setChecked(checked)
+        end
+    end
+end
+
+function onShowWalkingChange(checkBox, checked)
+    if movementCheck and movementCheck:isChecked() ~= checked then
+        movementCheck:setChecked(checked)
+    end
 end
 
 function onShowFloorChange(checkBox, checked)
@@ -312,6 +325,7 @@ end
 
 local PreviewOptions = {
     ["showFloor"] = onShowFloorChange,
+    ["showWalking"] = onShowWalkingChange,
     ["showOutfit"] = onShowOutfitChange,
     ["showMount"] = onShowMountChange,
     ["showFamiliar"] = onShowFamiliarChange,
@@ -435,6 +449,7 @@ function create(player, outfitList, creatureMount, mountList, familiarList, wing
     end
 
     movementCheck:setChecked(settings.movement)
+    window.preview.options.showWalking.check:setChecked(movementCheck:isChecked())
     showFloorCheck:setChecked(settings.showFloor)
 
     if not settings.showOutfit then
@@ -489,7 +504,8 @@ function create(player, outfitList, creatureMount, mountList, familiarList, wing
     appearanceGroup:addWidget(window.appearance.settings.effects.check)
     appearanceGroup:addWidget(window.appearance.settings.title.check)
     appearanceGroup.onSelectionChange = onAppearanceChange
-    appearanceGroup:selectWidget(window.appearance.settings.preset.check)
+    -- Abre direto na lista de roupas (Fusion Legacy)
+    appearanceGroup:selectWidget(window.appearance.settings.outfit.check)
 
     colorModeGroup = UIRadioGroup.create()
     colorModeGroup:addWidget(window.appearance.colorMode.head)
