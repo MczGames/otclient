@@ -1,0 +1,85 @@
+// Janela de aceite da party (aceiteparty.lua): texto do pedido, lista dos membros com o estado, tempo e os botoes.
+
+AceiteMembro < UIWidget
+  height: 20
+  anchors.left: parent.left
+  anchors.right: parent.right
+  margin-top: 2
+  background-color: #0b0e2280
+  phantom: true
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    font: verdana-11px-rounded
+    color: #ffffff
+    text-auto-resize: true
+    phantom: true
+
+  Label
+    id: estado
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    font: verdana-11px-rounded
+    text-auto-resize: true
+    phantom: true
+
+MainWindow
+  id: aceitePartyWindow
+  !text: 'Entrar na masmorra'
+  width: 360
+  height: 260
+  @onEscape: modules.game_aceite_party.recusar()
+
+  Label
+    id: texto
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-wrap: true
+    text-auto-resize: true
+    color: #e6e2d3
+
+  UIWidget
+    id: membros
+    anchors.top: texto.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 10
+    layout:
+      type: verticalBox
+      fit-children: true
+
+  Label
+    id: tempo
+    anchors.top: membros.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+
+  Button
+    id: aceitar
+    !text: 'Aceitar'
+    width: 100
+    anchors.top: tempo.bottom
+    anchors.right: parent.horizontalCenter
+    margin-top: 8
+    margin-right: 6
+    @onClick: modules.game_aceite_party.aceitar()
+
+  Button
+    id: recusar
+    !text: 'Recusar'
+    width: 100
+    anchors.top: tempo.bottom
+    anchors.left: parent.horizontalCenter
+    margin-top: 8
+    margin-left: 6
+    @onClick: modules.game_aceite_party.recusar()
