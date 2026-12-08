@@ -149,9 +149,8 @@ local function linhas(player)
               tr('Reduz o dano mágico recebido: passa %s%% do golpe.', d.passa_magico and decimal(d.passa_magico, 1) or '-') },
             { 'Resistência a controle', srv(d.resistencia_controle, function(v) return milhar(math.floor(v + 0.5)) end),
               tr('Encurta a lentidão, a imobilização e o atordoamento que você sofre de jogadores: dura 100 / (100 + resistência).') },
-            { 'Defesa do escudo', srv(d.defesa_monstros, function(v)
-                return sinal(v, '%') .. ' / ' .. sinal(d.defesa_jogadores, '%') end),
-              tr('Reduz o dano recebido depois da armadura: contra monstros / contra jogadores.') },
+            { 'Chance de bloqueio', srv(d.bloqueio, function(v) return decimal(v, 1) .. '%' end),
+              tr('Do escudo ou do livro defensivo: chance de anular o golpe inteiro. Sem eles, o dano vai direto para a armadura.') },
             { 'Proteção', srv(d.protecao, function(v) return sinal(v, '%') end), tr('Reduz o dano recebido de todos os tipos.') },
         } },
         { 'Utilidade', {
