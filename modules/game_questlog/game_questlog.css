@@ -1,7 +1,10 @@
+/* na lateral direita, no lugar do inventario (pedido do Robson em 08/12/2026: nao abrir na frente do personagem) */
 .questLog-window {
   position: relative;
   width: 790px;
   height: 619px;
+  margin-top: 60px;
+  margin-right: 10px;
   font: verdana-11px-antialised;
   display: block;
   color: #929292

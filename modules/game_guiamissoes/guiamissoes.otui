@@ -196,3 +196,47 @@ GuiaPainel < UIWidget
     layout:
       type: verticalBox
       spacing: 4
+
+// Quadro "Missao concluida" com a recompensa (servidor: opcode 131, acao "concluida"; pedido de 08/12/2026). Some sozinho.
+GuiaConcluida < UIWidget
+  width: 360
+  height: 80
+  background-color: #0b0e16ee
+  border-width: 2
+  border-color: #f2b82e
+  focusable: false
+  visible: false
+
+  Label
+    id: cabecalho
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 7
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #f2c860
+    phantom: true
+
+  Label
+    id: titulo
+    anchors.top: cabecalho.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 4 10 0 10
+    text-align: center
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: recompensas
+    anchors.top: titulo.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 6 10 0 10
+    text-align: center
+    text-wrap: true
+    text-vertical-auto-resize: true
+    color: #b8f0a0
+    phantom: true

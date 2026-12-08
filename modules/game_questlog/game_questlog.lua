@@ -43,6 +43,7 @@ local isUpdatingCheckbox = false  -- Flag to prevent recursive checkbox events
 local isReceivingQuestTracker = false -- Prevent stale local cache from being sent while applying server tracker data
 local questTrackerSettingsLoaded = false
 local saveTimer = nil
+local pendente = nil -- { quest, missao }: abrirEm escolhe a quest e a missao quando a lista chega do servidor
 local questLogCache = {
     items = {},
     completed = 0,
@@ -545,12 +546,34 @@ function show()
     if not questLogController.ui then
         return
     end
+    -- a janela fica na lateral direita, onde mora o inventario: com ele aberto, ele fecha (pedido de 08/12/2026)
+    local inv = modules.game_inventario
+    if inv and inv.painelAberto and inv.painelAberto() then
+        inv.fecharPainel()
+    end
     g_game.requestQuestLog()
     questLogController.ui:show()
     questLogController.ui:raise()
     questLogController.ui:focus()
     if questLogButton then
         questLogButton:setOn(true)
+    end
+end
+
+-- Abre o Quest Log ja na quest e na missao pedidas (pelo nome que o servidor manda; guia de missoes, pedido de 08/12/2026).
+-- Sem a quest na lista (missao ainda nao aceita), abre na lista.
+function abrirEm(quest, missao)
+    if not questLogController.ui then
+        return
+    end
+    pendente = (quest and quest ~= '') and { quest = quest, missao = missao } or nil
+    show()
+end
+
+-- Fecha o Quest Log (o inventario chama ao abrir, para os dois nao ficarem um em cima do outro).
+function fechar()
+    if questLogController.ui and questLogController.ui:isVisible() then
+        hide()
     end
 end
 
@@ -840,6 +863,22 @@ local function onQuestLog(questList)
     end
     sortQuestList(UITextList.questLogList, "Alphabetically (A-Z)")
     updateQuestCounter()
+    if pendente then
+        local achou = false
+        for _, item in ipairs(questLogCache.items) do
+            if item:getText() == pendente.quest then
+                item:onClick()
+                if UITextList.questLogList.ensureChildVisible then
+                    UITextList.questLogList:ensureChildVisible(item)
+                end
+                achou = true
+                break
+            end
+        end
+        if not achou then
+            pendente = nil
+        end
+    end
 end
 
 local function onQuestLine(questId, questMissions)
@@ -871,6 +910,23 @@ local function onQuestLine(questId, questMissions)
             scheduleEvent(function()
                 isNavigating = false
             end, 100)
+        end
+    end
+    if pendente then
+        local missao = pendente.missao
+        pendente = nil
+        for _, item in ipairs(UITextList.questLogLine:getChildren()) do
+            if missao and item:getText() == missao then
+                isNavigating = true
+                item:onClick()
+                if UITextList.questLogLine.ensureChildVisible then
+                    UITextList.questLogLine:ensureChildVisible(item)
+                end
+                scheduleEvent(function()
+                    isNavigating = false
+                end, 100)
+                break
+            end
         end
     end
 end

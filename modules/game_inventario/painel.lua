@@ -541,6 +541,10 @@ function abrirPainel(qualAba, querCompacto)
         aplicarCompacto()
     end
     aba = qualAba or aba
+    -- o Quest Log abre no mesmo lugar, na lateral direita (08/12/2026): um fecha o outro
+    if modules.game_questlog and modules.game_questlog.fechar then
+        modules.game_questlog.fechar()
+    end
     posicionar()
     painel:show()
     painel:raise()

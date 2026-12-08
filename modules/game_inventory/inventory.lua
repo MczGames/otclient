@@ -302,9 +302,24 @@ end
 inventoryController = Controller:new()
 inventoryController:setUI('inventory', modules.game_interface.getMainRightPanel())
 
+-- Modos de combate (pedido do Robson em 08/12/2026): um padrao so para todos os personagens. Ataque, equilibrado e defesa saem
+-- da tela e o cliente fica sempre no equilibrado, o unico sem bonus nem perda no motor. A defesa vem da armadura e, com escudo ou
+-- livro defensivo, da chance de bloqueio (servidor, CombateAlbion.bloqueou no mmo-jjk).
+local function esconderModosDeLuta()
+    for _, painel in ipairs({ inventoryController.ui.onPanel, inventoryController.ui.offPanel }) do
+        for _, id in ipairs({ 'attack', 'balanced', 'defense' }) do
+            local w = painel:recursiveGetChildById(id)
+            if w then
+                w:hide()
+            end
+        end
+    end
+end
+
 function inventoryController:onInit()
     refreshInventory_panel()
     local ui = getInventoryUi()
+    esconderModosDeLuta()
 
     connect(inventoryController.ui.onPanel.pvp, {
         onCheckChange = onSetSafeFight
@@ -347,7 +362,7 @@ function inventoryController:onGameStart()
         local lastCombatControls = g_settings.getNode('LastCombatControls')
         if not table.empty(lastCombatControls) then
             if lastCombatControls[char] then
-                g_game.setFightMode(lastCombatControls[char].fightMode)
+                g_game.setFightMode(FightBalanced) -- modo unico (08/12/2026): o salvo antes nao vale mais
                 g_game.setChaseMode(lastCombatControls[char].chaseMode)
                 g_game.setSafeFight(lastCombatControls[char].safeFight)
                 if lastCombatControls[char].pvpMode then
@@ -472,6 +487,9 @@ end
 
 function selectCombat(combat, ignoreUpdate)
     local ui = getInventoryUi()
+    if combat ~= 'balanced' then -- so existe o equilibrado (esconderModosDeLuta)
+        combat, ignoreUpdate = 'balanced', false
+    end
     if combat == 'attack' then
         ui.attack:setEnabled(false)
         ui.balanced:setEnabled(true)
