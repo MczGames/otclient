@@ -17,6 +17,8 @@ local MAX_LINHAS = 4
 local dados = { missoes = {}, saidas = {} }
 local seguida, escolhida = nil, nil      -- id da missao seguida; escolhida = o jogador clicou nela
 local painel, botao, seta = nil, nil, nil
+local concluida, fimConcluida = nil, nil   -- quadro "Missao concluida" e o evento que o esconde
+local DURA_CONCLUIDA = 9000
 local relogio = nil
 local mapas = {}                         -- [minimapa] = { widgets }
 local EFEITO = 9100                       -- ids dos efeitos presos aos NPCs (9100 a 9105)
@@ -520,8 +522,19 @@ function atualizarPainel()
         local l = g_ui.createWidget('GuiaLinha', lista)
         l:setOn(m.id == seguida)
         l:getChildById('icone'):setImageSource(imagem(m))
-        l:getChildById('titulo'):setText(m.titulo)
-        l:getChildById('titulo'):setColor(m.tipo == 'principal' and '#ffe08a' or '#a8d6ff')
+        local titulo = l:getChildById('titulo')
+        titulo:setText(m.titulo)
+        titulo:setColor(m.tipo == 'principal' and '#ffe08a' or '#a8d6ff')
+        -- clicar no nome da missao abre o Quest Log nela (pedido de 08/12/2026; m.quest = nome da quest no Quest Log)
+        titulo:setPhantom(false)
+        titulo:setTooltip(tr('Abrir no Quest Log'))
+        titulo.onClick = function()
+            seguir(m.id)
+            local ql = modules.game_questlog
+            if ql and ql.abrirEm then
+                ql.abrirEm(m.quest, m.titulo)
+            end
+        end
         l:getChildById('texto'):setText(m.texto)
         l:getChildById('lugar'):setText(lugarDe(m))
         l:getChildById('ir'):setText('Ir at\233 l\225')
@@ -558,7 +571,52 @@ end
 
 -- ------------------------------------------------------------------ protocolo e ciclo
 
+-- Quadro "Missao concluida": o nome da missao e a recompensa, no alto da tela, por alguns segundos (clique fecha).
+local function esconderConcluida()
+    if fimConcluida then
+        removeEvent(fimConcluida)
+        fimConcluida = nil
+    end
+    if concluida then
+        concluida:hide()
+    end
+end
+
+local function mostrarConcluida(d)
+    if not concluida then
+        local raiz = modules.game_interface.getRootPanel()
+        concluida = g_ui.createWidget('GuiaConcluida', raiz)
+        concluida:addAnchor(AnchorTop, 'parent', AnchorTop)
+        concluida:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+        concluida:setMarginTop(g_platform.isMobile() and 60 or 96)
+        concluida.onClick = esconderConcluida
+    end
+    local lista = type(d.recompensas) == 'table' and d.recompensas or {}
+    concluida:getChildById('cabecalho'):setText('Miss\227o conclu\237da!')
+    concluida:getChildById('titulo'):setText(tostring(d.titulo or ''))
+    local r = concluida:getChildById('recompensas')
+    r:setText(#lista > 0 and ('Recompensa: ' .. table.concat(lista, ', ')) or '')
+    r:setVisible(#lista > 0)
+    concluida:show()
+    concluida:raise()
+    -- a altura depois que os textos quebram as linhas
+    scheduleEvent(function()
+        if concluida and concluida:isVisible() then
+            local fim = r:isVisible() and r or concluida:getChildById('titulo')
+            concluida:setHeight(fim:getY() + fim:getHeight() - concluida:getY() + 10)
+        end
+    end, 1)
+    if fimConcluida then
+        removeEvent(fimConcluida)
+    end
+    fimConcluida = scheduleEvent(esconderConcluida, DURA_CONCLUIDA)
+end
+
 local function aoReceber(protocolo, opcode, d)
+    if type(d) == 'table' and d.acao == 'concluida' then
+        mostrarConcluida(d)
+        return
+    end
     if type(d) ~= 'table' or d.acao ~= 'estado' or type(d.missoes) ~= 'table' then
         return
     end
@@ -604,6 +662,7 @@ local function aoSair()
     end
     limparIconesNpc()
     esconderSeta()
+    esconderConcluida()
     desenharMapas()
     if painel then
         painel:hide()
@@ -657,10 +716,10 @@ function terminate()
         end
     end
     mapas = {}
-    for _, w in ipairs({ painel, botao, seta }) do
+    for _, w in ipairs({ painel, botao, seta, concluida }) do
         if w and not w:isDestroyed() then
             w:destroy()
         end
     end
-    painel, botao, seta = nil, nil, nil
+    painel, botao, seta, concluida = nil, nil, nil, nil
 end
