@@ -1,0 +1,9 @@
+Module
+  name: game_aceite_party
+  description: Janela de aceite da party para entrar numa dungeon (Cofre Afogado). Servidor: opcode 141 v1 (lib/core/cofre_afogado.lua).
+  author: Fusion Legacy
+  sandboxed: true
+  scripts: [ aceiteparty ]
+  dependencies: [ game_interface ]
+  @onLoad: init()
+  @onUnload: terminate()

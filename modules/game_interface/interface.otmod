@@ -74,6 +74,7 @@ Module
     - game_proficiency
     - game_atributos
     - game_eventoglobal
+    - game_aceite_party
     - game_hud
     - game_passo
 
