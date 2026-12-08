@@ -124,7 +124,9 @@ local function linhas(player)
             { 'Poder de habilidade', srv(d.poder, function(v) return milhar(v) .. '%' end),
               tr('Multiplica o poder das magias: 100%% é o poder da magia, 120%% dá 20%% a mais.') },
             { 'Maestria', srv(d.maestria, function(v) return '+' .. milhar(v) end),
-              tr('Poder que a perícia da classe soma a cada peça (no T5 ao T8, mais o modificador de maestria da peça).') },
+              tr('Poder que a perícia da classe soma a cada peça, menos o escudo e o livro defensivo (no T5 ao T8, mais o modificador de maestria da peça).') },
+            { 'Maestria do escudo', srv(d.maestria_escudo, function(v) return '+' .. milhar(v) end),
+              tr('Poder que a perícia Escudo soma ao escudo ou ao livro defensivo. A perícia sobe com os golpes recebidos com eles na mão.') },
             { 'Dano de ataque', srv(d.bonus_ataque_fisico, function(v)
                 return sinal(v, '%') .. ' / ' .. sinal(d.bonus_ataque_magico, '%') end),
               tr('Bônus do peitoral no golpe da arma: físico / mágico (cajados).') },
@@ -149,8 +151,6 @@ local function linhas(player)
               tr('Reduz o dano mágico recebido: passa %s%% do golpe.', d.passa_magico and decimal(d.passa_magico, 1) or '-') },
             { 'Resistência a controle', srv(d.resistencia_controle, function(v) return milhar(math.floor(v + 0.5)) end),
               tr('Encurta a lentidão, a imobilização e o atordoamento que você sofre de jogadores: dura 100 / (100 + resistência).') },
-            { 'Chance de bloqueio', srv(d.bloqueio, function(v) return decimal(v, 1) .. '%' end),
-              tr('Do escudo ou do livro defensivo: chance de anular o golpe inteiro. Sem eles, o dano vai direto para a armadura.') },
             { 'Proteção', srv(d.protecao, function(v) return sinal(v, '%') end), tr('Reduz o dano recebido de todos os tipos.') },
         } },
         { 'Utilidade', {
