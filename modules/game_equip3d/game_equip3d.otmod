@@ -1,0 +1,9 @@
+Module
+  name: game_equip3d
+  description: Equipamento visivel no outfit 3D (camadas por cima do corpo, paperdolls). Dados em data/equip3d.json; servidor: opcode 141.
+  author: Fusion Legacy
+  sandboxed: true
+  scripts: [ equip3d ]
+  dependencies: [ game_interface ]
+  @onLoad: init()
+  @onUnload: terminate()
