@@ -14,30 +14,30 @@ CriarPersonagem = {}
 local PORTA_PADRAO = 8089
 
 -- Classes do FUSIONTSU (docs/fusiontsu/classes-e-magias.md, 28/11/2026): Guerreiro, Feiticeiro, Arqueiro e Guardião.
--- vocacao = id em datapack/xml/vocations.xml (1 a 4). looktype = versão masculina, looktypeF = feminina: looks
--- provisórios do lote 1 da Fundação (docs/pendencias.md) até a arte final das classes.
+-- vocacao = id em datapack/xml/vocations.xml (1 a 4). looktype = versão masculina, looktypeF = feminina: as roupas
+-- PixelLab de cada classe desde 07/12/2026 (os looks antigos 128, 140, 141, 145 e 152-155 saíram do jogo).
 -- Arte: data/images/criar_personagem/<looktype>_<direcao>_<quadro>.png (tools/assets/gerar_arte_criacao.py).
 local CLASSES = {
     {
-        id = 'guerreiro', vocacao = 1, nome = 'Guerreiro', looktype = 141, looktypeF = 152, outfit = 'Guerreiro',
+        id = 'guerreiro', vocacao = 1, nome = 'Guerreiro', looktype = 189, looktypeF = 222, outfit = 'Guerreiro',
         descricao = 'Linha de frente. Com arma de duas mãos causa mais dano; com arma de uma mão e escudo '
             .. 'aguenta muito castigo e protege o grupo.',
         atributos = 'Vida: muito alta  |  Mana: baixa  |  Skills: armas e escudo'
     },
     {
-        id = 'feiticeiro', vocacao = 2, nome = 'Feiticeiro', looktype = 128, looktypeF = 153, outfit = 'Feiticeiro',
+        id = 'feiticeiro', vocacao = 2, nome = 'Feiticeiro', looktype = 190, looktypeF = 218, outfit = 'Feiticeiro',
         descricao = 'Mestre dos elementos e da Ruptura. Com cajado de duas mãos tem o maior dano em área; '
             .. 'com cajado e livro defensivo fica mais resistente.',
         atributos = 'Vida: baixa  |  Mana: muito alta  |  Skills: nível mágico e escudo'
     },
     {
-        id = 'arqueiro', vocacao = 3, nome = 'Arqueiro', looktype = 140, looktypeF = 154, outfit = 'Arqueiro',
+        id = 'arqueiro', vocacao = 3, nome = 'Arqueiro', looktype = 187, looktypeF = 219, outfit = 'Arqueiro',
         descricao = 'Ataca de longe com arco ou besta, com flechas infinitas. Para se defender, troca '
             .. 'para lança e escudo.',
         atributos = 'Vida: média  |  Mana: média  |  Skills: distância e escudo'
     },
     {
-        id = 'guardiao', vocacao = 4, nome = 'Guardião', looktype = 145, looktypeF = 155, outfit = 'Guardião',
+        id = 'guardiao', vocacao = 4, nome = 'Guardião', looktype = 191, looktypeF = 223, outfit = 'Guardião',
         descricao = 'Sacerdote de magia branca que luta na linha de frente. Cura e protege o grupo e '
             .. 'ataca com o cajado de luz.',
         atributos = 'Vida: alta  |  Mana: alta  |  Skills: nível mágico e escudo'
