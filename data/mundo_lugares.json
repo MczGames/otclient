@@ -38,15 +38,6 @@
    "ir": "inicial"
   },
   {
-   "nome": "Acampamento dos Pescadores",
-   "x": 355,
-   "y": 4856,
-   "z": 7,
-   "tipo": "bairro",
-   "zoom": 0,
-   "ir": "inicial"
-  },
-  {
    "nome": "Torre Tombada",
    "x": 365,
    "y": 4848,
@@ -92,6 +83,15 @@
    "ir": "inicial"
   },
   {
+   "nome": "Pesqueiro do Lago",
+   "x": 338,
+   "y": 4743,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
    "nome": "Curral Abandonado",
    "x": 313,
    "y": 4733,
@@ -129,8 +129,8 @@
   },
   {
    "nome": "Ruinas da Ilha (18-32)",
-   "x": 403,
-   "y": 4716,
+   "x": 420,
+   "y": 4727,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -164,13 +164,13 @@
    "ir": "naufragio_ilha"
   },
   {
-   "nome": "Pesqueiro do Lago (8-22)",
-   "x": 330,
-   "y": 4743,
+   "nome": "Acampamento dos Pescadores (8-22)",
+   "x": 352,
+   "y": 4856,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
-   "ir": "pesqueiro_ilha"
+   "ir": "pescadores_ilha"
   },
   {
    "nome": "Caverna das Ruinas (18-32)",
