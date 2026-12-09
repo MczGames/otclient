@@ -10,11 +10,34 @@ local VERSAO = 1
 local JUNTAR_MS = 150 -- quem aparece nesse intervalo vai num pedido so
 
 -- camada (= looktype da peca) -> configuracao do PaperdollManager. A prioridade e a ordem de desenho do PixelLab
--- (draw_order do ZIP de camadas): peito, mao, cabeca.
+-- (draw_order do ZIP de camadas): pernas, botas, peito, arma, escudo/livro, cabeca (a menor e desenhada primeiro).
+-- No corpo so aparecem os seis slots (capacete, armadura, calcas, botas, arma e escudo); qual camada cada jogador veste
+-- vem do servidor (Paperdoll.BASES no lib/core/paperdoll.lua do datapack). Camadas do paperdoll: outfits 253-255 e 400-499.
+local PERNAS, BOTAS, PEITO, ARMA, ESCUDO, CABECA = 1, 2, 3, 4, 5, 6
 local CAMADAS = {
-    [254] = { nome = 'Peitoral de aco (piloto)', priority = 1 },
-    [255] = { nome = 'Espada na mao (piloto)', priority = 2 },
-    [253] = { nome = 'Elmo de aco (piloto)', priority = 3 },
+    [400] = { nome = 'Pernas de placas', priority = PERNAS },
+    [404] = { nome = 'Calca de couro', priority = PERNAS },
+    [408] = { nome = 'Calca de tecido', priority = PERNAS },
+    [401] = { nome = 'Botas de placas', priority = BOTAS },
+    [405] = { nome = 'Botas de couro', priority = BOTAS },
+    [409] = { nome = 'Sapatos de tecido', priority = BOTAS },
+    [254] = { nome = 'Peitoral de aco', priority = PEITO },
+    [403] = { nome = 'Gibao de couro', priority = PEITO },
+    [407] = { nome = 'Tunica de tecido', priority = PEITO },
+    [255] = { nome = 'Espada', priority = ARMA },
+    [414] = { nome = 'Montante', priority = ARMA },
+    [415] = { nome = 'Lanca', priority = ARMA },
+    [412] = { nome = 'Arco', priority = ARMA },
+    [413] = { nome = 'Besta', priority = ARMA },
+    [419] = { nome = 'Varinha', priority = ARMA },
+    [416] = { nome = 'Cajado', priority = ARMA },
+    [418] = { nome = 'Cetro', priority = ARMA },
+    [417] = { nome = 'Baculo', priority = ARMA },
+    [410] = { nome = 'Escudo de madeira', priority = ESCUDO },
+    [411] = { nome = 'Livro', priority = ESCUDO },
+    [253] = { nome = 'Elmo de aco', priority = CABECA },
+    [402] = { nome = 'Capuz de couro', priority = CABECA },
+    [406] = { nome = 'Capuz de tecido', priority = CABECA },
 }
 
 for id, c in pairs(CAMADAS) do
