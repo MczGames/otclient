@@ -737,7 +737,11 @@ void Creature::updateWalkAnimation()
 
     // quadro pela distancia andada (opcao do Fusion Legacy; 0 = desligado)
     const bool vertical = m_direction == Otc::North || m_direction == Otc::South;
-    if (const int framePixels = g_game.getWalkFramePixelsFor(m_outfit.getId(), vertical); framePixels > 0) {
+    if (int framePixels = g_game.getWalkFramePixelsFor(m_outfit.getId(), vertical); framePixels > 0) {
+        // os pixels por quadro foram medidos para o ciclo de 4 quadros: com mais quadros (8 nos outfits e nas montarias
+        // da familia do 244) cada quadro vale menos chao, para o ciclo inteiro cobrir a mesma distancia
+        if (footAnimPhases > 4)
+            framePixels = std::max<int>(1, framePixels * 4 / footAnimPhases);
         m_walkAnimationPhase = 1 + (m_walkPhasePixels / framePixels) % footAnimPhases;
         return;
     }
