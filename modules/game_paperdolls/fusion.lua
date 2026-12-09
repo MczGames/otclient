@@ -3,7 +3,8 @@
 -- Paperdoll do cliente desenha por cima do corpo, na mesma direcao e no mesmo quadro do andar (as camadas tem a mesma estrutura
 -- do corpo: 1 quadro parado e 4 de andar). Quem decide as camadas de cada jogador e o servidor (lib/core/paperdoll.lua do
 -- datapack, opcode estendido 142 v1, docs/protocolo.md do mmo-jjk):
---   servidor -> cliente: {"v":1,"c":{"<id da criatura>":[camadas]}} (lista vazia = tirar todas)
+--   servidor -> cliente: {"v":1,"c":{"<id da criatura>":[camadas]},"t":{"<id da criatura>":[tiers]}} (lista vazia = tirar
+--   todas; "t" e o tier do item de cada camada, na mesma ordem: a camada ganha a cor do tier)
 --   cliente -> servidor: "1 <id>,<id>" pede as camadas de quem acabou de aparecer na tela
 local OPCODE = 142
 local VERSAO = 1
@@ -47,10 +48,133 @@ for id, c in pairs(CAMADAS) do
     })
 end
 
-local camadasDe = {} -- [id da criatura] = lista de camadas (o que o servidor mandou por ultimo)
+-- Cor por tier (Robson, 09/12/2026): do tier 2 ao 8 a camada pega o tom e a saturacao da cor do tier, a mesma do fundo do item
+-- no inventario (game_inventario/visual.lua), e guarda a luz e a sombra do desenho; o tier 1 fica com o desenho original. A luz
+-- da peca vira L * ganho + soma (prata e ouro mais claros, vermelho e verde mais fundos); FORCA_COR guarda um pouco do desenho.
+-- Um shader por tier (a camada so tem um shader), criado aqui e fora do menu de shaders. docs/paperdoll.md do mmo-jjk.
+-- Reflexo (Robson, 09/12/2026): do tier 5 ao 8 uma faixa de luz corre pela peca; `reflexo` e a forca e `passadas`, quantas
+-- vezes ela passa a cada VOLTA_REFLEXO segundos (T5 devagar, T8 tres vezes).
+local FORCA_COR = 0.9
+local VOLTA_REFLEXO = 3.36
+local ESPACO_REFLEXO = 240 -- px de tela entre duas faixas (a faixa fica sobre o boneco quase metade do tempo)
+local TIERS = {
+    [2] = { cor = '#8a6a45', ganho = 1.0, soma = 0.0 }, -- Reconstrucao: marrom
+    [3] = { cor = '#38954a', ganho = 0.9, soma = 0.0 }, -- Despertar: verde
+    [4] = { cor = '#487db5', ganho = 0.95, soma = 0.0 }, -- Ressonancia: azul
+    [5] = { cor = '#d9d9d9', ganho = 0.75, soma = 0.3, reflexo = 0.45, passadas = 1 }, -- Veios da Ruptura: prata
+    [6] = { cor = '#c68a36', ganho = 0.95, soma = 0.08, reflexo = 0.55, passadas = 2 }, -- Fendas da Ruptura: laranja
+    [7] = { cor = '#c6ac42', ganho = 0.85, soma = 0.22, reflexo = 0.7, passadas = 2 }, -- Limiar do Nucleo: dourado
+    [8] = { cor = '#b52e35', ganho = 0.8, soma = -0.02, reflexo = 0.8, passadas = 3 }, -- Legado Primordial: vermelho
+}
+
+local SHADER = [[
+uniform sampler2D u_Tex0;
+uniform float u_Time;
+varying vec2 v_TexCoord;
+const vec3 COR = vec3(%s, %s, %s);
+const float GANHO = %s;
+const float SOMA = %s;
+const float FORCA = %s;
+const float REFLEXO = %s;
+const float VELOCIDADE = %s;
+const float ESPACO = %s;
+const vec3 BRILHO = vec3(%s, %s, %s);
+const vec3 PESO = vec3(0.3, 0.59, 0.11);
+
+vec3 ajustar(vec3 c)
+{
+    float l = dot(c, PESO);
+    float n = min(min(c.r, c.g), c.b);
+    float x = max(max(c.r, c.g), c.b);
+    if (n < 0.0) c = l + (c - l) * l / max(l - n, 0.0001);
+    if (x > 1.0) c = l + (c - l) * (1.0 - l) / max(x - l, 0.0001);
+    return c;
+}
+
+void main()
+{
+    vec4 col = texture2D(u_Tex0, v_TexCoord);
+    float l = dot(col.rgb, PESO);
+    float luz = l > 0.02 ? clamp(l * GANHO + SOMA, 0.0, 1.0) : 0.0;
+    vec3 cor = ajustar(COR + (luz - dot(COR, PESO)));
+    if (REFLEXO > 0.0) {
+        // faixa diagonal na tela (a mesma para todo o mapa): passa pelo boneco a cada ESPACO / VELOCIDADE segundos
+        float d = mod(gl_FragCoord.x + 0.6 * gl_FragCoord.y - u_Time * VELOCIDADE, ESPACO) - ESPACO * 0.5;
+        cor = min(cor + REFLEXO * exp(-d * d / 49.0) * BRILHO, 1.0);
+    }
+    gl_FragColor = vec4(mix(col.rgb, cor, FORCA), col.a);
+}
+]]
+
+local function numero(v)
+    return (string.format('%.4f', v):gsub(',', '.')) -- o GLSL quer ponto, qualquer que seja o idioma do sistema
+end
+
+-- O C++ guarda o nome e o codigo como ponteiros ate criar o shader no proximo quadro: as strings ficam vivas nestas tabelas.
+local shaderNome, shaderCodigo = {}, {}
+for tier, t in pairs(TIERS) do
+    local r, g, b = tonumber(t.cor:sub(2, 3), 16) / 255, tonumber(t.cor:sub(4, 5), 16) / 255, tonumber(t.cor:sub(6, 7), 16) / 255
+    shaderNome[tier] = 'FL - Paperdoll T' .. tier
+    local reflexo, velocidade = t.reflexo or 0, ESPACO_REFLEXO * (t.passadas or 1) / VOLTA_REFLEXO
+    shaderCodigo[tier] = string.format(SHADER, numero(r), numero(g), numero(b), numero(t.ganho), numero(t.soma), numero(FORCA_COR),
+        numero(reflexo), numero(velocidade), numero(ESPACO_REFLEXO), numero(0.2 * r + 0.8), numero(0.2 * g + 0.8), numero(0.2 * b + 0.8))
+    g_shaders.createFragmentShaderFromCode(shaderNome[tier], shaderCodigo[tier], false)
+end
+
+local function pintar(pd, tier)
+    pd:setShader(shaderNome[tonumber(tier) or 1] or '') -- sem shader = desenho original (tier 1)
+end
+
+-- Brilho do conjunto (Robson, 09/12/2026): com MINIMO_CONJUNTO pecas visiveis de tier 7 ou mais o personagem ganha faiscas
+-- douradas; com o minimo de tier 8, brasas vermelhas e um anel no chao com luz propria (so aparece no escuro). Uma peca de tier
+-- alto sozinha so tem a cor e o reflexo. Efeitos 373-375 do appearances (tools/assets/fx_magias.py, em laco), presos aqui no
+-- cliente com o mesmo id; o servidor so manda os tiers.
+local MINIMO_CONJUNTO = 4
+local FAISCAS, BRASAS, AURA = 373, 374, 375
+local BRILHO = { [7] = { [FAISCAS] = true }, [8] = { [BRASAS] = true, [AURA] = true } }
+for id, c in pairs({ [FAISCAS] = { 'Paperdoll - Faiscas T7', true }, [BRASAS] = { 'Paperdoll - Brasas T8', true },
+                     [AURA] = { 'Paperdoll - Aura T8', false } }) do
+    local efeito = g_attachedEffects.registerByThing(id, c[1], id, ThingCategoryEffect)
+    if efeito then
+        efeito:setPermanent(true) -- o protocolo limpa os efeitos temporarios quando a criatura volta a tela
+        efeito:setOnTop(c[2]) -- faiscas e brasas na frente do corpo, o anel atras (nos pes)
+    end
+end
+
+local function nivelDoConjunto(tiers)
+    for tier = 8, 7, -1 do
+        local n = 0
+        for _, t in ipairs(tiers or {}) do
+            if (tonumber(t) or 1) >= tier then
+                n = n + 1
+            end
+        end
+        if n >= MINIMO_CONJUNTO then
+            return tier
+        end
+    end
+    return 0
+end
+
+local function brilhar(creature, tiers)
+    local quer = BRILHO[nivelDoConjunto(tiers)] or {}
+    for _, id in ipairs({ FAISCAS, BRASAS, AURA }) do
+        local tem = creature:getAttachedEffectById(id)
+        if quer[id] and not tem then
+            local efeito = g_attachedEffects.getById(id)
+            if efeito then
+                creature:attachEffect(efeito)
+            end
+        elseif tem and not quer[id] then
+            creature:detachEffectById(id)
+        end
+    end
+end
+
+local camadasDe = {} -- [id da criatura] = { lista de camadas, tiers } (o que o servidor mandou por ultimo)
 local fila, filaEvento = {}, nil
 
-local function aplicar(creature, lista)
+local function aplicar(creature, lista, tiers)
     local quer = {}
     for _, id in ipairs(lista) do
         quer[id] = true
@@ -61,31 +185,42 @@ local function aplicar(creature, lista)
             creature:detachPaperdollById(id)
         end
     end
-    for _, id in ipairs(lista) do
-        if CAMADAS[id] and not creature:getPaperdollById(id) then
-            local modelo = g_paperdolls.getById(id)
-            if modelo then
-                creature:attachPaperdoll(modelo:clone())
+    for i, id in ipairs(lista) do
+        if CAMADAS[id] then
+            local pd = creature:getPaperdollById(id)
+            if pd then
+                pintar(pd, tiers and tiers[i]) -- a mesma camada pode trocar de tier (peca T1 por T2 do mesmo tipo)
+            else
+                local modelo = g_paperdolls.getById(id)
+                if modelo then
+                    pd = modelo:clone()
+                    pintar(pd, tiers and tiers[i])
+                    creature:attachPaperdoll(pd)
+                end
             end
         end
     end
+    brilhar(creature, tiers)
 end
 
 local function aoReceber(protocol, opcode, dados)
     if type(dados) ~= 'table' or dados.v ~= VERSAO or type(dados.c) ~= 'table' then
         return
     end
+    local tiersDe = type(dados.t) == 'table' and dados.t or {}
     for chave, lista in pairs(dados.c) do
         local cid = tonumber(chave)
         if cid then
-            local camadas = {}
-            for _, id in ipairs(type(lista) == 'table' and lista or {}) do
+            local camadas, tiers = {}, {}
+            local recebidos = type(tiersDe[chave]) == 'table' and tiersDe[chave] or {}
+            for i, id in ipairs(type(lista) == 'table' and lista or {}) do
                 camadas[#camadas + 1] = tonumber(id)
+                tiers[#tiers + 1] = tonumber(recebidos[i]) or 1
             end
-            camadasDe[cid] = camadas
+            camadasDe[cid] = { camadas, tiers }
             local creature = g_map.getCreatureById(cid)
             if creature then
-                aplicar(creature, camadas)
+                aplicar(creature, camadas, tiers)
             end
         end
     end
@@ -114,7 +249,7 @@ local function aoAparecer(creature)
     local cid = creature:getId()
     -- o que ja se sabe entra na hora (a criatura volta para a tela com o objeto de antes ou um novo)
     if camadasDe[cid] then
-        aplicar(creature, camadasDe[cid])
+        aplicar(creature, camadasDe[cid][1], camadasDe[cid][2])
     end
     fila[cid] = true
     if not filaEvento then
@@ -130,6 +265,12 @@ controller:registerEvents(LocalPlayer, { onAppear = aoAparecer })
 local terminarAntes = controller.onTerminate
 function controller:onTerminate()
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
+    for cid in pairs(camadasDe) do
+        local creature = g_map.getCreatureById(cid)
+        if creature then
+            brilhar(creature, {})
+        end
+    end
     if filaEvento then
         removeEvent(filaEvento)
         filaEvento = nil
