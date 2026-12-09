@@ -12,12 +12,26 @@
 local PX_HORIZONTAL = 12
 local PX_VERTICAL = 8
 
+-- Passada propria (px de chao por quadro, nas 4 direcoes). Os corpos padrao do paperdoll (PixelLab, 4 quadros de andar)
+-- dao um passo de perfil de 38 px (251) e 44 px (252) entre os dois quadros de apoio: com 12/8 as pernas giravam 1,5 vez
+-- mais rapido que o chao de lado e mais de 2 vezes de frente (09/12/2026). Com metade do passo por quadro o pe de apoio
+-- fica parado de lado e o ritmo e o mesmo nas 4 direcoes. As camadas de equipamento usam o quadro do corpo.
+local PASSADA_PROPRIA = {
+  [251] = 19, -- corpo padrao masculino
+  [252] = 22, -- corpo padrao feminino
+}
+
 local function aplicar()
   if not g_game.setWalkFramePixels then
     return -- executavel antigo, sem a opcao: fica o quadro por tempo
   end
   g_game.setWalkFramePixels(PX_HORIZONTAL)
   g_game.setWalkFramePixelsVertical(PX_VERTICAL)
+  if g_game.setOutfitWalkFramePixels then
+    for looktype, px in pairs(PASSADA_PROPRIA) do
+      g_game.setOutfitWalkFramePixels(looktype, px)
+    end
+  end
 end
 
 function init()
@@ -32,5 +46,10 @@ function terminate()
   if g_game.setWalkFramePixels then
     g_game.setWalkFramePixels(0)
     g_game.setWalkFramePixelsVertical(0)
+  end
+  if g_game.setOutfitWalkFramePixels then
+    for looktype in pairs(PASSADA_PROPRIA) do
+      g_game.setOutfitWalkFramePixels(looktype, 0)
+    end
   end
 end
