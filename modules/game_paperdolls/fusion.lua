@@ -13,7 +13,8 @@ local JUNTAR_MS = 150 -- quem aparece nesse intervalo vai num pedido so
 -- camada (= looktype da peca) -> configuracao do PaperdollManager. A prioridade e a ordem de desenho do PixelLab
 -- (draw_order do ZIP de camadas): pernas, botas, peito, arma, escudo/livro, cabeca (a menor e desenhada primeiro).
 -- No corpo so aparecem os seis slots (capacete, armadura, calcas, botas, arma e escudo); qual camada cada jogador veste
--- vem do servidor (Paperdoll.BASES no lib/core/paperdoll.lua do datapack). Camadas do paperdoll: outfits 253-255 e 400-499.
+-- vem do servidor (Paperdoll.BASES no lib/core/paperdoll.lua do datapack). Camadas do paperdoll: outfits 253-255 e 400-499
+-- (masculino 251: 253-255 e 400-419; feminino 252: 420-442).
 local PERNAS, BOTAS, PEITO, ARMA, ESCUDO, CABECA = 1, 2, 3, 4, 5, 6
 local CAMADAS = {
     [400] = { nome = 'Pernas de placas', priority = PERNAS },
@@ -39,6 +40,30 @@ local CAMADAS = {
     [253] = { nome = 'Elmo de aco', priority = CABECA },
     [402] = { nome = 'Capuz de couro', priority = CABECA },
     [406] = { nome = 'Capuz de tecido', priority = CABECA },
+    -- corpo feminino (252): as mesmas pecas, desenhadas sobre ele
+    [422] = { nome = 'Pernas de placas (F)', priority = PERNAS },
+    [426] = { nome = 'Calca de couro (F)', priority = PERNAS },
+    [430] = { nome = 'Calca de tecido (F)', priority = PERNAS },
+    [423] = { nome = 'Botas de placas (F)', priority = BOTAS },
+    [427] = { nome = 'Botas de couro (F)', priority = BOTAS },
+    [431] = { nome = 'Sapatos de tecido (F)', priority = BOTAS },
+    [421] = { nome = 'Peitoral de aco (F)', priority = PEITO },
+    [425] = { nome = 'Gibao de couro (F)', priority = PEITO },
+    [429] = { nome = 'Tunica de tecido (F)', priority = PEITO },
+    [432] = { nome = 'Espada (F)', priority = ARMA },
+    [433] = { nome = 'Montante (F)', priority = ARMA },
+    [434] = { nome = 'Lanca (F)', priority = ARMA },
+    [435] = { nome = 'Arco (F)', priority = ARMA },
+    [436] = { nome = 'Besta (F)', priority = ARMA },
+    [437] = { nome = 'Varinha (F)', priority = ARMA },
+    [438] = { nome = 'Cajado (F)', priority = ARMA },
+    [439] = { nome = 'Cetro (F)', priority = ARMA },
+    [440] = { nome = 'Baculo (F)', priority = ARMA },
+    [441] = { nome = 'Escudo de madeira (F)', priority = ESCUDO },
+    [442] = { nome = 'Livro (F)', priority = ESCUDO },
+    [420] = { nome = 'Elmo de aco (F)', priority = CABECA },
+    [424] = { nome = 'Capuz de couro (F)', priority = CABECA },
+    [428] = { nome = 'Capuz de tecido (F)', priority = CABECA },
 }
 
 for id, c in pairs(CAMADAS) do
