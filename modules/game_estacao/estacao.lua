@@ -5,11 +5,15 @@
 -- "1 fabricar <receita> <vezes> [encantamento]", "1 ver <receita> [encantamento]" e, na estacao de guilda,
 -- "1 gestao <alimentar|taxa|acesso> [valor] [tier] [encantamento]". Abre ao usar a estacao no mapa (ou um tile da base dela);
 -- fecha sozinha ao se afastar.
+-- Aba Encantar (pedido do Robson de 09/12/2026): "1 pecas <estacao>" pede as pecas do inventario que a estacao encanta (resposta
+-- "pecas") e "1 encantar <uid> <alvo> <estacao>" sobe um encantamento da peca com Fragmentos do Nucleo.
 local OPCODE = 135
 local LONGE = 3 -- tiles da posicao em que abriu: mais que isso, a janela fecha
 
 local janela, dados, escolhida, origem = nil, nil, nil, nil
 local fabricando = false -- esperando a resposta de um "fabricar" (a troca de aba tambem devolve um estado)
+local modo = 'receitas' -- 'receitas' ou 'encantar'
+local pecas, escolhidaPeca = nil, nil -- resposta "pecas" e o uid da peca escolhida
 local fichas, pedidas = {}, {} -- ficha do que sai, por "receita:encantamento" (a definicao do item nao muda na sessao)
 local VERMELHO, BRANCO, VERDE = '#ff5a4a', '#ffffff', '#7fd18a'
 
@@ -222,13 +226,26 @@ local function pintarAbas()
     for _, t in ipairs(dados.tiers or {}) do
         local b = g_ui.createWidget('EstacaoAba', tiers)
         b:setText('T' .. t)
-        b:setOn(t == dados.tier)
+        b:setOn(modo == 'receitas' and t == dados.tier)
         b.onClick = function()
             enviar(string.format('abrir %d %d', t, tonumber(dados.enc) or 0))
         end
     end
+    if dados.encanta then
+        local b = g_ui.createWidget('EstacaoAba', tiers)
+        b:setText(tr('Encantar'))
+        b:setWidth(76)
+        b:setOn(modo == 'encantar')
+        b:setTooltip(tr('Encantar uma peça pronta do inventário com Fragmentos do Núcleo'))
+        b.onClick = function()
+            enviar('pecas ' .. tostring(dados.estacao))
+        end
+    end
     local encs = janela:getChildById('encantamentos')
     encs:destroyChildren()
+    if modo == 'encantar' then
+        return
+    end
     for k, nome in ipairs(dados.encantamentos or {}) do
         local b = g_ui.createWidget('EstacaoAba', encs)
         b:setText(tostring(nome))
@@ -240,11 +257,134 @@ local function pintarAbas()
     end
 end
 
+-- Controles que so existem no modo receitas (vezes, retorno, qualidade, ficha) e o texto do botao.
+local function ajustarModo()
+    local d = janela:getChildById('detalhe')
+    for _, id in ipairs({ 'menos', 'vezes', 'mais', 'maximo' }) do
+        d:getChildById(id):setVisible(modo == 'receitas')
+    end
+    d:getChildById('fabricar'):setText(modo == 'encantar' and tr('Encantar') or tr('Fabricar'))
+    d:getChildById('tituloIngredientes'):setText(modo == 'encantar' and tr('Custo do encantamento') or tr('Ingredientes'))
+end
+
+local function pecaPorUid(uid)
+    for _, p in ipairs(pecas and pecas.pecas or {}) do
+        if p.uid == uid then
+            return p
+        end
+    end
+end
+
+-- Detalhe da peca escolhida no modo encantar: de que encantamento para qual, o poder do item e o custo.
+local function pintarDetalhePeca()
+    local p = pecaPorUid(escolhidaPeca)
+    local d = janela:getChildById('detalhe')
+    d:setVisible(p ~= nil)
+    janela:getChildById('ficha'):setVisible(false)
+    if not p then
+        return
+    end
+    d:getChildById('item'):setItemId(tonumber(p.item) or 0)
+    d:getChildById('nome'):setText(tostring(p.nome))
+    local sai, req = d:getChildById('sai'), d:getChildById('requisito')
+    if p.proximo then
+        sai:setText(tr('Encantamento: %s  ->  %s', tostring(p.nomeEnc), tostring(p.nomeProximo)))
+        req:setText(p.pi and p.piDepois and tr('Poder do item: %d  ->  %d', p.pi, p.piDepois) or '')
+    else
+        sai:setText(tr('Encantamento: %s', tostring(p.nomeEnc)))
+        req:setText('')
+    end
+    req:setColor('#c8ccd4')
+    if p.trava then
+        req:setText(tostring(p.trava))
+        req:setColor(VERMELHO)
+    end
+    local lista = d:getChildById('ingredientes')
+    lista:destroyChildren()
+    local custo = d:getChildById('custo')
+    if p.proximo then
+        local l = g_ui.createWidget('EstacaoIngrediente', lista)
+        l:getChildById('item'):setItemId(tonumber(pecas.fragmento) or 0)
+        local tem, precisa = tonumber(pecas.temFragmentos) or 0, tonumber(p.fragmentos) or 0
+        l:getChildById('nome'):setColoredText(string.format('{%d / %d  , %s}{%s, %s}', tem, precisa, tem >= precisa and BRANCO or VERMELHO,
+            (tostring(pecas.nomeFragmento or ''):gsub('[{},]', '')), LINK))
+        l:setTooltip(tr('Ver %s na Enciclopédia', tostring(pecas.nomeFragmento or '')))
+        local id = tonumber(pecas.fragmento)
+        l.onClick = function()
+            abrirNaEnciclopedia(id)
+        end
+        local taxa = tonumber(p.taxa) or 0
+        custo:setText(tr('Taxa da estação: %s de ouro   |   sucesso garantido', milhar(taxa)))
+        custo:setColor((tonumber(pecas.ouro) or 0) >= taxa and '#9fa6b2' or VERMELHO)
+    else
+        custo:setText('')
+    end
+    d:getChildById('retorno'):setVisible(false)
+    d:getChildById('qualidade'):setVisible(false)
+    d:getChildById('fabricar'):setEnabled(p.pode == true)
+end
+
+local function escolherPeca(uid)
+    escolhidaPeca = uid
+    for _, w in ipairs(janela:getChildById('lista'):getChildren()) do
+        w:setOn(w.peca == uid)
+    end
+    pintarDetalhePeca()
+end
+
+-- Lista das pecas que a estacao encanta (modo encantar).
+local function pintarPecas()
+    if not janela or not pecas then
+        return
+    end
+    pintarAbas()
+    ajustarModo()
+    janela:getChildById('ouro'):setText(tr('Ouro: %s', milhar(pecas.ouro)))
+    local lista = janela:getChildById('lista')
+    lista:destroyChildren()
+    local primeira = nil
+    for _, p in ipairs(pecas.pecas or {}) do
+        local w = g_ui.createWidget('EstacaoReceita', lista)
+        w.peca = p.uid
+        w:getChildById('item'):setItemId(tonumber(p.item) or 0)
+        w:getChildById('nome'):setText(tostring(p.nome))
+        local info = w:getChildById('info')
+        if p.proximo then
+            info:setText(tr('T%d  |  %s -> %s', tonumber(p.tier) or 0, tostring(p.nomeEnc), tostring(p.nomeProximo)))
+            info:setColor(p.pode and VERDE or '#9fa6b2')
+        else
+            info:setText(tr('T%d  |  %s (máximo)', tonumber(p.tier) or 0, tostring(p.nomeEnc)))
+            info:setColor('#9fa6b2')
+        end
+        w.onClick = function()
+            escolherPeca(p.uid)
+        end
+        primeira = primeira or p.uid
+    end
+    if not pecaPorUid(escolhidaPeca) then
+        escolhidaPeca = primeira
+    end
+    for _, w in ipairs(lista:getChildren()) do
+        w:setOn(w.peca == escolhidaPeca)
+    end
+    pintarDetalhePeca()
+end
+
+function encantar()
+    local p = pecaPorUid(escolhidaPeca)
+    if p and p.proximo and pecas then
+        fabricando = true
+        mensagem(tr('Encantando...'))
+        enviar(string.format('encantar %s %d %s', tostring(p.uid), tonumber(p.proximo) or 0, tostring(pecas.estacao)))
+    end
+end
+
 local function pintar()
     if not janela or not dados then
         return
     end
     pintarAbas()
+    ajustarModo()
     local titulo = tostring(dados.titulo or tr('Estação'))
     janela:setText(dados.cidade and string.format('%s - %s', titulo, tostring(dados.cidade)) or titulo)
     -- bonus da cidade (P1 do plano das estacoes): o servidor manda o texto pronto quando a estacao tem bonus
@@ -303,6 +443,9 @@ function vezesMaximo()
 end
 
 function fabricar()
+    if modo == 'encantar' then
+        return encantar()
+    end
     local r = receitaPorId(escolhida)
     if r then
         fabricando = true
@@ -325,6 +468,7 @@ local function aoReceber(protocolo, opcode, d)
     if d.acao == 'estado' then
         local mesma = dados and dados.estacao == d.estacao and janela:isVisible()
         dados = d
+        modo, pecas = 'receitas', nil
         pedidas = {} -- um "ver" que o limite do servidor descartou volta a ser pedido
         if not mesma then
             escolhida = nil
@@ -340,6 +484,23 @@ local function aoReceber(protocolo, opcode, d)
             mensagem(tr('Pronto.'), VERDE)
         end
         fabricando = false
+    elseif d.acao == 'pecas' then
+        if not dados or dados.estacao ~= d.estacao then
+            return
+        end
+        local antes = modo
+        modo, pecas = 'encantar', d
+        if antes ~= 'encantar' then
+            escolhidaPeca = nil
+            mensagem('')
+        elseif fabricando then
+            mensagem(tr('Pronto.'), VERDE)
+        end
+        if d.vazio then
+            mensagem(tostring(d.vazio))
+        end
+        fabricando = false
+        pintarPecas()
     elseif d.acao == 'ficha' then
         local chave = string.format('%s:%d', tostring(d.receita), tonumber(d.enc) or 0)
         fichas[chave] = type(d.linhas) == 'table' and d.linhas or {}
@@ -366,6 +527,7 @@ local function aoSair()
     fechar()
     dados, escolhida = nil, nil
     fichas, pedidas = {}, {}
+    modo, pecas, escolhidaPeca = 'receitas', nil, nil
 end
 
 function init()
