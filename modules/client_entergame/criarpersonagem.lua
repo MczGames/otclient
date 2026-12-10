@@ -13,7 +13,7 @@ CriarPersonagem = {}
 
 local PORTA_PADRAO = 8089
 
--- Classes do FUSIONTSU (docs/fusiontsu/classes-e-magias.md, 28/11/2026): Guerreiro, Feiticeiro, Arqueiro e Guardião.
+-- Classes do FUSIONTSU (docs/fusiontsu/classes-e-magias.md, 28/11/2026): Guerreiro, Feiticeiro, Arqueiro e Clérigo (id 'guardiao', o nome mudou em 10/12/2026).
 -- vocacao = id em datapack/xml/vocations.xml (1 a 4). Desde 09/12/2026 a roupa não é escolhida: todo personagem nasce no corpo
 -- base do paperdoll (251 masculino, 252 feminino) e o visual extra vem dos cosméticos. A arte mostra esse corpo com o kit inicial
 -- da classe: data/images/criar_personagem/<id>_<m|f>_<direcao>_<quadro>.png (tools/assets/gerar_arte_criacao.py).
@@ -38,7 +38,7 @@ local CLASSES = {
         atributos = 'Vida: média  |  Mana: média  |  Skills: distância e escudo'
     },
     {
-        id = 'guardiao', vocacao = 4, nome = 'Guardião', outfit = 'Guardião',
+        id = 'guardiao', vocacao = 4, nome = 'Clérigo', outfit = 'Clérigo',
         descricao = 'Sacerdote de magia branca que luta na linha de frente. Cura e protege o grupo e '
             .. 'ataca com o cajado de luz.',
         atributos = 'Vida: alta  |  Mana: alta  |  Skills: nível mágico e escudo'

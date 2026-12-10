@@ -25,7 +25,7 @@ local function sufixo(qual)
     return 'sem'
 end
 -- id da classe no cliente -> nome que o Olhar mostra (as quatro classes do jogo)
-local CLASSES = { [1] = 'Guerreiro', [2] = 'Feiticeiro', [3] = 'Arqueiro', [4] = 'Guardião' }
+local CLASSES = { [1] = 'Guerreiro', [2] = 'Feiticeiro', [3] = 'Arqueiro', [4] = 'Clérigo' }
 
 local caixas = {}         -- item e equipado
 local alvo, evento = nil, nil
