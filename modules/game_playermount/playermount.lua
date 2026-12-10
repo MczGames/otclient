@@ -18,8 +18,13 @@ end
 
 function online()
     if g_game.getFeature(GamePlayerMounts) then
-        Keybind.new("Movement", "Mount/dismount", "Ctrl+R", "")
-        Keybind.bind("Movement", "Mount/dismount", {
+        -- mmo-jjk (pedido do Robson em 10/12/2026): tecla R com o chat desligado (W, A, S, D, Q, E, Z e C andam) e Ctrl+R
+        -- com ele ligado, como o I do inventario; o Ctrl+R fica tambem como segunda tecla com o chat desligado. O botao do
+        -- cavalo, a esquerda dos modos de combate (game_livromagias/barra.lua), faz o mesmo.
+        -- Nome novo (era "Mount/dismount") para o R valer tambem em quem ja tinha os atalhos salvos com o Ctrl+R.
+        Keybind.new("Movement", "Montar/desmontar", { [CHAT_MODE.ON] = "Ctrl+R", [CHAT_MODE.OFF] = "R" },
+            { [CHAT_MODE.ON] = "", [CHAT_MODE.OFF] = "Ctrl+R" })
+        Keybind.bind("Movement", "Montar/desmontar", {
             {
               type = KEY_DOWN,
               callback = toggleMount,
@@ -30,7 +35,7 @@ end
 
 function offline()
     if g_game.getFeature(GamePlayerMounts) then
-        Keybind.delete("Movement", "Mount/dismount")
+        Keybind.delete("Movement", "Montar/desmontar")
     end
 end
 

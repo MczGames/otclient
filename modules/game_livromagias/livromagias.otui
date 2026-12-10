@@ -167,6 +167,26 @@ BarraCombateBotao < UIButton
   $pressed:
     image-clip: 76 0 38 38
 
+BarraMontarBotao < UIButton
+  id: barraMontar
+  size: 38 38
+  margin-right: 6
+  image-source: /modules/game_hud/images/botao_topo
+  image-clip: 0 0 38 38
+  icon: /modules/game_hud/images/icones/montaria
+  icon-size: 26 26
+  icon-offset: 6 6
+  icon-color: #ffffffc0
+  focusable: false
+  $hover !disabled:
+    image-clip: 38 0 38 38
+    icon-color: #ffffff
+  $on:
+    image-clip: 76 0 38 38
+    icon-color: #ffffff
+  $pressed:
+    image-clip: 76 0 38 38
+
 BarraMover < UIButton
   background-color: #10142cc0
   border-width: 2
