@@ -19,6 +19,7 @@ local RECUSADAS = { Escape = true, Enter = true, Tab = true, Up = true, Down = t
 
 local barra, engrenagem, mover, janela, captura = nil, nil, nil, nil, nil
 local combate = nil -- modos de combate, colados à esquerda da barra (PC)
+local montar = nil -- botão de montar, à esquerda dos modos de combate (PC)
 local teclas, ligadas = {}, {}
 local posicao = nil -- { x, y }: canto superior esquerdo, em fração do espaço livre do mapa; nil = padrão
 
@@ -265,7 +266,22 @@ local function aoEntrarCombate()
     scheduleEvent(function()
         fixarEquilibrado()
         pintarCombate()
+        pintarMontar()
     end, 200)
+end
+
+-- O botão de montar fica aceso com o personagem montado.
+function pintarMontar()
+    local player = g_game.getLocalPlayer()
+    if montar then
+        montar:setOn(g_game.isOnline() and player ~= nil and (player:getOutfit().mount or 0) ~= 0)
+    end
+end
+
+local function aoMudarRoupa(criatura)
+    if criatura and criatura:isLocalPlayer() then
+        addEvent(pintarMontar)
+    end
 end
 
 local function montarCombate(painel)
@@ -286,8 +302,21 @@ local function montarCombate(painel)
     local n = #COMBATE
     -- em coluna (pedido de 04/12/2026), no centro da altura da barra
     combate:setHeight(n * TAM_BOTAO + (n - 1) * VAO_BOTAO)
-    FOLGA_ESQUERDA = combate:getWidth() + combate:getMarginRight()
+    -- Botão de montar (pedido do Robson em 10/12/2026), à esquerda dos modos de combate: o mesmo Ctrl+R/R do
+    -- game_playermount, que no corpo base monta na montaria escolhida na aba Montaria do Personalizar personagem.
+    montar = g_ui.createWidget('BarraMontarBotao', painel)
+    montar:addAnchor(AnchorRight, combate:getId(), AnchorLeft)
+    montar:addAnchor(AnchorVerticalCenter, barra:getId(), AnchorVerticalCenter)
+    montar:setTooltip(tr('Montar ou desmontar (tecla R; com o chat ligado, Ctrl+R). Escolha a montaria em Personalizar personagem.'))
+    montar.onClick = function()
+        local pm = modules.game_playermount
+        if pm and pm.toggleMount then
+            pm.toggleMount()
+        end
+    end
+    FOLGA_ESQUERDA = combate:getWidth() + combate:getMarginRight() + montar:getWidth() + montar:getMarginRight()
     pintarCombate()
+    pintarMontar()
 end
 
 -- ---------------------------------------------------------------- posição
@@ -660,6 +689,7 @@ function iniciarBarra()
     lerTeclas()
     ligarTeclas()
     connect(g_game, EVENTOS_COMBATE)
+    connect(LocalPlayer, { onOutfitChange = aoMudarRoupa })
 end
 
 function terminarBarra()
@@ -676,6 +706,11 @@ function terminarBarra()
         combate:destroy()
         combate = nil
     end
+    if montar then
+        montar:destroy()
+        montar = nil
+    end
+    disconnect(LocalPlayer, { onOutfitChange = aoMudarRoupa })
     FOLGA_ESQUERDA = 0
     if barra then
         disconnect(g_game, { updateInventoryItems = atualizarPocoes })
