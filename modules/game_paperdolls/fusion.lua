@@ -239,33 +239,40 @@ local function nivelDoConjunto(tiers)
     return 0
 end
 
--- Auras cosmeticas: efeitos em laco presos ao personagem, com o mesmo id do efeito (registrados na primeira vez).
+-- Auras cosmeticas: efeitos em laco presos ao personagem, com o mesmo id do efeito (registrados na primeira vez). O servidor
+-- manda o id positivo para o que fica por cima do corpo e negativo (-id) para a camada de tras de uma aura de duas camadas.
 local aurasCosmeticas = {} -- [efeito] = true: os que este modulo prendeu (para saber o que tirar)
 local function prepararAura(id)
+    local atras = id < 0
+    id = math.abs(id)
     if not aurasCosmeticas[id] then
         aurasCosmeticas[id] = true
         local modelo = g_attachedEffects.registerByThing(id, 'Cosmetico - Aura ' .. id, id, ThingCategoryEffect)
         if modelo then -- nil = ja registrado (o modulo foi recarregado)
             modelo:setPermanent(true) -- o protocolo limpa os efeitos temporarios quando a criatura volta a tela
-            modelo:setOnTop(true)
+            modelo:setOnTop(not atras)
         end
     end
     return g_attachedEffects.getById(id) -- uma copia do modelo
 end
 
 local function vestirAuras(creature, auras)
-    local quer = {}
+    local quer = {} -- [id do efeito] = 1 por cima / -1 atras (o sinal so diz onde desenhar; tirar e prender usam o id)
     for _, id in ipairs(auras or {}) do
-        quer[id] = true
+        if id < 0 then
+            quer[-id] = -1
+        elseif id > 0 then
+            quer[id] = quer[id] or 1
+        end
     end
     for id in pairs(aurasCosmeticas) do
         if not quer[id] and creature:getAttachedEffectById(id) then
             creature:detachEffectById(id)
         end
     end
-    for id in pairs(quer) do
+    for id, como in pairs(quer) do
         if not creature:getAttachedEffectById(id) then
-            local efeito = prepararAura(id)
+            local efeito = prepararAura(como == -1 and -id or id)
             if efeito then
                 creature:attachEffect(efeito)
             end
