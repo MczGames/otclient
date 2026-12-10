@@ -4,7 +4,7 @@ local OPCODE = 132
 local ESTADO = { [0] = { 'Não iniciada', '#9fa6b2' }, [1] = { 'Em andamento', '#f2c14e' }, [2] = { 'Concluída', '#7fd18a' } }
 local TIPO = { principal = 'Principal', secundaria = 'Secundária', contrato = 'Contratos', grupo = 'Grupo', raid = 'Raid' }
 local COR_RARIDADE = { ['Comum'] = '#d9d9e6', ['Incomum'] = '#7fd18a', ['Raro'] = '#6fa8ff', ['Muito raro'] = '#d59bff' }
-local NOME_CLASSE = { 'Guerreiro', 'Feiticeiro', 'Arqueiro', 'Guardião' }
+local NOME_CLASSE = { 'Guerreiro', 'Feiticeiro', 'Arqueiro', 'Clérigo' }
 local SEM_CLASSE = 'Todas as classes'
 local SEM_TIER = 'Todos os tiers'
 local MAX_TIER = 8

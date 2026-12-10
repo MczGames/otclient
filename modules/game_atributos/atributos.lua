@@ -144,7 +144,7 @@ local function linhas(player)
               tr('Bônus do peitoral no golpe da arma: físico / mágico (cajados).') },
             { 'Dano de habilidade', srv(d.bonus_hab_fisica, function(v)
                 return sinal(v, '%') .. ' / ' .. sinal(d.bonus_hab_magica, '%') end),
-              tr('Bônus do peitoral nas magias: físicas (Guerreiro e Arqueiro) / mágicas (Feiticeiro e Guardião).') },
+              tr('Bônus do peitoral nas magias: físicas (Guerreiro e Arqueiro) / mágicas (Feiticeiro e Clérigo).') },
             { 'Cura causada', srv(d.bonus_cura, function(v) return sinal(v, '%') end), tr('Bônus do peitoral nas magias de cura.') },
             { 'Duração de controle', srv(d.duracao_controle_monstros, function(v)
                 return sinal(v, '%') .. ' / ' .. sinal(d.duracao_controle_jogadores, '%') end),

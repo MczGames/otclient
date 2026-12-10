@@ -19,7 +19,7 @@ local SERIES = {
 local ENCANTAMENTOS = { { 0, 'Sem encantamento' }, { 1, '.1 Tocado' }, { 2, '.2 Vivo' }, { 3, '.3 Fulgente' }, { 4, '.4 Sublime' } }
 local QUALIDADES = { { 0, 'Normal' }, { 1, 'Boa' }, { 2, 'Superior' }, { 3, 'Excelente' }, { 4, 'Obra-prima' } }
 local CLASSES = {
-    { '', 'Todas as classes' }, { 'guerreiro', 'Guerreiro' }, { 'feiticeiro', 'Feiticeiro' }, { 'arqueiro', 'Arqueiro' }, { 'guardiao', 'Guardiao' },
+    { '', 'Todas as classes' }, { 'guerreiro', 'Guerreiro' }, { 'feiticeiro', 'Feiticeiro' }, { 'arqueiro', 'Arqueiro' }, { 'guardiao', 'Clerigo' },
 }
 local ORDENS = {
     { 'nome', 'Ordem: nome' }, { 'id', 'Ordem: id' }, { 'atk', 'Maior ataque' }, { 'df', 'Maior defesa' },

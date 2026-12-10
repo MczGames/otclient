@@ -24,7 +24,7 @@ local COR_TIPO = {
     defesa = '#4c8de0', cura = '#4cc47a', mobilidade = '#38c0c8',
 }
 local COR_SUPREMA = '#f2c14e'
-local NOME_CLASSE = { guerreiro = 'Guerreiro', feiticeiro = 'Feiticeiro', arqueiro = 'Arqueiro', guardiao = 'Guardião' }
+local NOME_CLASSE = { guerreiro = 'Guerreiro', feiticeiro = 'Feiticeiro', arqueiro = 'Arqueiro', guardiao = 'Clérigo' }
 local ALTURA_JANELA = 720
 local PASTA_ICONES = '/images/game/magias/'
 

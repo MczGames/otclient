@@ -21,7 +21,7 @@ local function ui()
 end
 
 -- O servidor manda o nome interno da classe (sem acento).
-local NOMES_CLASSE = { guerreiro = 'Guerreiro', feiticeiro = 'Feiticeiro', arqueiro = 'Arqueiro', guardiao = 'Guardião' }
+local NOMES_CLASSE = { guerreiro = 'Guerreiro', feiticeiro = 'Feiticeiro', arqueiro = 'Arqueiro', guardiao = 'Clérigo' }
 
 local function nomeDaClasse(id, classes)
     for _, c in ipairs(classes or {}) do
