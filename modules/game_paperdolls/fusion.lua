@@ -429,5 +429,11 @@ FusionPaperdoll = {
         return 1
     end,
     aura = prepararAura,
+    -- Para a lista de personagens (client_entergame/characterlist.lua, 10/12/2026): veste a criatura da previa com as camadas,
+    -- os tiers ou tintas e as auras, no mesmo formato do opcode 142 (lista vazia = so o corpo base).
+    vestir = function(creature, camadas, tiers, auras)
+        aplicar(creature, camadas or {}, tiers or {}, auras or {})
+    end,
+    lerTier = lerTier,
     GRUPOS = { pernas = PERNAS, pes = BOTAS, peito = PEITO, mao_direita = ARMA, mao_esquerda = ESCUDO, cabeca = CABECA },
 }

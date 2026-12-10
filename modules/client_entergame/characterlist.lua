@@ -18,6 +18,94 @@ local premiumBenefitsPanel
 local premiumButton
 local suppressCheckCallbacks = false
 
+-- Fusion Legacy (pedido do Robson em 10/12/2026): a lista mostra o personagem vestido como no jogo. O login so manda o corpo base
+-- (outfit 251 ou 252); as camadas do paperdoll (seis slots visiveis e cosmeticos), o tier ou a tinta de cada uma e as auras vem
+-- do servico conta (POST /aparencia, docs/protocolo.md do mmo-jjk), que le o que o servidor do jogo gravou no banco. O desenho e
+-- o do modulo game_paperdolls (FusionPaperdoll.vestir). Sem resposta, o personagem fica so com o corpo base.
+local PORTA_CONTA = 8089
+local ESPERA_DEPOIS_DO_JOGO = 1500 -- ms: o servidor grava a aparencia no logout
+local aparencias = {} -- [nome do personagem] = { camadas, tiers, auras }
+local pedidoAparencia = 0
+local eventoAparencia = nil
+
+local function urlAparencia()
+    if Services and Services.aparencia then
+        return Services.aparencia
+    end
+    -- Com login HTTP o G.host e uma URL inteira (ex.: http://127.0.0.1:8088/login): fica so o nome da maquina.
+    local host = (G and G.host and G.host ~= '') and G.host or '127.0.0.1'
+    host = host:gsub('^%a+://', ''):match('^([^/:]+)') or '127.0.0.1'
+    return string.format('http://%s:%d/aparencia', host, PORTA_CONTA)
+end
+
+local function paperdollFusion()
+    local fp = modules.game_paperdolls and modules.game_paperdolls.FusionPaperdoll
+    return fp and fp.vestir and fp or nil
+end
+
+local function vestirAparencia(creature, nome)
+    local fp = paperdollFusion()
+    if fp then
+        local a = aparencias[nome]
+        fp.vestir(creature, a and a[1] or {}, a and a[2] or {}, a and a[3] or {})
+    end
+end
+
+local function lerAparencias(personagens, fp)
+    local lidas = {}
+    for nome, a in pairs(personagens) do
+        if type(nome) == 'string' and type(a) == 'table' then
+            local camadas, tiers, auras = {}, {}, {}
+            local recebidos = type(a.t) == 'table' and a.t or {}
+            for i, id in ipairs(type(a.c) == 'table' and a.c or {}) do
+                if tonumber(id) then
+                    camadas[#camadas + 1] = tonumber(id)
+                    tiers[#tiers + 1] = fp.lerTier(recebidos[i])
+                end
+            end
+            for _, id in ipairs(type(a.a) == 'table' and a.a or {}) do
+                if tonumber(id) then
+                    auras[#auras + 1] = tonumber(id)
+                end
+            end
+            lidas[nome] = { camadas, tiers, auras }
+        end
+    end
+    return lidas
+end
+
+local function pedirAparencias()
+    eventoAparencia = nil
+    local fp = paperdollFusion()
+    if not fp or not HTTP or not HTTP.postJSON or not G or not G.account or G.account == '' or not G.password or
+        G.password == '' then
+        return
+    end
+    pedidoAparencia = pedidoAparencia + 1
+    local pedido = pedidoAparencia
+    local ok, erro = pcall(HTTP.postJSON, urlAparencia(), { conta = G.account, senha = G.password }, function(dados, erroHttp)
+        if pedido ~= pedidoAparencia then
+            return -- chegou a resposta de um pedido antigo
+        end
+        if erroHttp or type(dados) ~= 'table' or not dados.ok or type(dados.personagens) ~= 'table' then
+            g_logger.debug('[CharacterList] aparencia sem resposta: ' .. tostring(erroHttp or (type(dados) == 'table' and dados.erro)))
+            return
+        end
+        aparencias = lerAparencias(dados.personagens, fp)
+        CharacterList.updateCharactersAppearances()
+    end)
+    if not ok then
+        g_logger.debug('[CharacterList] aparencia: ' .. tostring(erro))
+    end
+end
+
+local function agendarAparencias(espera)
+    if eventoAparencia then
+        removeEvent(eventoAparencia)
+    end
+    eventoAparencia = scheduleEvent(pedirAparencias, espera or 0)
+end
+
 local function setCheckedWithoutCallback(widget, checked)
     if not widget then return end
     suppressCheckCallbacks = true
@@ -672,6 +760,12 @@ function CharacterList.terminate()
         loginEvent = nil
     end
 
+    if eventoAparencia then
+        removeEvent(eventoAparencia)
+        eventoAparencia = nil
+    end
+    pedidoAparencia = pedidoAparencia + 1 -- ignora uma resposta que ainda esteja a caminho
+
     removeAutoReconnectEvent()
     destroyCreateAccount()
 
@@ -689,6 +783,8 @@ function CharacterList.create(characters, account, otui)
 
     charactersWindow = g_ui.displayUI(otui)
     characterList = charactersWindow:getChildById('characters')
+    aparencias = {}
+    agendarAparencias()
     panelSort = charactersWindow:getChildById('characterTable')
     autoReconnectButton = charactersWindow:getChildById('autoReconnect')
     showHiddenCheckbox = charactersWindow:recursiveGetChildById('checkBoxHidden')
@@ -909,6 +1005,7 @@ end
 function CharacterList.showAgain()
     if characterList and characterList:hasChildren() then
         CharacterList.show()
+        agendarAparencias(ESPERA_DEPOIS_DO_JOGO) -- o equipamento pode ter mudado no jogo
         scheduleAutoReconnect()
     end
 end
@@ -1003,6 +1100,7 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
             }
             creature:setOutfit(outfit)
             creature:setDirection(2)
+            vestirAparencia(creature, characterInfo.name)
             creatureDisplay:setCreature(creature)
             creatureDisplay:setPadding(0)
         end
