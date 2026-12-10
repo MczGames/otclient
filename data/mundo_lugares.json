@@ -57,7 +57,7 @@
   },
   {
    "nome": "Guarita da Ponte",
-   "x": 354,
+   "x": 353,
    "y": 4828,
    "z": 7,
    "tipo": "bairro",
@@ -66,7 +66,7 @@
   },
   {
    "nome": "Carroca Tombada",
-   "x": 375,
+   "x": 373,
    "y": 4841,
    "z": 7,
    "tipo": "bairro",
@@ -84,8 +84,8 @@
   },
   {
    "nome": "Pesqueiro do Lago",
-   "x": 338,
-   "y": 4743,
+   "x": 336,
+   "y": 4742,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -93,7 +93,7 @@
   },
   {
    "nome": "Curral Abandonado",
-   "x": 313,
+   "x": 308,
    "y": 4733,
    "z": 7,
    "tipo": "bairro",
@@ -101,9 +101,18 @@
    "ir": "inicial"
   },
   {
+   "nome": "Naufragio do Norte",
+   "x": 334,
+   "y": 4710,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
    "nome": "Trilha do Cais (1-12)",
-   "x": 422,
-   "y": 4835,
+   "x": 385,
+   "y": 4824,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -120,8 +129,8 @@
   },
   {
    "nome": "Campos da Ilha (8-22)",
-   "x": 395,
-   "y": 4776,
+   "x": 385,
+   "y": 4769,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -129,8 +138,8 @@
   },
   {
    "nome": "Ruinas da Ilha (18-32)",
-   "x": 420,
-   "y": 4727,
+   "x": 424,
+   "y": 4723,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -139,7 +148,7 @@
   {
    "nome": "Antigo Pomar (25-50)",
    "x": 318,
-   "y": 4833,
+   "y": 4838,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -153,15 +162,6 @@
    "tipo": "caca",
    "zoom": -1,
    "ir": "acampamento_ilha"
-  },
-  {
-   "nome": "Naufragio do Norte (25-50)",
-   "x": 338,
-   "y": 4716,
-   "z": 7,
-   "tipo": "caca",
-   "zoom": -1,
-   "ir": "naufragio_ilha"
   },
   {
    "nome": "Acampamento dos Pescadores (8-22)",
