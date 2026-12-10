@@ -819,8 +819,9 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         menu:addSeparator()
 
         if creatureThing:isLocalPlayer() then
-            menu:addOption(tr(g_game.getClientVersion() >= 1000 and "Customise Character" or "Set Outfit"), function()
-                g_game.requestOutfit()
+            -- Fusion Legacy (09/12/2026): a roupa e as cores nao sao escolhidas; aqui abre a janela de cosmeticos (game_cosmeticos).
+            menu:addOption(tr('Personalizar personagem'), function()
+                modules.game_cosmeticos.abrir()
             end)
 
             if g_game.getFeature(GamePrey) then

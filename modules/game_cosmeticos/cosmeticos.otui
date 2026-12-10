@@ -1,0 +1,176 @@
+// Janela Personalizar personagem (cosmeticos.lua): previa do personagem, os 7 slots de cosmetico e o armazenamento do slot.
+
+CosmeticoSlot < UIButton
+  height: 34
+  focusable: false
+  background-color: #1b1d36
+  border-width: 1
+  border-color: #3c3881
+
+  $hover:
+    background-color: #26294a
+
+  $on:
+    background-color: #3a3463
+    border-color: #f2c14e
+
+  Label
+    id: nome
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 3
+    margin-left: 6
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+  Label
+    id: equipado
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 3
+    margin-left: 6
+    margin-right: 4
+    font: verdana-11px-rounded
+    color: #c8cbe0
+    phantom: true
+
+CosmeticoLinha < UIWidget
+  height: 22
+  focusable: true
+  background-color: alpha
+
+  $hover:
+    background-color: #ffffff10
+
+  $focus:
+    background-color: #f2c14e33
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.right: estado.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: estado
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    font: verdana-11px-rounded
+    color: #7be08a
+    text-auto-resize: true
+    phantom: true
+
+CosmeticosJanela < MainWindow
+  id: cosmeticosJanela
+  size: 640 420
+
+  Creature
+    id: previa
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 176 176
+
+  Button
+    id: girarEsquerda
+    anchors.top: previa.bottom
+    anchors.left: previa.left
+    margin-top: 6
+    width: 40
+    text: <
+
+  Button
+    id: girarDireita
+    anchors.top: previa.bottom
+    anchors.right: previa.right
+    margin-top: 6
+    width: 40
+    text: >
+
+  Label
+    id: dica
+    anchors.top: girarEsquerda.bottom
+    anchors.left: previa.left
+    anchors.right: previa.right
+    anchors.bottom: fechar.top
+    margin-top: 8
+    margin-bottom: 6
+    font: verdana-11px-rounded
+    color: #9aa0c8
+    text-wrap: true
+    text-align: topLeft
+
+  UIWidget
+    id: slots
+    anchors.top: parent.top
+    anchors.left: previa.right
+    anchors.bottom: fechar.top
+    margin-left: 10
+    margin-bottom: 6
+    width: 150
+    layout:
+      type: verticalBox
+      spacing: 4
+
+  TextList
+    id: lista
+    vertical-scrollbar: listaBarra
+    anchors.top: parent.top
+    anchors.left: slots.right
+    anchors.right: listaBarra.left
+    anchors.bottom: equipar.top
+    margin-left: 10
+    margin-bottom: 6
+    padding: 1
+    focusable: false
+
+  VerticalScrollBar
+    id: listaBarra
+    anchors.top: parent.top
+    anchors.bottom: equipar.top
+    anchors.right: parent.right
+    margin-bottom: 6
+    step: 22
+    pixels-scroll: true
+
+  Label
+    id: vazio
+    anchors.left: lista.left
+    anchors.right: lista.right
+    anchors.verticalCenter: lista.verticalCenter
+    margin-left: 10
+    margin-right: 10
+    font: verdana-11px-rounded
+    color: #9aa0c8
+    text-wrap: true
+    text-align: center
+    phantom: true
+
+  Button
+    id: equipar
+    anchors.left: slots.right
+    anchors.bottom: fechar.top
+    margin-left: 10
+    margin-bottom: 6
+    width: 100
+
+  Button
+    id: tirar
+    anchors.left: equipar.right
+    anchors.bottom: fechar.top
+    margin-left: 6
+    margin-bottom: 6
+    width: 100
+
+  Button
+    id: fechar
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 80
