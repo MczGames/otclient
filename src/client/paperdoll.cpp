@@ -67,8 +67,10 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
     if (!drawThings) {
         m_thingType->draw(point, 0, m_direction, 0, 0, animation, color, false, lightView);
     } else {
+        // mmo-jjk: o corpo da camada saia aqui com o z 0 (em pe) e de novo no laco abaixo com o z da montaria: montado, a
+        // camada com pose montada (useMountPattern) aparecia duas vezes, em pe e sentada. Agora este desenho usa o mesmo z.
         if (!m_onlyAddon)
-            m_thingType->draw(point, 0, m_direction, 0, 0, animation, color, drawThings, lightView);
+            m_thingType->draw(point, 0, m_direction, 0, static_cast<uint8_t>(mount), animation, color, drawThings, lightView);
 
         for (int yPattern = 0; yPattern < m_thingType->getNumPatternY(); ++yPattern) {
             if (yPattern == 0 && m_onlyAddon)

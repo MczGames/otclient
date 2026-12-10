@@ -69,10 +69,25 @@ local CAMADAS = {
     [428] = { nome = 'Capuz de tecido (F)', priority = CABECA },
 }
 
+-- Montado (10/12/2026): padrao da cintura para baixo. A MONTARIA ja traz as pernas do piloto, de calca e bota marrons de
+-- montaria, e o corpo base entra da cintura para cima, na altura da sela, no desenho da pose montada dele. Por isso as
+-- camadas de calca e de bota nao aparecem montado, e as outras (cabeca, peito, arma, escudo) usam a pose montada delas (o z 1
+-- do outfit da camada: o desenho do parado em todos os quadros, porque o piloto nao anima montado) com o mesmo
+-- deslocamento do corpo, por direcao. Numeros de data/encaixe_montarias.json -> paperdoll.piloto do mmo-jjk (dx
+-- para a direita e quanto sobe, em px da arte HD); o cliente SUBTRAI o deslocamento, por isso (-dx, sobe).
+local MONTADO = {
+    [North] = { 0, 9 },
+    [East] = { 4, 22 },
+    [South] = { 0, 26 },
+    [West] = { -3, 22 },
+}
+
 for id, c in pairs(CAMADAS) do
     PaperdollManager.register(id, c.nome, id, {
         priority = c.priority,
-        showOnMount = false, -- o corpo base ainda nao monta; a camada nao tem a pose montada
+        showOnMount = c.priority ~= PERNAS and c.priority ~= BOTAS,
+        useMountPattern = true,
+        mountDirOffset = MONTADO,
     })
 end
 
