@@ -78,10 +78,13 @@ local function montarPrevia()
     if item and item.s == 'aura' then
         aura = item
     end
-    if aura and fp and (tonumber(aura.e) or 0) > 0 then
-        local efeito = fp.aura(aura.e)
-        if efeito then
-            criatura:attachEffect(efeito)
+    if aura and fp then
+        -- e = por cima do corpo; f = camada de tras (negativo para o game_paperdolls desenhar atras)
+        for _, id in ipairs({ tonumber(aura.e) or 0, -(tonumber(aura.f) or 0) }) do
+            local efeito = id ~= 0 and fp.aura(id)
+            if efeito then
+                criatura:attachEffect(efeito)
+            end
         end
     end
 end
