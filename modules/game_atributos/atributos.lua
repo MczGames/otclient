@@ -120,11 +120,13 @@ local function linhas(player)
         } },
         { 'Combate', {
             { 'Ataque da arma', srv(d.ataque, milhar),
-              tr('Dano de cada golpe da arma, com a maestria da perícia da classe (antes da defesa do alvo).') },
+              tr('Dano de cada golpe da arma, com a maestria e o bônus da perícia da classe (antes da defesa do alvo).') },
             { 'Poder de habilidade', srv(d.poder, function(v) return milhar(v) .. '%' end),
               tr('Multiplica o poder das magias: 100%% é o poder da magia, 120%% dá 20%% a mais.') },
             { 'Maestria', srv(d.maestria, function(v) return '+' .. milhar(v) end),
               tr('Poder que a perícia da classe soma a cada peça, menos o escudo e o livro defensivo (no T5 ao T8, mais o modificador de maestria da peça).') },
+            { 'Bônus da perícia', srv(d.pericia_pct, function(v) return sinal(v, '%') end),
+              tr('Dano a mais no golpe da arma e no poder das magias: 1%% por nível da perícia da classe (Armas, Pontaria ou Nível Mágico) acima de 10 (de 0 no Nível Mágico), até +100%%.') },
             { 'Maestria do escudo', srv(d.maestria_escudo, function(v) return '+' .. milhar(v) end),
               tr('Poder que a perícia Escudo soma ao escudo ou ao livro defensivo. A perícia sobe com os golpes recebidos com eles na mão.') },
             { 'Dano de ataque', srv(d.bonus_ataque_fisico, function(v)
