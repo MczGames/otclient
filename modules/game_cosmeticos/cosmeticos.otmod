@@ -1,0 +1,9 @@
+Module
+  name: game_cosmeticos
+  description: Personalizar personagem (cosmeticos: skins sem atributo nos 7 slots). Servidor: opcode 143 v1 (lib/core/cosmeticos.lua).
+  author: Fusion Legacy
+  sandboxed: true
+  scripts: [ cosmeticos ]
+  dependencies: [ game_interface, game_paperdolls ]
+  @onLoad: init()
+  @onUnload: terminate()

@@ -3,8 +3,11 @@
 -- Paperdoll do cliente desenha por cima do corpo, na mesma direcao e no mesmo quadro do andar (as camadas tem a mesma estrutura
 -- do corpo: 1 quadro parado e 4 de andar). Quem decide as camadas de cada jogador e o servidor (lib/core/paperdoll.lua do
 -- datapack, opcode estendido 142 v1, docs/protocolo.md do mmo-jjk):
---   servidor -> cliente: {"v":1,"c":{"<id da criatura>":[camadas]},"t":{"<id da criatura>":[tiers]}} (lista vazia = tirar
---   todas; "t" e o tier do item de cada camada, na mesma ordem: a camada ganha a cor do tier)
+--   servidor -> cliente: {"v":1,"c":{"<id da criatura>":[camadas]},"t":{"<id da criatura>":[tiers]},"a":{"<id>":[efeitos]}}
+--   (lista vazia = tirar todas; "t" e o tier do item de cada camada, na mesma ordem: a camada ganha a cor do tier; na camada de
+--   um cosmetico vem a tinta dele, "c:<cor>:<ganho>:<soma>:<reflexo>:<passadas>"; "a" sao as auras cosmeticas, efeitos em laco)
+-- Cosmeticos (09/12/2026, docs/cosmeticos.md do mmo-jjk): skins sem atributo, escolhidas na janela Personalizar personagem
+-- (modulo game_cosmeticos); o servidor ja manda a camada do cosmetico no lugar da peca do slot.
 --   cliente -> servidor: "1 <id>,<id>" pede as camadas de quem acabou de aparecer na tela
 local OPCODE = 142
 local VERSAO = 1
@@ -146,8 +149,63 @@ for tier, t in pairs(TIERS) do
     g_shaders.createFragmentShaderFromCode(shaderNome[tier], shaderCodigo[tier], false)
 end
 
+-- Tinta de cosmetico: um shader por tinta, criado na primeira vez que ela aparece, com o mesmo SHADER da cor por tier.
+local function shaderDaTinta(tinta)
+    if shaderNome[tinta] then
+        return shaderNome[tinta]
+    end
+    local cor, ganho, soma, reflexo, passadas = tinta:match('^c:(#%x%x%x%x%x%x):([%d%.%-]+):([%d%.%-]+):([%d%.%-]+):(%d+)$')
+    if not cor then
+        return ''
+    end
+    local r, g, b = tonumber(cor:sub(2, 3), 16) / 255, tonumber(cor:sub(4, 5), 16) / 255, tonumber(cor:sub(6, 7), 16) / 255
+    local velocidade = ESPACO_REFLEXO * tonumber(passadas) / VOLTA_REFLEXO
+    shaderNome[tinta] = 'FL - Cosmetico ' .. tinta
+    shaderCodigo[tinta] = string.format(SHADER, numero(r), numero(g), numero(b), numero(tonumber(ganho)), numero(tonumber(soma)),
+        numero(FORCA_COR), numero(tonumber(reflexo)), numero(velocidade), numero(ESPACO_REFLEXO), numero(0.2 * r + 0.8),
+        numero(0.2 * g + 0.8), numero(0.2 * b + 0.8))
+    g_shaders.createFragmentShaderFromCode(shaderNome[tinta], shaderCodigo[tinta], false)
+    return shaderNome[tinta]
+end
+
+-- O C++ cria o shader no despachante (quadro seguinte): a camada pintada com uma tinta nova fica sem cor ate la. As camadas pintadas
+-- antes de a tinta ficar pronta ganham o shader de novo daqui a ESPERA_TINTA ms.
+local ESPERA_TINTA = 150
+local tintaPronta, tintaPendentes = {}, {}
+local function pintarTinta(pd, tinta)
+    local nome = shaderDaTinta(tinta)
+    pd:setShader(nome)
+    if tintaPronta[tinta] or nome == '' then
+        return
+    end
+    if not tintaPendentes[tinta] then
+        tintaPendentes[tinta] = {}
+        scheduleEvent(function()
+            tintaPronta[tinta] = true
+            for _, quem in ipairs(tintaPendentes[tinta] or {}) do
+                quem:setShader(nome)
+            end
+            tintaPendentes[tinta] = nil
+        end, ESPERA_TINTA)
+    end
+    table.insert(tintaPendentes[tinta], pd)
+end
+
+-- tier: numero (1 = desenho original, 2-8 = cor do tier) ou a tinta de um cosmetico ("c:...").
 local function pintar(pd, tier)
+    if type(tier) == 'string' and tier:sub(1, 2) == 'c:' then
+        pintarTinta(pd, tier)
+        return
+    end
     pd:setShader(shaderNome[tonumber(tier) or 1] or '') -- sem shader = desenho original (tier 1)
+end
+
+-- Tier que veio do servidor: numero, ou a tinta de um cosmetico.
+local function lerTier(t)
+    if type(t) == 'string' and t:sub(1, 2) == 'c:' then
+        return t
+    end
+    return tonumber(t) or 1
 end
 
 -- Brilho do conjunto (Robson, 09/12/2026): com MINIMO_CONJUNTO pecas visiveis de tier 7 ou mais o personagem ganha faiscas
@@ -181,6 +239,40 @@ local function nivelDoConjunto(tiers)
     return 0
 end
 
+-- Auras cosmeticas: efeitos em laco presos ao personagem, com o mesmo id do efeito (registrados na primeira vez).
+local aurasCosmeticas = {} -- [efeito] = true: os que este modulo prendeu (para saber o que tirar)
+local function prepararAura(id)
+    if not aurasCosmeticas[id] then
+        aurasCosmeticas[id] = true
+        local modelo = g_attachedEffects.registerByThing(id, 'Cosmetico - Aura ' .. id, id, ThingCategoryEffect)
+        if modelo then -- nil = ja registrado (o modulo foi recarregado)
+            modelo:setPermanent(true) -- o protocolo limpa os efeitos temporarios quando a criatura volta a tela
+            modelo:setOnTop(true)
+        end
+    end
+    return g_attachedEffects.getById(id) -- uma copia do modelo
+end
+
+local function vestirAuras(creature, auras)
+    local quer = {}
+    for _, id in ipairs(auras or {}) do
+        quer[id] = true
+    end
+    for id in pairs(aurasCosmeticas) do
+        if not quer[id] and creature:getAttachedEffectById(id) then
+            creature:detachEffectById(id)
+        end
+    end
+    for id in pairs(quer) do
+        if not creature:getAttachedEffectById(id) then
+            local efeito = prepararAura(id)
+            if efeito then
+                creature:attachEffect(efeito)
+            end
+        end
+    end
+end
+
 local function brilhar(creature, tiers)
     local quer = BRILHO[nivelDoConjunto(tiers)] or {}
     for _, id in ipairs({ FAISCAS, BRASAS, AURA }) do
@@ -196,10 +288,10 @@ local function brilhar(creature, tiers)
     end
 end
 
-local camadasDe = {} -- [id da criatura] = { lista de camadas, tiers } (o que o servidor mandou por ultimo)
+local camadasDe = {} -- [id da criatura] = { lista de camadas, tiers, auras } (o que o servidor mandou por ultimo)
 local fila, filaEvento = {}, nil
 
-local function aplicar(creature, lista, tiers)
+local function aplicar(creature, lista, tiers, auras)
     local quer = {}
     for _, id in ipairs(lista) do
         quer[id] = true
@@ -226,6 +318,7 @@ local function aplicar(creature, lista, tiers)
         end
     end
     brilhar(creature, tiers)
+    vestirAuras(creature, auras)
 end
 
 local function aoReceber(protocol, opcode, dados)
@@ -233,19 +326,23 @@ local function aoReceber(protocol, opcode, dados)
         return
     end
     local tiersDe = type(dados.t) == 'table' and dados.t or {}
+    local aurasDe = type(dados.a) == 'table' and dados.a or {}
     for chave, lista in pairs(dados.c) do
         local cid = tonumber(chave)
         if cid then
-            local camadas, tiers = {}, {}
+            local camadas, tiers, auras = {}, {}, {}
             local recebidos = type(tiersDe[chave]) == 'table' and tiersDe[chave] or {}
             for i, id in ipairs(type(lista) == 'table' and lista or {}) do
                 camadas[#camadas + 1] = tonumber(id)
-                tiers[#tiers + 1] = tonumber(recebidos[i]) or 1
+                tiers[#tiers + 1] = lerTier(recebidos[i])
             end
-            camadasDe[cid] = { camadas, tiers }
+            for _, id in ipairs(type(aurasDe[chave]) == 'table' and aurasDe[chave] or {}) do
+                auras[#auras + 1] = tonumber(id)
+            end
+            camadasDe[cid] = { camadas, tiers, auras }
             local creature = g_map.getCreatureById(cid)
             if creature then
-                aplicar(creature, camadas, tiers)
+                aplicar(creature, camadas, tiers, auras)
             end
         end
     end
@@ -274,7 +371,7 @@ local function aoAparecer(creature)
     local cid = creature:getId()
     -- o que ja se sabe entra na hora (a criatura volta para a tela com o objeto de antes ou um novo)
     if camadasDe[cid] then
-        aplicar(creature, camadasDe[cid][1], camadasDe[cid][2])
+        aplicar(creature, camadasDe[cid][1], camadasDe[cid][2], camadasDe[cid][3])
     end
     fila[cid] = true
     if not filaEvento then
@@ -294,6 +391,7 @@ function controller:onTerminate()
         local creature = g_map.getCreatureById(cid)
         if creature then
             brilhar(creature, {})
+            vestirAuras(creature, {})
         end
     end
     if filaEvento then
@@ -312,3 +410,24 @@ function controller:onGameEnd()
         fimAntes(self)
     end
 end
+
+-- Para a janela Personalizar personagem (modulo game_cosmeticos): pintar uma camada com tier ou tinta, o grupo de uma camada
+-- (1 pernas, 2 botas, 3 peito, 4 arma, 5 escudo ou livro, 6 cabeca) e o efeito de uma aura cosmetica, para a previa.
+FusionPaperdoll = {
+    pintar = pintar,
+    grupo = function(id)
+        return CAMADAS[id] and CAMADAS[id].priority
+    end,
+    -- tier ou tinta da camada `camada` da criatura `cid`, pelo ultimo aviso do servidor (1 se nao souber)
+    tierDe = function(cid, camada)
+        local dados = camadasDe[cid]
+        for i, id in ipairs(dados and dados[1] or {}) do
+            if id == camada then
+                return dados[2][i]
+            end
+        end
+        return 1
+    end,
+    aura = prepararAura,
+    GRUPOS = { pernas = PERNAS, pes = BOTAS, peito = PEITO, mao_direita = ARMA, mao_esquerda = ESCUDO, cabeca = CABECA },
+}

@@ -5,7 +5,7 @@ CriarPersonagemWindow < MainWindow
   @onEnter: CriarPersonagem.confirmar()
   @onEscape: CriarPersonagem.fechar()
 
-  // Lado esquerdo: arte da outfit inicial da classe escolhida (anda e gira sozinha)
+  // Lado esquerdo: o corpo base com o kit inicial da classe escolhida (anda e gira sozinho)
   // Imagens: data/images/criar_personagem/ (tools/assets/gerar_arte_criacao.py)
   Panel
     id: painelArte
@@ -21,7 +21,7 @@ CriarPersonagemWindow < MainWindow
 
     UIWidget
       id: arte
-      size: 168 168
+      size: 204 204
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 14
@@ -31,7 +31,7 @@ CriarPersonagemWindow < MainWindow
 
     Label
       id: rotuloOutfit
-      !text: tr('Outfit inicial')
+      !text: tr('Kit inicial')
       anchors.top: arte.bottom
       anchors.left: parent.left
       anchors.right: parent.right

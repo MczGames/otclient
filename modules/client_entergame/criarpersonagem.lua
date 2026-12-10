@@ -14,30 +14,31 @@ CriarPersonagem = {}
 local PORTA_PADRAO = 8089
 
 -- Classes do FUSIONTSU (docs/fusiontsu/classes-e-magias.md, 28/11/2026): Guerreiro, Feiticeiro, Arqueiro e Guardião.
--- vocacao = id em datapack/xml/vocations.xml (1 a 4). looktype = versão masculina, looktypeF = feminina: as roupas
--- PixelLab de cada classe desde 07/12/2026 (os looks antigos 128, 140, 141, 145 e 152-155 saíram do jogo).
--- Arte: data/images/criar_personagem/<looktype>_<direcao>_<quadro>.png (tools/assets/gerar_arte_criacao.py).
+-- vocacao = id em datapack/xml/vocations.xml (1 a 4). Desde 09/12/2026 a roupa não é escolhida: todo personagem nasce no corpo
+-- base do paperdoll (251 masculino, 252 feminino) e o visual extra vem dos cosméticos. A arte mostra esse corpo com o kit inicial
+-- da classe: data/images/criar_personagem/<id>_<m|f>_<direcao>_<quadro>.png (tools/assets/gerar_arte_criacao.py).
+local CORPO_MASCULINO, CORPO_FEMININO = 251, 252
 local CLASSES = {
     {
-        id = 'guerreiro', vocacao = 1, nome = 'Guerreiro', looktype = 189, looktypeF = 222, outfit = 'Guerreiro',
+        id = 'guerreiro', vocacao = 1, nome = 'Guerreiro', outfit = 'Guerreiro',
         descricao = 'Linha de frente. Com arma de duas mãos causa mais dano; com arma de uma mão e escudo '
             .. 'aguenta muito castigo e protege o grupo.',
         atributos = 'Vida: muito alta  |  Mana: baixa  |  Skills: armas e escudo'
     },
     {
-        id = 'feiticeiro', vocacao = 2, nome = 'Feiticeiro', looktype = 190, looktypeF = 218, outfit = 'Feiticeiro',
+        id = 'feiticeiro', vocacao = 2, nome = 'Feiticeiro', outfit = 'Feiticeiro',
         descricao = 'Mestre dos elementos e da Ruptura. Com cajado de duas mãos tem o maior dano em área; '
             .. 'com cajado e livro defensivo fica mais resistente.',
         atributos = 'Vida: baixa  |  Mana: muito alta  |  Skills: nível mágico e escudo'
     },
     {
-        id = 'arqueiro', vocacao = 3, nome = 'Arqueiro', looktype = 187, looktypeF = 219, outfit = 'Arqueiro',
+        id = 'arqueiro', vocacao = 3, nome = 'Arqueiro', outfit = 'Arqueiro',
         descricao = 'Ataca de longe com arco ou besta, com flechas infinitas. Para se defender, troca '
             .. 'para lança e escudo.',
         atributos = 'Vida: média  |  Mana: média  |  Skills: distância e escudo'
     },
     {
-        id = 'guardiao', vocacao = 4, nome = 'Guardião', looktype = 191, looktypeF = 223, outfit = 'Guardião',
+        id = 'guardiao', vocacao = 4, nome = 'Guardião', outfit = 'Guardião',
         descricao = 'Sacerdote de magia branca que luta na linha de frente. Cura e protege o grupo e '
             .. 'ataca com o cajado de luz.',
         atributos = 'Vida: alta  |  Mana: alta  |  Skills: nível mágico e escudo'
@@ -81,8 +82,7 @@ local function sexoEscolhido()
 end
 
 local function lookEscolhido()
-    local c = CLASSES[indiceClasse]
-    return sexoEscolhido() == 0 and c.looktypeF or c.looktype
+    return sexoEscolhido() == 0 and CORPO_FEMININO or CORPO_MASCULINO
 end
 
 local LETRAS_DIRECAO = { [0] = 'n', [1] = 'l', [2] = 's', [3] = 'o' }
@@ -91,8 +91,8 @@ local function desenharQuadro()
     if not janela then
         return
     end
-    janela.painelArte.arte:setImageSource(string.format('/images/criar_personagem/%d_%s_%d',
-        lookEscolhido(), LETRAS_DIRECAO[direcao], quadro))
+    janela.painelArte.arte:setImageSource(string.format('/images/criar_personagem/%s_%s_%s_%d', CLASSES[indiceClasse].id,
+        sexoEscolhido() == 0 and 'f' or 'm', LETRAS_DIRECAO[direcao], quadro))
 end
 
 local function atualizarClasse()
