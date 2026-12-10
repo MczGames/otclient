@@ -1,7 +1,8 @@
 -- Janela de atributos e perícias do personagem. Tecla P (Opções > Teclas; com o chat ligado, Ctrl+Shift+A), botão no painel do
 -- inventário e no menu Personagem. No HUD do PC fica à esquerda do painel do inventário (ou no canto superior direito, se ele
 -- estiver fechado).
--- Dados: o cliente (nível, vida, mana, velocidade, carga e perícias) e o servidor, pelo opcode estendido 137 v1 (poder médio,
+-- Dados: o cliente (nível, vida, mana, velocidade e perícias), a carga do game_inventario (opcode 127, a mesma do inventário) e o
+-- servidor, pelo opcode estendido 137 v1 (poder médio,
 -- ataque, armadura, resistência mágica, proteção, regeneração e o que vem das peças; datapack lib/core/atributos_janela.lua). Só mostra:
 -- nenhuma conta do jogo muda aqui.
 
@@ -104,7 +105,16 @@ local function linhas(player)
         end
         return formato and formato(valor) or tostring(valor)
     end
-    local cap, livre = player:getTotalCapacity(), player:getFreeCapacity()
+    -- carga do jogo: a do servidor (opcode 127, a mesma do inventário); a capacidade do motor não é a do jogo
+    local inv = modules.game_inventario
+    local c = inv and inv.cargaRecebida and inv.cargaRecebida()
+    local carga, cargaDica = '-', nil
+    if c and c.cap > 0 then
+        local pctCarga = math.floor(100 * c.peso / c.cap)
+        carga = pctCarga .. '%'
+        cargaDica = tr('Carga: %d de %d.', math.floor(c.peso / 100), math.floor(c.cap / 100)) ..
+            (pctCarga > 100 and ('\n' .. tr('Velocidade: %d%%', c.velocidade or 100)) or '')
+    end
     local grupos = {
         { 'Geral', {
             { 'Nível', milhar(player:getLevel()) },
@@ -155,7 +165,7 @@ local function linhas(player)
         } },
         { 'Utilidade', {
             { 'Velocidade', milhar(player:getSpeed()) },
-            { 'Carga', cap > 0 and (milhar(cap - livre) .. ' / ' .. milhar(cap)) or '-' },
+            { 'Carga', carga, cargaDica },
             { 'Ameaça', srv(d.ameaca, function(v) return sinal(v, '%') end), tr('Do escudo, como no Albion. Ainda não muda o alvo dos monstros.') },
             { 'Redução de conjuração', srv(d.reducao_conjuracao, function(v) return sinal(v, '%') end),
               tr('Do livro, como no Albion. As magias daqui não têm tempo de conjuração.') },
@@ -269,6 +279,11 @@ local function pintarDepois()
         pinturaEvento = nil
         pintar()
     end, 120)
+end
+
+-- O game_inventario avisa quando a carga muda (opcode 127).
+function cargaMudou()
+    pintarDepois()
 end
 
 -- ------------------------------------------------------------------ abrir, fechar e posição

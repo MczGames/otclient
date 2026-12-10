@@ -388,6 +388,11 @@ local function aoMudar(container)
     end
 end
 
+-- Carga do opcode 127 ({ peso, cap, velocidade }; peso e cap em centésimos) para a janela de atributos. nil antes da primeira.
+function cargaRecebida()
+    return carga
+end
+
 local function aoReceber(protocolo, opcode, msg)
     if type(msg) ~= 'table' or msg.acao ~= 'carga' then
         return
@@ -395,6 +400,9 @@ local function aoReceber(protocolo, opcode, msg)
     carga = { peso = tonumber(msg.peso) or 0, cap = tonumber(msg.cap) or 0, velocidade = tonumber(msg.velocidade) or 100 }
     pintarCarga()
     definirCargaDoPainel(carga)
+    if modules.game_atributos and modules.game_atributos.cargaMudou then
+        modules.game_atributos.cargaMudou()
+    end
     mostrarMarcas(msg.poder == true, msg.visual == true)
     if modules.game_profissoes then
         modules.game_profissoes.definirDisponivel(msg.coleta == true)
