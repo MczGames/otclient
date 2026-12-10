@@ -11,8 +11,10 @@
 -- Servidor -> cliente (JSON Latin-1): acao "estado" (retrato completo), "pendente" (troca com espera),
 -- "conjurada" (inicia a recarga) e "recusa" (motivo + mensagem).
 --
--- Regras que a interface mostra (quem decide e o servidor): 6 espacos, no maximo 1 Suprema por barra, troca na hora em
--- qualquer lugar, ate em combate (desde 04/12/2026), recarga de 60 s compartilhada entre as Supremas.
+-- Regras que a interface mostra (quem decide e o servidor): 6 espacos, os 5 primeiros so de magias comuns e o ultimo so da
+-- Suprema (livro de 16 magias por classe, 10/12/2026), troca na hora em qualquer lugar, ate em combate (desde 04/12/2026),
+-- recarga de 60 s compartilhada entre as Supremas e 1 s entre duas magias. As Supremas sao escolhidas pelo jogador nos
+-- niveis que o servidor manda em supremas_niveis (acao "suprema <id>").
 -- Janela: menu Personagem do HUD, botao do topo ou Ctrl+Shift+L. Barra na tela: barra.lua (pocoes em F1 e F2, magias de F3 a F8; teclas trocaveis).
 
 local OPCODE = 125
@@ -35,6 +37,7 @@ local recargaAte = {}        -- id da magia -> g_clock.millis() em que a recarga
 local trocaAte = 0           -- fim da espera de troca de barra (0 = sem troca pendente)
 local relogio = nil
 local esperando = false     -- um pedido de barra/build aguarda o proximo estado
+local globalAte = 0          -- fim da recarga global (intervalo minimo entre duas magias, global_ms do servidor)
 
 -- ---------------------------------------------------------------- utilidades
 
@@ -65,6 +68,18 @@ end
 local function idNoEspaco(lista6, i)
     local v = lista6 and lista6[i]
     return type(v) == 'string' and v ~= '' and v or nil
+end
+
+-- Espacos de magia comum: os primeiros da barra. Os restantes (o ultimo) sao so da Suprema.
+local function espacosComuns()
+    return dados and tonumber(dados.espacos_comuns) or (ESPACOS - 1)
+end
+
+local function espacoAceita(i, m)
+    if m.suprema then
+        return i > espacosComuns()
+    end
+    return i <= espacosComuns()
 end
 
 local function barraAtual()
@@ -109,7 +124,7 @@ local function pedirBarra(nova)
     enviar('barra ' .. table.concat(partes, ' '))
 end
 
--- Coloca a magia no espaco escolhido, ou no primeiro vazio. Suprema troca a Suprema que ja estiver na barra.
+-- Coloca a magia comum no espaco escolhido, ou no primeiro vazio. A Suprema vai sempre para o ultimo espaco.
 local function equipar(id)
     local m = magiaPorId(id)
     if not m then
@@ -127,17 +142,14 @@ local function equipar(id)
         end
     end
     local alvo = espacoEscolhido
+    if alvo and not espacoAceita(alvo, m) then
+        alvo = nil
+    end
     if not alvo and m.suprema then
-        for i = 1, ESPACOS do
-            local outra = magiaPorId(b[i])
-            if outra and outra.suprema then
-                alvo = i
-                break
-            end
-        end
+        alvo = espacosComuns() + 1
     end
     if not alvo then
-        for i = 1, ESPACOS do
+        for i = 1, espacosComuns() do
             if not b[i] then
                 alvo = i
                 break
@@ -179,6 +191,11 @@ local function soltarNoEspaco(destino, id)
         end
     end
     if origem == destino then
+        return
+    end
+    if not espacoAceita(destino, m) then
+        mensagem(m.suprema and tr('A Suprema só pode ficar no último espaço da barra.')
+            or tr('O último espaço da barra é só para a Suprema.'), '#e0a040')
         return
     end
     if origem then
@@ -264,6 +281,9 @@ function conjurarEspaco(i, mirar)
     local falta = restanteMs(id)
     if falta > 0 then
         avisoNaTela(tr('Magia em recarga: %.1f s.', falta / 1000))
+        return
+    end
+    if agora() < globalAte then
         return
     end
     local m = magiaPorId(id)
@@ -383,9 +403,10 @@ local function pintarEspaco(w, i, m, comTecla)
         nome:setVisible(true)
         nome:setMarginTop(0)
         nome:setMarginBottom(0)
-        nome:setText(tr('vazio'))
-        nome:setColor('#7a7f88')
-        w:setBorderColor('#6a5cff60')
+        local daSuprema = i > espacosComuns()
+        nome:setText(daSuprema and tr('Suprema') or tr('vazio'))
+        nome:setColor(daSuprema and '#a08a4a' or '#7a7f88')
+        w:setBorderColor(daSuprema and (COR_SUPREMA .. '60') or '#6a5cff60')
         w:setTooltip('')
         tempo:setVisible(false)
     end
@@ -444,6 +465,28 @@ local function atualizarBuilds()
     end
 end
 
+local caixaSuprema = nil
+
+local function fecharCaixaSuprema()
+    if caixaSuprema then
+        caixaSuprema:destroy()
+        caixaSuprema = nil
+    end
+end
+
+-- A escolha da Suprema nao volta atras (as outras vem nos proximos niveis de supremas_niveis): pede confirmacao.
+local function confirmarSuprema(m)
+    fecharCaixaSuprema()
+    local sim = function()
+        fecharCaixaSuprema()
+        enviar('suprema ' .. m.id)
+    end
+    caixaSuprema = displayGeneralBox(tr('Escolher Suprema'),
+        tr('Liberar a Suprema %s?\nA escolha não pode ser desfeita.', m.nome or m.id),
+        { { text = tr('Escolher'), callback = sim }, { text = tr('Cancelar'), callback = fecharCaixaSuprema },
+          anchor = AnchorHorizontalCenter }, sim, fecharCaixaSuprema)
+end
+
 local function atualizarLista()
     lista:destroyChildren()
     local b = barraAtual()
@@ -453,7 +496,9 @@ local function atualizarLista()
             naBarra[b[i]] = i
         end
     end
+    local escolhas = tonumber(dados.supremas_escolhas) or 0
     for _, m in ipairs(dados.magias or {}) do
+        local escolher = m.suprema and not m.liberada and escolhas > 0
         local linha = g_ui.createWidget('MagiaLinha', lista)
         linha:setOn(naBarra[m.id] ~= nil)
         local icone = linha:getChildById('icone')
@@ -471,6 +516,8 @@ local function atualizarLista()
         local estado
         if naBarra[m.id] then
             estado = tr('(espaço %d)', naBarra[m.id])
+        elseif escolher then
+            estado = tr('(disponível: clique em Escolher)')
         elseif not m.liberada then
             estado = '(' .. (m.liberacao_nome or tr('bloqueada')) .. ')'
         else
@@ -483,6 +530,9 @@ local function atualizarLista()
 
         local info = string.format('%s  |  %d de mana  |  recarga %s s', m.area or '', m.mana or 0,
             textoRecarga(m.recarga_ms or 0))
+        if m.linha_nome and m.linha_nome ~= '' then
+            info = m.linha_nome .. '  |  ' .. info
+        end
         if m.requisito_nome and m.requisito_nome ~= '' then
             info = info .. '  |  ' .. tr('exige') .. ' ' .. m.requisito_nome
         end
@@ -507,9 +557,18 @@ local function atualizarLista()
         end
 
         local eq = linha:getChildById('equipar')
-        eq:setEnabled(m.liberada and naBarra[m.id] == nil)
-        eq.onClick = function()
-            equipar(m.id)
+        if escolher then
+            -- Suprema a escolha: uma por nivel de supremas_niveis; a escolha nao volta atras
+            eq:setText(tr('Escolher'))
+            eq:setEnabled(true)
+            eq.onClick = function()
+                confirmarSuprema(m)
+            end
+        else
+            eq:setEnabled(m.liberada and naBarra[m.id] == nil)
+            eq.onClick = function()
+                equipar(m.id)
+            end
         end
         tornarArrastavel(linha, function()
             return m.liberada and m.id or nil
@@ -630,6 +689,7 @@ local function aoReceber(protocolo, opcode, d)
     elseif d.acao == 'conjurada' then
         local m = magiaPorId(d.id)
         local fim = agora() + (tonumber(d.recarga_ms) or 0)
+        globalAte = agora() + (tonumber(d.global_ms) or 0)
         if m and m.suprema then
             -- a recarga das Supremas e compartilhada
             for _, outra in ipairs(dados.magias) do
@@ -673,6 +733,7 @@ end
 
 function fechar()
     espacoEscolhido = nil
+    fecharCaixaSuprema()
     if janela then
         janela:hide()
     end
@@ -764,6 +825,7 @@ local function aoSair()
     pararRelogio()
     dados = nil
     recargaAte = {}
+    globalAte = 0
     mostrarBarra(false)
 end
 
