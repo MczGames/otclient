@@ -88,7 +88,7 @@ void Creature::draw(const Point& dest, const bool drawThings, LightView* /*light
         if (m_showTimedSquare || m_showStaticSquare) {
             // Fusion Legacy: monstro maior que 1 sqm (opcode 144, docs/monstros-grandes.md do mmo-jjk). Os quadrados (alvo, seguir
             // e o de tempo do servidor) cobrem a forma inteira: do tile da posicao, que e o de baixo a direita, para oeste e para o
-            // norte. No 1x1 o recuo e zero e o desenho e o mesmo de antes.
+            // norte. No 1x1 o recuo e zero e o quadrado fixo e o mesmo de antes.
             const auto [formaL, formaA] = g_map.getCreatureFootprint(getId());
             const int spriteSize = g_gameConfig.getSpriteSize();
             const Point recuo((formaL - 1) * spriteSize, (formaA - 1) * spriteSize);
@@ -97,7 +97,10 @@ void Creature::draw(const Point& dest, const bool drawThings, LightView* /*light
             const int espessura = std::max<int>(static_cast<int>(2 * escala), 1);
 
             if (m_showTimedSquare) {
-                g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement() - recuo + 2) * escala, (Size(28) + alem) * escala), m_timedSquareColor, espessura);
+                // Margem de 2 px num tile de 32 (o desenho original), proporcional ao tile: no HD (64) sao 4 px, e o quadrado
+                // fica por dentro da forma inteira. Antes era 2 e 28 fixos, e no HD ele ocupava so um canto do tile.
+                const int margem = 2 * spriteSize / 32;
+                g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement() - recuo + margem) * escala, (Size(spriteSize - 2 * margem) + alem) * escala), m_timedSquareColor, espessura);
             }
 
             if (m_showStaticSquare) {
