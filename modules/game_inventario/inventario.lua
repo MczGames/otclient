@@ -49,6 +49,15 @@ local function nomeParaBusca(id)
     end
     return nomes[id]
 end
+-- Para a janela do Cofre (game_cofre): a mesma busca por nome.
+function nomeDoItemParaBusca(id)
+    return nomeParaBusca(id)
+end
+
+function normalizarBusca(texto)
+    return normalizar(texto)
+end
+
 local MAX_TIER = 8
 local ajustada = false
 local carga = nil -- { peso, cap, velocidade }
@@ -71,10 +80,16 @@ local function enviar(texto)
     end
 end
 
--- Botao direito num equipamento do inventario: equipa; num que esta em uso: volta para o inventario. Ctrl + botao direito
+-- Botao direito num equipamento do inventario: equipa; num que esta em uso: volta para o inventario (com o Cofre aberto, guarda
+-- qualquer item do inventario no Cofre). Ctrl + botao direito
 -- abre o menu do item. No celular o toque longo continua abrindo o menu. Devolve true se tratou o clique.
 local MAX_SLOT = 10
 function cliqueDireito(item, posMouse)
+    -- com o Cofre da cidade aberto, o botao direito num item do inventario guarda o item nele (game_cofre)
+    local cofre = modules.game_cofre
+    if cofre and cofre.aoCliqueDireitoNoInventario and cofre.aoCliqueDireitoNoInventario(item) then
+        return true
+    end
     local pos = item:getPosition()
     local slot = SlotsItens and SlotsItens[item:getId()]
     if g_platform.isMobile() or not slot or not pos or pos.x ~= 65535 then
