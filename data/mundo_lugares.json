@@ -30,8 +30,17 @@
   },
   {
    "nome": "Sitio dos Trigal",
-   "x": 358,
+   "x": 359,
    "y": 4758,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
+   "nome": "Acampamento dos Pescadores",
+   "x": 355,
+   "y": 4856,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -129,8 +138,8 @@
   },
   {
    "nome": "Campos da Ilha (8-22)",
-   "x": 379,
-   "y": 4765,
+   "x": 353,
+   "y": 4795,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -162,15 +171,6 @@
    "tipo": "caca",
    "zoom": -1,
    "ir": "acampamento_ilha"
-  },
-  {
-   "nome": "Acampamento dos Pescadores (8-22)",
-   "x": 352,
-   "y": 4856,
-   "z": 7,
-   "tipo": "caca",
-   "zoom": -1,
-   "ir": "pescadores_ilha"
   },
   {
    "nome": "Caverna das Ruinas (18-32)",
