@@ -66,8 +66,8 @@
   },
   {
    "nome": "Carroca Tombada",
-   "x": 373,
-   "y": 4841,
+   "x": 375,
+   "y": 4842,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -112,7 +112,7 @@
   {
    "nome": "Trilha do Cais (1-12)",
    "x": 385,
-   "y": 4824,
+   "y": 4845,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -120,8 +120,8 @@
   },
   {
    "nome": "Mata da Ilha (25-50)",
-   "x": 303,
-   "y": 4748,
+   "x": 309,
+   "y": 4749,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
@@ -129,8 +129,8 @@
   },
   {
    "nome": "Campos da Ilha (8-22)",
-   "x": 385,
-   "y": 4769,
+   "x": 379,
+   "y": 4765,
    "z": 7,
    "tipo": "caca",
    "zoom": -1,
