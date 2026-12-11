@@ -95,7 +95,7 @@ HudPainel < UIWidget
       type: horizontalBox
       spacing: 4
 
-// Efeito de pocao (game_hud.lua, efeitoPocao)
+// Efeito de pocao ou de magia (game_hud.lua, efeitoPocao e efeitoMagia)
 HudEfeito < UIWidget
   size: 30 30
   background-color: #000000a0
@@ -109,6 +109,14 @@ HudEfeito < UIWidget
     size: 28 28
     virtual: true
     &identidade: 'sem_fundo'
+    phantom: true
+
+  UIWidget
+    id: icone
+    anchors.centerIn: parent
+    size: 26 26
+    image-smooth: true
+    visible: false
     phantom: true
 
   Label
