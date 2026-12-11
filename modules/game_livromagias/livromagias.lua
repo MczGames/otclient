@@ -301,6 +301,10 @@ function conjurarEspaco(i, mirar)
         gi.iniciarMira(id, function(pos)
             local tile = g_map.getTile(pos)
             local alvo = tile and tile:getTopCreature()
+            -- Monstro maior que 1x1: o clique em qualquer tile da forma acha o monstro (game_monstros_grandes).
+            if not alvo and g_map.getFootprintOwner then
+                alvo = g_map.getFootprintOwner(pos)
+            end
             if alvo and alvo ~= g_game.getLocalPlayer() and not alvo:isNpc() then
                 g_game.attack(alvo)
                 enviar('conjurar ' .. id)
