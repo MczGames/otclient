@@ -85,12 +85,27 @@ void Creature::draw(const Point& dest, const bool drawThings, LightView* /*light
         return;
 
     if (drawThings) {
-        if (m_showTimedSquare) {
-            g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement() + 2) * g_drawPool.getScaleFactor(), Size(28 * g_drawPool.getScaleFactor())), m_timedSquareColor, std::max<int>(static_cast<int>(2 * g_drawPool.getScaleFactor()), 1));
-        }
+        if (m_showTimedSquare || m_showStaticSquare) {
+            // Fusion Legacy: monstro maior que 1 sqm (opcode 144, docs/monstros-grandes.md do mmo-jjk). Os quadrados (alvo, seguir
+            // e o de tempo do servidor) cobrem a forma inteira: do tile da posicao, que e o de baixo a direita, para oeste e para o
+            // norte. No 1x1 o recuo e zero e o quadrado fixo e o mesmo de antes.
+            const auto [formaL, formaA] = g_map.getCreatureFootprint(getId());
+            const int spriteSize = g_gameConfig.getSpriteSize();
+            const Point recuo((formaL - 1) * spriteSize, (formaA - 1) * spriteSize);
+            const Size alem(recuo.x, recuo.y);
+            const float escala = g_drawPool.getScaleFactor();
+            const int espessura = std::max<int>(static_cast<int>(2 * escala), 1);
 
-        if (m_showStaticSquare) {
-            g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement()) * g_drawPool.getScaleFactor(), Size(g_gameConfig.getSpriteSize() * g_drawPool.getScaleFactor())), m_staticSquareColor, std::max<int>(static_cast<int>(2 * g_drawPool.getScaleFactor()), 1));
+            if (m_showTimedSquare) {
+                // Margem de 2 px num tile de 32 (o desenho original), proporcional ao tile: no HD (64) sao 4 px, e o quadrado
+                // fica por dentro da forma inteira. Antes era 2 e 28 fixos, e no HD ele ocupava so um canto do tile.
+                const int margem = 2 * spriteSize / 32;
+                g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement() - recuo + margem) * escala, (Size(spriteSize - 2 * margem) + alem) * escala), m_timedSquareColor, espessura);
+            }
+
+            if (m_showStaticSquare) {
+                g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement() - recuo) * escala, (Size(spriteSize) + alem) * escala), m_staticSquareColor, espessura);
+            }
         }
 
         auto _dest = dest + m_walkOffset * g_drawPool.getScaleFactor();
