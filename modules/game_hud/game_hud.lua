@@ -164,6 +164,54 @@ local function atualizarBarras()
     end
 end
 
+-- ------------------------------------------------------------------ ping e coordenadas
+
+-- O painel de ping do menu do topo (client_topmenu, pingFps.otui) fica preso no canto do mapa, por cima do
+-- nivel. Com o HUD, o ping vai para a linha de baixo do nivel e as coordenadas do personagem para a seguinte
+-- (pedido do Robson em 11/12/2026: com as coordenadas na captura, da para saber onde fica o problema).
+local function pingDoMapa()
+    local mapa = modules.game_interface.getMapPanel and modules.game_interface.getMapPanel()
+    return mapa and mapa:recursiveGetChildById('ping')
+end
+
+local function atualizarPing(ms)
+    if not (hud and ativo) then
+        return
+    end
+    local doMapa = pingDoMapa()
+    if doMapa and doMapa:isVisible() then
+        doMapa:setVisible(false)
+    end
+    local rotulo = hud:getChildById('ping')
+    local opcoes = modules.client_options
+    local mostrar = opcoes and opcoes.getOption and opcoes.getOption('showPing') and true or false
+    rotulo:setVisible(mostrar)
+    rotulo:setHeight(mostrar and 14 or 0)
+    if not mostrar then
+        return
+    end
+    ms = ms or g_game.getPing()
+    if not ms or ms < 0 then
+        rotulo:setText('Ping: ??')
+        rotulo:setColor('#f2e14e')
+        return
+    end
+    rotulo:setText(string.format('Ping: %d ms', ms))
+    rotulo:setColor(ms >= 500 and '#ff6b6b' or (ms >= 250 and '#f2e14e' or '#7ee07e'))
+end
+
+local function atualizarCoordenadas()
+    if not hud then
+        return
+    end
+    local player = g_game.getLocalPlayer()
+    local pos = player and player:getPosition()
+    if not pos then
+        return
+    end
+    hud:getChildById('coordenadas'):setText(string.format('Posi\231\227o: %d, %d, %d', pos.x, pos.y, pos.z))
+end
+
 -- ------------------------------------------------------------------ menu do topo
 
 local function botoesDoTopo()
@@ -1111,6 +1159,12 @@ function aplicarLayout(estendido)
         hud:setMarginLeft(MARGEM)
     end
     hud:setVisible(estendido)
+    local pingMapa = pingDoMapa()
+    if pingMapa then
+        pingMapa:setVisible(not estendido)
+    end
+    atualizarPing()
+    atualizarCoordenadas()
     esconderBarrasOriginais(estendido)
     layoutTopo(estendido)
     layoutAcoes(estendido)
@@ -1168,6 +1222,8 @@ local function aoIniciarJogo()
         esconderOutrosDoTopo()
         ajustarLarguraTopo()
         atualizarBarras()
+        atualizarPing()
+        atualizarCoordenadas()
         -- minimapa e painel de vida sao (re)criados no login
         layoutMinimapa(ativo)
         esconderPainelDeVida(ativo)
@@ -1297,9 +1353,10 @@ function init()
         onHealthChange = atualizarBarras,
         onManaChange = atualizarBarras,
         onLevelChange = atualizarBarras,
-        onExperienceChange = atualizarBarras
+        onExperienceChange = atualizarBarras,
+        onPositionChange = atualizarCoordenadas
     })
-    connect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = aoSairDoJogo })
+    connect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = aoSairDoJogo, onPingBack = atualizarPing })
     local tabBar = barraDeAbas()
     if tabBar then
         connect(tabBar, { onTabChange = aoMudarAba })
@@ -1315,9 +1372,10 @@ function terminate()
         onHealthChange = atualizarBarras,
         onManaChange = atualizarBarras,
         onLevelChange = atualizarBarras,
-        onExperienceChange = atualizarBarras
+        onExperienceChange = atualizarBarras,
+        onPositionChange = atualizarCoordenadas
     })
-    disconnect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = aoSairDoJogo })
+    disconnect(g_game, { onGameStart = aoIniciarJogo, onGameEnd = aoSairDoJogo, onPingBack = atualizarPing })
     removerPersonagem()
     local tabBar = barraDeAbas()
     if tabBar then
