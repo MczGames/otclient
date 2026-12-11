@@ -5,13 +5,16 @@
 --   "1 pedir"                   sincroniza livro, barra e builds
 --   "1 barra a b c d e f"       pede a barra inteira (6 posicoes, "-" = vazio)
 --   "1 salvar n" / "1 aplicar n" grava a barra na build n (1 a 3) / troca a barra pela build n
---   "1 aprimorar id"            sobe um nivel da magia (o servidor cobra fragmentos e ouro)
+--   "1 detalhe id"              pede os detalhes da magia (janela ao olhar a magia: Shift + clique ou o botao Detalhes)
 --   "1 conjurar id [x y z]"     conjura a magia (o servidor valida barra, equipamento, mana e recarga); x y z e o ponto da
 --                               mira, nas magias de area que caem no chao (campo mira do estado)
 -- Servidor -> cliente (JSON Latin-1): acao "estado" (retrato completo), "pendente" (troca com espera),
 -- "conjurada" (inicia a recarga) e "recusa" (motivo + mensagem). Livro de 16 (etapa 6): "requisitos" (requisito -> bool,
 -- depois de equipar: apaga as magias que pedem escudo), "preparo" (id, ms: barra de preparo, que some ao andar; ms 0 = cortada),
 -- "efeito" (id, ms, nome, mana_pct: magia agindo sobre o jogador, no HUD) e "alvo" (id, ms: o Provocar trocou o alvo).
+-- XP de magia (11/12/2026, no lugar do aprimoramento com Fragmentos): cada magia do "estado" e a "conjurada" trazem nivel,
+-- xp, xp_nivel (XP do comeco do nivel) e xp_proximo (do proximo; 0 no nivel maximo); "detalhe" traz tambem xp_por_uso,
+-- so_em_combate, bonus_pct, recarga_pct e niveis (nivel, xp, dano, cura e recarga_ms de cada nivel, com o jogador de agora).
 --
 -- Regras que a interface mostra (quem decide e o servidor): 6 espacos, os 5 primeiros so de magias comuns e o ultimo so da
 -- Suprema (livro de 16 magias por classe, 10/12/2026), troca na hora em qualquer lugar, ate em combate (desde 04/12/2026),
@@ -41,6 +44,7 @@ local relogio = nil
 local esperando = false     -- um pedido de barra/build aguarda o proximo estado
 local globalAte = 0          -- fim da recarga global (intervalo minimo entre duas magias, global_ms do servidor)
 local preparo = nil          -- barra de preparo em curso: { w, inicio, fim, evento }
+local detalhe = nil          -- janela de detalhes aberta: { w, id, nivel }
 
 -- ---------------------------------------------------------------- utilidades
 
@@ -376,6 +380,148 @@ local function pintarIcone(w, id)
     return temIcone[id]
 end
 
+-- ---------------------------------------------------------------- XP da magia e janela de detalhes
+-- A magia sobe do nivel 1 ao nivel_max com o uso em combate (servidor: LivroMagias.ganharXp).
+
+local function fracaoXp(m)
+    local base, proximo = tonumber(m.xp_nivel) or 0, tonumber(m.xp_proximo) or 0
+    if proximo <= base then
+        return 1
+    end
+    return math.max(0, math.min(1, ((tonumber(m.xp) or 0) - base) / (proximo - base)))
+end
+
+local function textoXp(m)
+    local nivel, maximo = tonumber(m.nivel) or 1, (dados and tonumber(dados.nivel_max)) or 5
+    if (tonumber(m.xp_proximo) or 0) <= 0 then
+        return tr('Nível %d de %d (máximo)', nivel, maximo)
+    end
+    return tr('Nível %d de %d  |  %d / %d XP', nivel, maximo, tonumber(m.xp) or 0, tonumber(m.xp_proximo) or 0)
+end
+
+local function pintarXp(barra, m)
+    local cheio = barra:getChildById('cheio')
+    cheio:setWidth(math.floor(math.max(0, barra:getWidth() - 2) * fracaoXp(m)))
+    cheio:setBackgroundColor((tonumber(m.xp_proximo) or 0) <= 0 and COR_SUPREMA or '#8a7cff')
+end
+
+local function textoEfeito(n)
+    local dano, cura = tonumber(n.dano) or 0, tonumber(n.cura) or 0
+    if dano > 0 and cura > 0 then
+        return tr('%d de dano, %d de cura', dano, cura)
+    elseif dano > 0 then
+        return tr('%d de dano', dano)
+    elseif cura > 0 then
+        return tr('%d de cura', cura)
+    end
+    return '-'
+end
+
+function fecharDetalhe()
+    if detalhe then
+        detalhe.w:destroy()
+        detalhe = nil
+    end
+end
+
+-- Olhar uma magia (Shift + clique na barra ou no livro, ou o botao Detalhes): abre a janela com o que o livro ja sabe e
+-- pede ao servidor a tabela dos niveis, que chega na acao "detalhe".
+function abrirDetalhe(id)
+    local m = magiaPorId(id)
+    if not m then
+        return
+    end
+    if not detalhe then
+        detalhe = { w = g_ui.createWidget('DetalheMagiaJanela', rootWidget) }
+    end
+    detalhe.id, detalhe.nivel = id, m.nivel
+    local w = detalhe.w
+    w:setText(tr('Magia: %s', m.nome or id))
+    local icone = w:getChildById('icone')
+    pintarIcone(icone, id)
+    icone:setVisible(true)
+    icone:setBorderColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
+    w:getChildById('nome'):setText(m.nome or id)
+    w:getChildById('nome'):setColor(m.suprema and COR_SUPREMA or '#ffffff')
+    local tipo = m.suprema and tr('Suprema') or (m.tipo_nome or m.tipo or '')
+    if m.linha_nome and m.linha_nome ~= '' then
+        tipo = tipo .. '  |  ' .. m.linha_nome
+    end
+    -- o nivel em que a magia libera e o do personagem: escrito por extenso para nao confundir com o nivel da magia
+    if m.liberacao == 'nivel' and (tonumber(m.nivel_personagem) or 0) > 0 then
+        tipo = tipo .. '  |  ' .. tr('liberada no nível %d', tonumber(m.nivel_personagem))
+    elseif m.liberacao_nome and m.liberacao_nome ~= '' then
+        tipo = tipo .. '  |  ' .. m.liberacao_nome
+    end
+    w:getChildById('tipo'):setText(tipo)
+    local info = string.format('%d de mana  |  recarga %s s', m.mana or 0, textoRecarga(m.recarga_ms or 0))
+    if m.area and m.area ~= '' then
+        info = m.area .. '  |  ' .. info
+    end
+    if m.requisito_nome and m.requisito_nome ~= '' then
+        info = info .. '  |  ' .. tr('exige') .. ' ' .. m.requisito_nome
+    end
+    w:getChildById('info'):setText(info)
+    w:getChildById('desc'):setText(m.descricao or '')
+    w:getChildById('nivelTexto'):setText(textoXp(m))
+    w:getChildById('comoSobe'):setText(tr('Carregando os níveis...'))
+    w:getChildById('rodape'):setText('')
+    w:getChildById('tabela'):destroyChildren()
+    -- a barra de XP so tem largura depois do layout
+    addEvent(function()
+        if detalhe and detalhe.w == w then
+            pintarXp(w:getChildById('xp'), m)
+        end
+    end)
+    w:show()
+    w:raise()
+    w:focus()
+    enviar('detalhe ' .. id)
+end
+
+-- Resposta "detalhe": XP da magia e os niveis com o dano e a cura do jogador agora.
+local function preencherDetalhe(d)
+    if not detalhe or detalhe.id ~= d.id then
+        return
+    end
+    local m = magiaPorId(d.id)
+    if m then
+        m.nivel, m.xp, m.xp_nivel, m.xp_proximo = d.nivel, d.xp, d.xp_nivel, d.xp_proximo
+    end
+    detalhe.nivel = d.nivel
+    local w = detalhe.w
+    w:getChildById('nivelTexto'):setText(textoXp(d))
+    addEvent(function()
+        if detalhe and detalhe.w == w then
+            pintarXp(w:getChildById('xp'), d)
+        end
+    end)
+    local como = d.so_em_combate and tr('Ganha %d de XP a cada uso em combate.', tonumber(d.xp_por_uso) or 0)
+        or tr('Ganha %d de XP a cada uso.', tonumber(d.xp_por_uso) or 0)
+    como = como .. ' ' .. tr('Cada nível dá +%d%% de dano e cura; nas magias sem dano nem cura, a recarga cai %d%%.',
+        tonumber(d.bonus_pct) or 0, tonumber(d.recarga_pct) or 0)
+    w:getChildById('comoSobe'):setText(como)
+    local tabela = w:getChildById('tabela')
+    tabela:destroyChildren()
+    local atual = tonumber(d.nivel) or 1
+    for _, n in ipairs(d.niveis or {}) do
+        local linha = g_ui.createWidget('DetalheMagiaLinha', tabela)
+        local nivel = tonumber(n.nivel) or 1
+        linha:setOn(nivel == atual)
+        local cor = nivel == atual and '#f2c14e' or (nivel < atual and '#c8ccd4' or '#9fa6b2')
+        local textos = {
+            nivel = tr('Nível %d', nivel), xp = tostring(tonumber(n.xp) or 0), efeito = textoEfeito(n),
+            recarga = textoRecarga(tonumber(n.recarga_ms) or 0) .. ' s',
+        }
+        for campo, texto in pairs(textos) do
+            local rotulo = linha:getChildById(campo)
+            rotulo:setText(texto)
+            rotulo:setColor(cor)
+        end
+    end
+    w:getChildById('rodape'):setText(tr('Dano e cura antes da defesa do alvo, com a sua arma, equipamento e nível de agora.'))
+end
+
 -- comTecla: espaco da barra na tela (so o icone; o nome fica na dica). Sem ele: espaco da janela, com o nome embaixo.
 local function pintarEspaco(w, i, m, comTecla)
     local nome = w:getChildById('nome')
@@ -402,10 +548,11 @@ local function pintarEspaco(w, i, m, comTecla)
         local semRequisito = m.requisito_ok == false
         icone:setOpacity(semRequisito and 0.3 or 1)
         w:setTooltip((semRequisito and (tr('Precisa de: %s', m.requisito_nome or '') .. '\n') or '') ..
-            string.format('%s\n%s  |  %d de mana  |  recarga %s s\n%s', m.nome, m.tipo_nome or '',
-            m.mana or 0, textoRecarga(m.recarga_ms or 0), m.descricao or '') ..
+            string.format('%s\n%s  |  %d de mana  |  recarga %s s\n%s\n%s', m.nome, m.tipo_nome or '',
+            m.mana or 0, textoRecarga(m.recarga_ms or 0), textoXp(m), m.descricao or '') ..
             ((m.mira or 0) > 0 and ('\n' .. (m.mira_sempre and tr('Clique no chão para lançar.') or
-                tr('Sem alvo, clique no chão para lançar (botão direito sempre abre a mira).'))) or ''))
+                tr('Sem alvo, clique no chão para lançar (botão direito sempre abre a mira).'))) or '') ..
+            '\n' .. tr('Shift + clique: detalhes da magia.'))
         local falta = restanteMs(m.id)
         tempo:setVisible(falta > 0)
         tempo:setText(falta > 0 and textoTempo(falta) or '')
@@ -553,21 +700,20 @@ local function atualizarLista()
         linha:getChildById('info'):setText(info)
         linha:getChildById('desc'):setText(m.descricao or '')
 
-        -- nivel da magia: cada nivel da mais poder (ou recarga menor nas magias sem poder)
-        local ap = linha:getChildById('aprimorar')
-        local nivel, maximo = m.nivel or 1, dados.nivel_max or 10
-        local custoF, custoO = m.custo_fragmentos or 0, m.custo_ouro or 0
-        local pode = (dados.fragmentos or 0) >= custoF and (dados.ouro or 0) >= custoO
-        ap:setText(tr('Nível %d', nivel) .. (nivel < maximo and ' +' or ''))
-        ap:setEnabled(m.liberada and nivel < maximo and pode)
-        if nivel >= maximo then
-            ap:setTooltip(tr('Nível máximo.'))
-        else
-            ap:setTooltip(tr('Aprimorar para o nível %d\nCusto: %d Fragmentos do Núcleo (você tem %d) e %d de ouro (você tem %d)',
-                nivel + 1, custoF, dados.fragmentos or 0, custoO, dados.ouro or 0))
+        -- nivel da magia: sobe com o uso em combate (XP); o botao e o Shift + clique abrem os detalhes (dano por nivel)
+        local det = linha:getChildById('detalhes')
+        det:setText(tr('Nível %d', tonumber(m.nivel) or 1))
+        det:setTooltip(textoXp(m) .. '\n' .. tr('Clique para ver os detalhes da magia (ou Shift + clique nela).'))
+        det.onClick = function()
+            abrirDetalhe(m.id)
         end
-        ap.onClick = function()
-            enviar('aprimorar ' .. m.id)
+        pintarXp(linha:getChildById('xp'), m)
+        linha.onClick = function()
+            if g_keyboard.isShiftPressed() then
+                abrirDetalhe(m.id)
+                return true
+            end
+            return false
         end
 
         local eq = linha:getChildById('equipar')
@@ -607,6 +753,10 @@ local function atualizarJanela()
         w:setOn(espacoEscolhido == i)
         w.onClick = function()
             if w.arrastou then
+                return
+            end
+            if g_keyboard.isShiftPressed() and id then
+                abrirDetalhe(id)
                 return
             end
             espacoEscolhido = (espacoEscolhido ~= i) and i or nil
@@ -757,6 +907,15 @@ local function aoReceber(protocolo, opcode, d)
             esperando = false
             mensagem(tr('Pronto.'), '#7fd18a')
         end
+        if detalhe then
+            -- a janela de detalhes aberta acompanha o nivel (e fecha se a magia nao e mais da classe)
+            local m = magiaPorId(detalhe.id)
+            if not m then
+                fecharDetalhe()
+            elseif tonumber(m.nivel) ~= tonumber(detalhe.nivel) then
+                enviar('detalhe ' .. detalhe.id)
+            end
+        end
     elseif d.acao == 'pendente' then
         trocaAte = agora() + (tonumber(d.troca_ms) or 5000)
         mensagem(tr('Troca agendada: fique fora de combate até terminar.'), '#e0a040')
@@ -776,8 +935,21 @@ local function aoReceber(protocolo, opcode, d)
         elseif d.id then
             recargaAte[d.id] = fim
         end
+        if m and d.xp ~= nil then
+            -- XP da magia: a barra do livro e a janela de detalhes acompanham (o nivel novo chega tambem num "estado")
+            m.nivel, m.xp, m.xp_nivel, m.xp_proximo = d.nivel, d.xp, d.xp_nivel, d.xp_proximo
+            if janela and janela:isVisible() then
+                atualizarJanela()
+            end
+            if detalhe and detalhe.id == d.id and tonumber(d.nivel) == tonumber(detalhe.nivel) then
+                detalhe.w:getChildById('nivelTexto'):setText(textoXp(m))
+                pintarXp(detalhe.w:getChildById('xp'), m)
+            end
+        end
         atualizarHud()
         iniciarRelogio()
+    elseif d.acao == 'detalhe' then
+        preencherDetalhe(d)
     elseif d.acao == 'requisitos' then
         for _, m in ipairs(dados and dados.magias or {}) do
             if m.requisito and m.requisito ~= '' and d[m.requisito] ~= nil then
@@ -886,9 +1058,16 @@ local function posicionarHud()
     for i = 1, ESPACOS do
         local w = barraHud:getChildById('espaco' .. i)
         w.onClick = function()
-            if not w.arrastou then
-                conjurarEspaco(i)
+            if w.arrastou then
+                return
             end
+            -- Shift + clique: olhar a magia (janela de detalhes), como olhar um item
+            local id = g_keyboard.isShiftPressed() and idNoEspaco(dados and dados.barra, i)
+            if id then
+                abrirDetalhe(id)
+                return
+            end
+            conjurarEspaco(i)
         end
         w.onMouseRelease = function(self, pos, botaoMouse)
             if botaoMouse == MouseRightButton and self:containsPoint(pos) then
@@ -922,6 +1101,7 @@ end
 
 local function aoSair()
     fechar()
+    fecharDetalhe()
     pararRelogio()
     pararPreparo()
     dados = nil
@@ -972,6 +1152,7 @@ function terminate()
     disconnect(LocalPlayer, { onLevelChange = aoMudarNivel, onPositionChange = aoAndar })
     pararRelogio()
     pararPreparo()
+    fecharDetalhe()
     g_keyboard.unbindKeyDown('Ctrl+Shift+L')
     Keybind.delete('Windows', 'Livro de magias')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
