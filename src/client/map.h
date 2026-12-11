@@ -163,6 +163,15 @@ public:
     void addCreature(const CreaturePtr& creature);
     void removeCreatureById(uint32_t id);
 
+    // Fusion Legacy: criaturas que ocupam mais de um sqm (1x2, 2x1, 2x2). O servidor manda a forma pelo opcode estendido 144
+    // (modulo game_monstros_grandes; docs/protocolo.md do mmo-jjk). A posicao da criatura e o tile de baixo a direita da forma;
+    // a forma vai largura - 1 tiles para oeste e altura - 1 para o norte. Os outros tiles da forma (a sombra) nao sao andaveis e
+    // o clique neles acha a criatura (getFootprintOwner).
+    void setCreatureFootprint(uint32_t id, uint8_t largura, uint8_t altura);
+    std::pair<uint8_t, uint8_t> getCreatureFootprint(uint32_t id) const;
+    // A criatura grande cuja sombra cobre pos (sem contar as que estao no proprio tile), ou nullptr.
+    CreaturePtr getFootprintOwner(const Position& pos);
+
     std::vector<CreaturePtr> getSpectators(const Position& centerPos, const bool multiFloor)
     {
         return getSpectatorsInRangeEx(centerPos, multiFloor, m_awareRange.left, m_awareRange.right, m_awareRange.top, m_awareRange.bottom);
@@ -250,6 +259,7 @@ private:
     std::vector<MapViewPtr> m_mapViews;
 
     std::unordered_map<uint32_t, CreaturePtr> m_knownCreatures;
+    std::unordered_map<uint32_t, std::pair<uint8_t, uint8_t>> m_creatureFootprints;
 
     std::unordered_map<UIWidgetPtr, AttachableObjectPtr> m_attachedObjectWidgetMap;
 

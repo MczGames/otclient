@@ -164,6 +164,7 @@ void Map::cleanDynamicThings()
     }
 
     m_knownCreatures.clear();
+    m_creatureFootprints.clear();
 
     std::vector<UIWidgetPtr> widgets;
     widgets.reserve(m_attachedObjectWidgetMap.size());
@@ -568,6 +569,47 @@ void Map::removeCreatureById(const uint32_t  id)
     const auto it = m_knownCreatures.find(id);
     if (it != m_knownCreatures.end())
         m_knownCreatures.erase(it);
+    m_creatureFootprints.erase(id);
+}
+
+void Map::setCreatureFootprint(const uint32_t id, const uint8_t largura, const uint8_t altura)
+{
+    if (id == 0)
+        return;
+    if (largura <= 1 && altura <= 1) {
+        m_creatureFootprints.erase(id);
+        return;
+    }
+    m_creatureFootprints[id] = { std::clamp<uint8_t>(largura, 1, 2), std::clamp<uint8_t>(altura, 1, 2) };
+}
+
+std::pair<uint8_t, uint8_t> Map::getCreatureFootprint(const uint32_t id) const
+{
+    const auto it = m_creatureFootprints.find(id);
+    return it != m_creatureFootprints.end() ? it->second : std::pair<uint8_t, uint8_t>{ 1, 1 };
+}
+
+CreaturePtr Map::getFootprintOwner(const Position& pos)
+{
+    if (m_creatureFootprints.empty())
+        return nullptr;
+
+    // A forma vai para oeste e para o norte a partir da ancora: quem cobre pos esta em pos, a leste, ao sul ou a sudeste.
+    for (int dx = 0; dx <= 1; ++dx) {
+        for (int dy = 0; dy <= 1; ++dy) {
+            if (dx == 0 && dy == 0)
+                continue;
+            const auto& tile = getTile(pos.translated(dx, dy));
+            if (!tile)
+                continue;
+            for (const auto& creature : tile->getCreatures()) {
+                const auto it = m_creatureFootprints.find(creature->getId());
+                if (it != m_creatureFootprints.end() && dx < it->second.first && dy < it->second.second)
+                    return creature;
+            }
+        }
+    }
+    return nullptr;
 }
 
 void Map::removeUnawareThings()

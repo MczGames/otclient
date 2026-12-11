@@ -627,7 +627,11 @@ void MapView::updateMouseCursor(const Position& mousePos)
         bool cursorSet = false;
         if (m_cursorAnimations) {
             if (const auto& tile = getTopTile(mousePos)) {
-                if (const auto& creature = tile->getTopCreature()) {
+                // Fusion Legacy: no tile da forma de uma criatura maior que 1x1 o cursor e o dela.
+                auto topCreature = tile->getTopCreature();
+                if (!topCreature)
+                    topCreature = g_map.getFootprintOwner(tile->getPosition());
+                if (const auto& creature = topCreature) {
                     if (creature->isMonster()) {
                         int id = g_mouse.getCursorId("attack");
                         if (id != -1) {

@@ -721,6 +721,12 @@ bool Tile::isWalkable(const bool ignoreCreatures)
         }
     }
 
+    // Fusion Legacy: tile da forma de uma criatura maior que 1x1 (sombra).
+    if (!ignoreCreatures) {
+        if (const auto& owner = g_map.getFootprintOwner(m_position); owner && !owner->isPassable() && owner->canBeSeen())
+            return false;
+    }
+
     return true;
 }
 
@@ -840,6 +846,9 @@ bool Tile::hasBlockingCreature() const
     for (const auto& thing : m_things)
         if (thing->isCreature() && !thing->static_self_cast<Creature>()->isPassable() && !thing->isLocalPlayer())
             return true;
+    // Fusion Legacy: sombra de criatura maior que 1x1.
+    if (const auto& owner = g_map.getFootprintOwner(m_position); owner && !owner->isPassable())
+        return true;
     return false;
 }
 
