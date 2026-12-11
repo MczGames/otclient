@@ -149,7 +149,16 @@ function getIconsImagePath(category)
     return '/images/game/creatureicons/quests'
 end
 
+-- Fusion Legacy: contadores de acumulo das magias (servidor scripts/spells/lib/magias_16.lua) usam dois icones de missao do
+-- motor, desenhados com a arte propria de /images/game/creatureicons/fusion (12x12 cada; tools/assets/desenhar_icones_acumulo.py
+-- no mmo-jjk): 24 (gota) = Sangramento, 9 (escudo roxo) = Marca do Vazio. O numero e a quantidade de acumulos.
+local ICONES_FUSION = { [24] = 0, [9] = 1 }
+
 function Creature:onIconsChange(icon, category, count)
+    if category ~= 1 and ICONES_FUSION[icon] then
+        self:setIconsTexture('/images/game/creatureicons/fusion', torect((ICONES_FUSION[icon] * 12) .. ' 0 12 12'), count)
+        return
+    end
     local imagePath = getIconsImagePath(category)
     if imagePath then
         local clipX = (icon - 1) * 11

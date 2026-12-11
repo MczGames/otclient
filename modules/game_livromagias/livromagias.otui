@@ -315,6 +315,56 @@ BarraMagiasHud < UIWidget
   EspacoHud
     id: espaco6
 
+// Barra de preparo (livromagias.lua, iniciarPreparo): logo abaixo do personagem, no meio do mapa. Some se o jogador andar.
+BarraPreparo < UIWidget
+  size: 220 26
+  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.verticalCenter: parent.verticalCenter
+  margin-top: 120
+  background-color: #000000b8
+  border-width: 1
+  border-color: #f2c14e90
+  phantom: true
+
+  UIWidget
+    id: cheio
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin: 2
+    width: 0
+    background-color: #f2c14e70
+    phantom: true
+
+  UIWidget
+    id: icone
+    size: 22 22
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    image-smooth: true
+    phantom: true
+
+  Label
+    id: nome
+    anchors.left: icone.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: tempo
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    text-auto-resize: true
+    font: Verdana Bold-11px-outline
+    color: #ffe9a0
+    phantom: true
+
 MagiaLinha < UIWidget
   height: 72
   background-color: alpha
