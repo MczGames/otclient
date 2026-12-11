@@ -365,6 +365,24 @@ BarraPreparo < UIWidget
     color: #ffe9a0
     phantom: true
 
+# XP da magia (pedido de 11/12/2026: a magia sobe do nivel 1 ao 5 com o uso em combate). O filho cheio cresce pela fracao.
+BarraXpMagia < UIWidget
+  height: 6
+  background-color: #00000090
+  border-width: 1
+  border-color: #3a3f4a
+  phantom: true
+
+  UIWidget
+    id: cheio
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin: 1
+    width: 0
+    background-color: #8a7cff
+    phantom: true
+
 MagiaLinha < UIWidget
   height: 72
   background-color: alpha
@@ -422,13 +440,21 @@ MagiaLinha < UIWidget
     margin-top: 10
 
   Button
-    id: aprimorar
-    !text: tr('Aprimorar')
+    id: detalhes
+    !text: tr('Detalhes')
     width: 84
     anchors.right: parent.right
     anchors.top: equipar.bottom
     margin-right: 6
     margin-top: 6
+
+  BarraXpMagia
+    id: xp
+    width: 84
+    anchors.right: parent.right
+    anchors.top: detalhes.bottom
+    margin-right: 6
+    margin-top: 3
 
   Label
     phantom: true
@@ -604,3 +630,194 @@ LivroMagiasJanela < MainWindow
     layout:
       type: verticalBox
       spacing: 2
+
+# Janela de detalhes de uma magia (olhar a magia: Shift + clique na barra ou no livro, ou o botao Detalhes): dano, descricao e
+# os cinco niveis da magia (XP, dano e cura do jogador agora e a recarga), pedido de 11/12/2026.
+DetalheMagiaLinha < UIWidget
+  height: 22
+  background-color: #ffffff08
+  margin-top: 2
+  $on:
+    background-color: #f2c14e30
+
+  Label
+    id: nivel
+    width: 64
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    phantom: true
+
+  Label
+    id: xp
+    width: 86
+    anchors.left: prev.right
+    anchors.verticalCenter: parent.verticalCenter
+    text-align: right
+    phantom: true
+
+  Label
+    id: efeito
+    width: 150
+    anchors.left: prev.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 14
+    phantom: true
+
+  Label
+    id: recarga
+    anchors.left: prev.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    text-align: right
+    phantom: true
+
+DetalheMagiaJanela < MainWindow
+  id: detalheMagiaWindow
+  !text: tr('Magia')
+  size: 470 446
+  @onEscape: modules.game_livromagias.fecharDetalhe()
+
+  UIWidget
+    id: icone
+    size: 64 64
+    anchors.left: parent.left
+    anchors.top: parent.top
+    border-width: 2
+    border-color: #6a5cff
+
+  Label
+    id: nome
+    anchors.left: icone.right
+    anchors.right: parent.right
+    anchors.top: icone.top
+    margin-left: 10
+    margin-top: 4
+    font: Verdana Bold-13px
+    color: #ffffff
+
+  Label
+    id: tipo
+    anchors.left: nome.left
+    anchors.right: parent.right
+    anchors.top: nome.bottom
+    margin-top: 4
+    color: #c8ccd4
+
+  Label
+    id: info
+    anchors.left: nome.left
+    anchors.right: parent.right
+    anchors.top: tipo.bottom
+    margin-top: 4
+    color: #9fa6b2
+
+  Label
+    id: desc
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: icone.bottom
+    margin-top: 10
+    height: 46
+    text-wrap: true
+    text-align: topLeft
+    color: #dfe3ea
+
+  Label
+    id: nivelTexto
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: desc.bottom
+    margin-top: 8
+    font: Verdana Bold-11px-outline
+    color: #f2c14e
+
+  BarraXpMagia
+    id: xp
+    height: 10
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: nivelTexto.bottom
+    margin-top: 4
+
+  Label
+    id: comoSobe
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: xp.bottom
+    margin-top: 6
+    height: 30
+    text-wrap: true
+    text-align: topLeft
+    color: #9fa6b2
+
+  UIWidget
+    id: cabecalho
+    height: 20
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: comoSobe.bottom
+    margin-top: 6
+    background-color: #00000060
+
+    Label
+      !text: tr('Nível')
+      width: 64
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 8
+      color: #9fa6b2
+
+    Label
+      !text: tr('XP')
+      width: 86
+      anchors.left: prev.right
+      anchors.verticalCenter: parent.verticalCenter
+      text-align: right
+      color: #9fa6b2
+
+    Label
+      !text: tr('Dano / cura')
+      width: 150
+      anchors.left: prev.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 14
+      color: #9fa6b2
+
+    Label
+      !text: tr('Recarga')
+      anchors.left: prev.right
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 8
+      text-align: right
+      color: #9fa6b2
+
+  Panel
+    id: tabela
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: cabecalho.bottom
+    height: 120
+    layout:
+      type: verticalBox
+
+  Label
+    id: rodape
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: tabela.bottom
+    margin-top: 4
+    height: 28
+    text-wrap: true
+    text-align: topLeft
+    color: #7a7f88
+
+  Button
+    id: fechar
+    !text: tr('Fechar')
+    width: 90
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: modules.game_livromagias.fecharDetalhe()
