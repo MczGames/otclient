@@ -1,0 +1,9 @@
+Module
+  name: game_monstros_grandes
+  description: Monstros que ocupam mais de um sqm (1x2, 2x1, 2x2). Servidor: opcode 144 (canary-jjk, ProtocolGame::AddCreature).
+  author: Fusion Legacy
+  sandboxed: true
+  scripts: [ monstros_grandes ]
+  dependencies: [ game_interface ]
+  @onLoad: init()
+  @onUnload: terminate()
