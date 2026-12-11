@@ -1,0 +1,8 @@
+Module
+  name: game_cofre
+  description: Cofre das cidades (janela grande a esquerda, filtros e os botoes Mover Tudo, Reparar Tudo, Classificar e Empilhar). Servidor: opcode 145 v1.
+  sandboxed: true
+  scripts: [ cofre ]
+  dependencies: [ game_inventario ]
+  @onLoad: init()
+  @onUnload: terminate()

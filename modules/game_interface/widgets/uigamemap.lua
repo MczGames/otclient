@@ -140,6 +140,19 @@ function UIGameMap:onMouseRelease(mousePosition, mouseButton)
         attackCreature = autoWalkTile:getTopCreature()
     end
 
+    -- Fusion Legacy: nos tiles da forma de um monstro maior que 1x1 (a sombra), o clique acha o monstro (game_monstros_grandes).
+    if g_map.getFootprintOwner then
+        if not creatureThing and tile then
+            creatureThing = g_map.getFootprintOwner(tile:getPosition())
+            if creatureThing and lookThing and not lookThing:isCreature() then
+                lookThing = creatureThing
+            end
+        end
+        if not attackCreature then
+            attackCreature = g_map.getFootprintOwner(autoWalkPos)
+        end
+    end
+
     local ret = modules.game_interface.processMouseAction(mousePosition, mouseButton, autoWalkPos, lookThing, useThing,
         creatureThing, attackCreature)
     if ret then

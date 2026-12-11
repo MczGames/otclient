@@ -1,7 +1,8 @@
 -- Descricao do item ao passar o mouse (pedido do Robson em 02/12/2026), sem precisar do Olhar: a mesma informacao, pedida ao
 -- servidor pelo Olhar (opcode 129 v1) e mostrada numa caixa ao lado do item. Se for equipamento, a peca equipada no mesmo espaco
 -- aparece ao lado, para comparar. Nivel e classe que o personagem nao atende ficam em vermelho.
--- Vale para os itens do inventario, das bolsas e corpos abertos e dos espacos do corpo (posicao de recipiente, x = 65535).
+-- Vale para os itens do inventario, das bolsas e corpos abertos e dos espacos do corpo (posicao de recipiente, x = 65535), e para os
+-- do Cofre da cidade (game_cofre: widget.cofreOlhar pede pelo opcode 145).
 -- Chamado por UIItem:onHoverChange (game_interface/widgets/uiitem.lua) e por aoReceber (olharitem.lua).
 
 local ESPERA = 300        -- ms com o mouse no item antes de pedir (passar o mouse por cima rapido nao pede nada)
@@ -393,7 +394,9 @@ local function pintar(destino, msg)
     posicionar()
 end
 
-local function pedir(item, destino)
+-- pedirAoServidor: no lugar do Olhar do motor (o item do Cofre da cidade nao tem posicao: game_cofre pede pelo opcode 145, e a
+-- resposta vem pelo mesmo Olhar, opcode 129).
+local function pedir(item, destino, pedirAoServidor)
     local chave = chaveDe(item)
     local g = guardadas[chave]
     if g and g_clock.millis() - g.quando < VALIDADE then
@@ -401,7 +404,11 @@ local function pedir(item, destino)
         return
     end
     fila[#fila + 1] = { chave = chave, id = item:getId(), destino = destino }
-    g_game.look(item)
+    if pedirAoServidor then
+        pedirAoServidor()
+    else
+        g_game.look(item)
+    end
 end
 
 local function mostrar(widget)
@@ -416,7 +423,7 @@ local function mostrar(widget)
     for _, c in pairs(caixas) do
         c:hide()
     end
-    pedir(item, 'item')
+    pedir(item, 'item', widget.cofreOlhar)
     -- equipamento: a peca do mesmo espaco do corpo, se o item passado nao for ela mesma
     local inv = modules.game_inventario
     local slot = inv and inv.SlotsItens and inv.SlotsItens[item:getId()]
@@ -438,12 +445,12 @@ function aoPassarMouse(widget, dentro)
         end
         return
     end
-    if not g_game.isOnline() or widget:isVirtual() or g_ui.getDraggingWidget() then
+    if not g_game.isOnline() or (widget:isVirtual() and not widget.cofreOlhar) or g_ui.getDraggingWidget() then
         return
     end
     local item = widget:getItem()
     local pos = item and item:getPosition()
-    if not pos or pos.x ~= 65535 then -- so inventario, bolsas, corpos e o corpo do personagem
+    if not widget.cofreOlhar and (not pos or pos.x ~= 65535) then -- so inventario, bolsas, corpos, o corpo e o Cofre da cidade
         return
     end
     esconder()

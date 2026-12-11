@@ -9,7 +9,9 @@
 --   "1 conjurar id [x y z]"     conjura a magia (o servidor valida barra, equipamento, mana e recarga); x y z e o ponto da
 --                               mira, nas magias de area que caem no chao (campo mira do estado)
 -- Servidor -> cliente (JSON Latin-1): acao "estado" (retrato completo), "pendente" (troca com espera),
--- "conjurada" (inicia a recarga) e "recusa" (motivo + mensagem).
+-- "conjurada" (inicia a recarga) e "recusa" (motivo + mensagem). Livro de 16 (etapa 6): "requisitos" (requisito -> bool,
+-- depois de equipar: apaga as magias que pedem escudo), "preparo" (id, ms: barra de preparo, que some ao andar; ms 0 = cortada),
+-- "efeito" (id, ms, nome, mana_pct: magia agindo sobre o jogador, no HUD) e "alvo" (id, ms: o Provocar trocou o alvo).
 --
 -- Regras que a interface mostra (quem decide e o servidor): 6 espacos, os 5 primeiros so de magias comuns e o ultimo so da
 -- Suprema (livro de 16 magias por classe, 10/12/2026), troca na hora em qualquer lugar, ate em combate (desde 04/12/2026),
@@ -38,6 +40,7 @@ local trocaAte = 0           -- fim da espera de troca de barra (0 = sem troca p
 local relogio = nil
 local esperando = false     -- um pedido de barra/build aguarda o proximo estado
 local globalAte = 0          -- fim da recarga global (intervalo minimo entre duas magias, global_ms do servidor)
+local preparo = nil          -- barra de preparo em curso: { w, inicio, fim, evento }
 
 -- ---------------------------------------------------------------- utilidades
 
@@ -298,6 +301,10 @@ function conjurarEspaco(i, mirar)
         gi.iniciarMira(id, function(pos)
             local tile = g_map.getTile(pos)
             local alvo = tile and tile:getTopCreature()
+            -- Monstro maior que 1x1: o clique em qualquer tile da forma acha o monstro (game_monstros_grandes).
+            if not alvo and g_map.getFootprintOwner then
+                alvo = g_map.getFootprintOwner(pos)
+            end
             if alvo and alvo ~= g_game.getLocalPlayer() and not alvo:isNpc() then
                 g_game.attack(alvo)
                 enviar('conjurar ' .. id)
@@ -391,7 +398,11 @@ local function pintarEspaco(w, i, m, comTecla)
         end
         nome:setColor(m.suprema and COR_SUPREMA or '#ffffff')
         w:setBorderColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
-        w:setTooltip(string.format('%s\n%s  |  %d de mana  |  recarga %s s\n%s', m.nome, m.tipo_nome or '',
+        -- sem o equipamento que a magia pede (a linha do Escudo sem escudo na mao): apagada, com o motivo na dica
+        local semRequisito = m.requisito_ok == false
+        icone:setOpacity(semRequisito and 0.3 or 1)
+        w:setTooltip((semRequisito and (tr('Precisa de: %s', m.requisito_nome or '') .. '\n') or '') ..
+            string.format('%s\n%s  |  %d de mana  |  recarga %s s\n%s', m.nome, m.tipo_nome or '',
             m.mana or 0, textoRecarga(m.recarga_ms or 0), m.descricao or '') ..
             ((m.mira or 0) > 0 and ('\n' .. (m.mira_sempre and tr('Clique no chão para lançar.') or
                 tr('Sem alvo, clique no chão para lançar (botão direito sempre abre a mira).'))) or ''))
@@ -503,7 +514,7 @@ local function atualizarLista()
         linha:setOn(naBarra[m.id] ~= nil)
         local icone = linha:getChildById('icone')
         pintarIcone(icone, m.id)
-        icone:setOpacity(m.liberada and 1 or 0.45)
+        icone:setOpacity((m.liberada and m.requisito_ok ~= false) and 1 or 0.45)
         local tipo = linha:getChildById('tipo')
         tipo:setText(m.suprema and tr('Suprema') or (m.tipo_nome or m.tipo or ''))
         tipo:setBackgroundColor(m.suprema and COR_SUPREMA or (COR_TIPO[m.tipo] or '#6a5cff'))
@@ -525,6 +536,9 @@ local function atualizarLista()
         end
         if m.efeito_pronto == false then
             estado = estado .. '  ' .. tr('[efeito em construção]')
+        end
+        if m.liberada and m.requisito_ok == false then
+            estado = estado .. '  ' .. tr('[sem %s na mão]', (m.requisito_nome or ''):lower())
         end
         linha:getChildById('estado'):setText(estado)
 
@@ -653,6 +667,68 @@ local function iniciarRelogio()
     end, 100)
 end
 
+-- ---------------------------------------------------------------- barra de preparo (Disparo Pesado, Colapso do Vazio)
+
+local function pararPreparo()
+    if not preparo then
+        return
+    end
+    if preparo.evento then
+        removeEvent(preparo.evento)
+    end
+    if not preparo.w:isDestroyed() then
+        preparo.w:destroy()
+    end
+    preparo = nil
+end
+
+local function pintarPreparo()
+    if not preparo or preparo.w:isDestroyed() then
+        return false
+    end
+    local total = math.max(1, preparo.fim - preparo.inicio)
+    local feito = math.min(1, (agora() - preparo.inicio) / total)
+    local cheio = preparo.w:getChildById('cheio')
+    cheio:setWidth(math.floor((preparo.w:getWidth() - 4) * feito))
+    preparo.w:getChildById('tempo'):setText(string.format('%.1f s', math.max(0, preparo.fim - agora()) / 1000))
+    return feito < 1
+end
+
+-- O servidor so solta a magia se o jogador nao andar ate o fim; a barra some no primeiro passo (aoAndar).
+local function iniciarPreparo(id, ms)
+    pararPreparo()
+    ms = tonumber(ms) or 0
+    local painel = barraHud and barraHud:getParent()
+    if ms <= 0 or not painel then
+        return
+    end
+    local m = magiaPorId(id)
+    local w = g_ui.createWidget('BarraPreparo', painel)
+    w:getChildById('nome'):setText(m and m.nome or '')
+    pintarIcone(w:getChildById('icone'), id)
+    preparo = { w = w, inicio = agora(), fim = agora() + ms }
+    pintarPreparo()
+    preparo.evento = cycleEvent(function()
+        if not pintarPreparo() then
+            pararPreparo()
+        end
+    end, 50)
+end
+
+local function aoAndar(criatura, novaPos, velhaPos)
+    if preparo and velhaPos and novaPos then
+        pararPreparo()
+    end
+end
+
+-- O Provocar travou o alvo no servidor: o cliente ataca quem provocou (sem isso o quadrado vermelho fica no alvo antigo).
+local function atacarProvocador(id)
+    local c = g_map.getCreatureById(tonumber(id) or 0)
+    if c and g_game.getAttackingCreature() ~= c then
+        g_game.attack(c)
+    end
+end
+
 -- ---------------------------------------------------------------- respostas do servidor
 
 local function aoReceber(protocolo, opcode, d)
@@ -702,6 +778,30 @@ local function aoReceber(protocolo, opcode, d)
         end
         atualizarHud()
         iniciarRelogio()
+    elseif d.acao == 'requisitos' then
+        for _, m in ipairs(dados and dados.magias or {}) do
+            if m.requisito and m.requisito ~= '' and d[m.requisito] ~= nil then
+                m.requisito_ok = d[m.requisito] == true
+            end
+        end
+        atualizarHud()
+        if janela and janela:isVisible() and dados then
+            atualizarJanela()
+        end
+    elseif d.acao == 'preparo' then
+        iniciarPreparo(d.id, d.ms)
+    elseif d.acao == 'efeito' then
+        if modules.game_hud and modules.game_hud.efeitoMagia then
+            local dica = d.nome or d.id or ''
+            if tonumber(d.mana_pct) then
+                dica = dica .. '\n' .. tr('Suas magias custam %d%% da mana aqui.', tonumber(d.mana_pct))
+            elseif d.id == 'provocar' then
+                dica = dica .. '\n' .. tr('Você só pode atacar quem o provocou.')
+            end
+            modules.game_hud.efeitoMagia(d.id, tonumber(d.ms), dica)
+        end
+    elseif d.acao == 'alvo' then
+        atacarProvocador(d.id)
     elseif d.acao == 'pocao' then
         esperaDaPocao(d.tipo, d.recarga_ms)
     elseif d.acao == 'pocao_efeito' then
@@ -823,6 +923,7 @@ end
 local function aoSair()
     fechar()
     pararRelogio()
+    pararPreparo()
     dados = nil
     recargaAte = {}
     globalAte = 0
@@ -860,7 +961,7 @@ function init()
     Keybind.bind('Windows', 'Livro de magias', { { type = KEY_DOWN, callback = alternar } })
     iniciarBarra()
     connect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
-    connect(LocalPlayer, { onLevelChange = aoMudarNivel })
+    connect(LocalPlayer, { onLevelChange = aoMudarNivel, onPositionChange = aoAndar })
     if g_game.isOnline() then
         aoEntrar()
     end
@@ -868,8 +969,9 @@ end
 
 function terminate()
     disconnect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
-    disconnect(LocalPlayer, { onLevelChange = aoMudarNivel })
+    disconnect(LocalPlayer, { onLevelChange = aoMudarNivel, onPositionChange = aoAndar })
     pararRelogio()
+    pararPreparo()
     g_keyboard.unbindKeyDown('Ctrl+Shift+L')
     Keybind.delete('Windows', 'Livro de magias')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)

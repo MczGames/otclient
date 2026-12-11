@@ -43,6 +43,7 @@ Module
     - game_profissoes
     - game_coleta
     - game_estacao
+    - game_cofre
     - game_cacadas
     - game_fusionlive
     - game_olharitem
@@ -53,6 +54,7 @@ Module
     - game_shaders
     - game_attachedeffects
     - game_paperdolls
+    - game_monstros_grandes
     - game_stash
     - game_healthcircle
     - game_soundDebug

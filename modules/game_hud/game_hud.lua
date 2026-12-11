@@ -1250,6 +1250,41 @@ function efeitoPocao(tipo, itemId, ms)
     end
 end
 
+local function relogioDosEfeitos()
+    if pintarEfeitos() and not relogioEfeitos then
+        relogioEfeitos = cycleEvent(function()
+            if not pintarEfeitos() then
+                removeEvent(relogioEfeitos)
+                relogioEfeitos = nil
+            end
+        end, 250)
+    end
+end
+
+-- Magia agindo sobre o jogador (livro de 16, etapa 6; o livro de magias recebe "efeito" e chama aqui): Solo Consagrado de um
+-- inimigo (mana mais cara enquanto estiver dentro) e Provocar. O icone e o da magia; o aviso se renova a cada pulso do servidor.
+function efeitoMagia(id, ms, dica)
+    local caixa = hud and hud:getChildById('efeitos')
+    if not caixa or not id or (tonumber(ms) or 0) <= 0 then
+        return
+    end
+    local chave = 'magia_' .. id
+    local e = efeitos[chave]
+    if not e or e.w:isDestroyed() then
+        e = { w = g_ui.createWidget('HudEfeito', caixa) }
+        efeitos[chave] = e
+        local icone = e.w:getChildById('icone')
+        icone:setImageSource('/images/game/magias/' .. id)
+        icone:setVisible(true)
+        e.w:getChildById('item'):setVisible(false)
+        e.w:setBorderColor('#f2c14e90')
+    end
+    e.w:getChildById('tempo'):setColor('#ffe9a0')
+    e.w:setTooltip(dica or '')
+    e.fim = g_clock.millis() + ms
+    relogioDosEfeitos()
+end
+
 local function aoSairDoJogo()
     limparEfeitos()
     fecharSubmenu()

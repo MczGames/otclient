@@ -1,0 +1,240 @@
+// Janela do Cofre das cidades (cofre.lua), no jeito do Banco do Albion: cabecalho com o nome e o botao Acoes, o seletor de Cofres,
+// a busca e os filtros, a grade de 5 colunas, o valor estimado, a barra de peso e os quatro botoes.
+
+CofreItem < Item
+  size: 64 64
+  virtual: true
+  draggable: true
+  border-color: #f2c14e
+  $hover:
+    border-width: 1
+
+CofreBotao < Button
+  height: 24
+  font: verdana-11px-antialised
+
+CofreJanela < Window
+  id: cofreWindow
+  !text: tr('Cofre')
+  width: 410
+  height: 600
+  anchors.left: parent.left
+  anchors.top: parent.top
+  margin-left: 6
+  margin-top: 40
+  @onEscape: modules.game_cofre.fechar()
+
+  // o fundo da Window e 93% opaco: com o Cofre por cima do mapa e do guia de missoes, o que esta atras aparecia no meio da grade
+  UIWidget
+    id: fundo
+    anchors.fill: parent
+    margin: -9 -10 -10 -10
+    background-color: #0e1224
+    phantom: true
+
+  UIItem
+    id: icone
+    size: 48 48
+    anchors.top: parent.top
+    anchors.left: parent.left
+    virtual: true
+    &identidade: 'nenhuma'
+    phantom: true
+
+  Label
+    id: titulo
+    anchors.top: parent.top
+    anchors.left: icone.right
+    anchors.right: acoes.left
+    margin-left: 8
+    margin-top: 4
+    font: verdana-11px-rounded
+    color: #f2c14e
+    text-auto-resize: false
+
+  Label
+    id: subtitulo
+    anchors.top: titulo.bottom
+    anchors.left: titulo.left
+    anchors.right: acoes.left
+    margin-top: 2
+    height: 28
+    color: #9fa6b2
+    text-auto-resize: false
+    text-wrap: true
+
+  Button
+    id: acoes
+    anchors.top: parent.top
+    anchors.right: fechar.left
+    margin-top: 8
+    margin-right: 6
+    width: 80
+    height: 24
+    !text: tr('Ações')
+    @onClick: modules.game_cofre.menuAcoes(self)
+
+  Button
+    id: fechar
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 10
+    size: 20 20
+    !text: 'x'
+    !tooltip: tr('Fechar (Esc)')
+    @onClick: modules.game_cofre.fechar()
+
+  ComboBox
+    id: seletor
+    anchors.top: icone.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 22
+    !tooltip: tr('Ver outro Cofre (de longe, só para ver)')
+
+  TextEdit
+    id: busca
+    anchors.top: seletor.bottom
+    anchors.left: parent.left
+    margin-top: 6
+    width: 150
+    height: 22
+    placeholder: Procurar...
+    !tooltip: tr('Procurar pelo nome')
+
+  ComboBox
+    id: filtroTier
+    anchors.top: busca.top
+    anchors.left: busca.right
+    margin-left: 4
+    width: 62
+    height: 22
+    !tooltip: tr('Tier')
+
+  ComboBox
+    id: filtroTipo
+    anchors.top: busca.top
+    anchors.left: filtroTier.right
+    anchors.right: limpar.left
+    margin-left: 4
+    margin-right: 4
+    height: 22
+    !tooltip: tr('Categoria')
+
+  Button
+    id: limpar
+    anchors.top: busca.top
+    anchors.right: parent.right
+    size: 22 22
+    !text: 'x'
+    !tooltip: tr('Limpar a busca e os filtros')
+    @onClick: modules.game_cofre.limparFiltros()
+
+  Label
+    id: aviso
+    anchors.top: busca.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    text-auto-resize: false
+    text-wrap: true
+    height: 0
+    color: #f2c14e
+
+  ScrollablePanel
+    id: grade
+    anchors.top: aviso.bottom
+    anchors.left: parent.left
+    anchors.right: rolagem.left
+    anchors.bottom: valor.top
+    margin-top: 4
+    margin-bottom: 8
+    margin-right: 2
+    background-color: #00000040
+    border-width: 1
+    border-color: #ffffff14
+    padding: 4
+    vertical-scrollbar: rolagem
+    layout:
+      type: grid
+      cell-size: 64 64
+      cell-spacing: 6
+      flow: true
+      num-columns: 5
+
+  VerticalScrollBar
+    id: rolagem
+    anchors.top: aviso.bottom
+    anchors.bottom: valor.top
+    anchors.right: parent.right
+    margin-top: 4
+    margin-bottom: 8
+    step: 70
+    pixels-scroll: true
+
+  Label
+    id: vazio
+    anchors.top: grade.top
+    anchors.left: grade.left
+    anchors.right: grade.right
+    margin-top: 40
+    text-align: center
+    color: #9fa6b2
+    phantom: true
+
+  Label
+    id: valor
+    anchors.left: parent.left
+    anchors.bottom: peso.top
+    margin-bottom: 4
+    text-auto-resize: true
+    color: #d9d9e6
+    !tooltip: tr('Valor estimado no mercado, o mesmo do Olhar')
+
+  // numa linha so com o valor, um Cofre de milhoes encostava o numero na barra
+  ProgressBar
+    id: peso
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: botoes.top
+    margin-bottom: 8
+    height: 16
+    background-color: #4a8f3c
+
+  Panel
+    id: botoes
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 24
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+    CofreBotao
+      id: moverTudo
+      width: 92
+      !text: tr('Mover Tudo')
+      !tooltip: tr('Guarda no Cofre tudo o que pode do inventário')
+      @onClick: modules.game_cofre.moverTudo()
+
+    CofreBotao
+      id: repararTudo
+      width: 96
+      !text: tr('Reparar Tudo')
+      @onClick: modules.game_cofre.repararTudo()
+
+    CofreBotao
+      id: classificar
+      width: 86
+      !text: tr('Classificar')
+      !tooltip: tr('Põe o Cofre em ordem: categoria e tier')
+      @onClick: modules.game_cofre.classificar()
+
+    CofreBotao
+      id: empilhar
+      width: 82
+      !text: tr('Empilhar')
+      !tooltip: tr('Junta as pilhas iguais')
+      @onClick: modules.game_cofre.empilhar()
