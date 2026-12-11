@@ -38,24 +38,6 @@
    "ir": "inicial"
   },
   {
-   "nome": "Acampamento dos Pescadores",
-   "x": 355,
-   "y": 4856,
-   "z": 7,
-   "tipo": "bairro",
-   "zoom": 0,
-   "ir": "inicial"
-  },
-  {
-   "nome": "Torre Tombada",
-   "x": 365,
-   "y": 4848,
-   "z": 7,
-   "tipo": "bairro",
-   "zoom": 0,
-   "ir": "inicial"
-  },
-  {
    "nome": "Ruinas do Cais Velho",
    "x": 380,
    "y": 4867,
@@ -135,15 +117,6 @@
    "tipo": "caca",
    "zoom": -1,
    "ir": "mata_ilha"
-  },
-  {
-   "nome": "Campos da Ilha (8-22)",
-   "x": 353,
-   "y": 4795,
-   "z": 7,
-   "tipo": "caca",
-   "zoom": -1,
-   "ir": "campos_ilha"
   },
   {
    "nome": "Ruinas da Ilha (18-32)",
