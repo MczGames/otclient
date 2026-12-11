@@ -53,8 +53,9 @@ HudBotaoMini < UIButton
     image-clip: 76 0 38 38
 
 // Vida e mana no canto superior esquerdo, com o nivel embaixo (pedido de 02/12/2026).
+// Embaixo do nivel ficam o ping e as coordenadas do personagem (pedido de 11/12/2026).
 HudPainel < UIWidget
-  size: 260 85
+  size: 260 115
   phantom: true
   focusable: false
 
@@ -82,10 +83,36 @@ HudPainel < UIWidget
     color: #f2c14e
     phantom: true
 
+  // ping do servidor (game_hud.lua, atualizarPing); some com a opcao "Mostrar ping" desligada
+  Label
+    id: ping
+    anchors.top: nivel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 14
+    margin-top: 1
+    text-align: left
+    font: verdana-11px-rounded
+    color: #7ee07e
+    phantom: true
+
+  // coordenadas do personagem (game_hud.lua, atualizarCoordenadas): x, y e andar (7 e o chao)
+  Label
+    id: coordenadas
+    anchors.top: ping.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 14
+    margin-top: 1
+    text-align: left
+    font: verdana-11px-rounded
+    color: #d8d8d8
+    phantom: true
+
   // efeitos de pocao correndo (game_hud.lua, efeitoPocao): icone e segundos que faltam
   UIWidget
     id: efeitos
-    anchors.top: nivel.bottom
+    anchors.top: coordenadas.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     height: 30
