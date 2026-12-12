@@ -222,8 +222,15 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
     // calculate main rects
 
     const auto& nameSize = m_name.getTextSize();
-    // A altura do sprite dobra no HD (tile de 64), mas o tile na tela continua do mesmo tamanho: volta para a medida de 32.
-    const int cropSizeText = g_gameConfig.isAdjustCreatureInformationBasedCropSize() ? getExactSize() * 32 / spriteSize : 12;
+    // Altura do nome: 32 px acima do topo do tile (a medida de sempre de uma criatura de 1 tile) mais o quanto o desenho
+    // passa de 1 tile, em px da tela, ou seja, acompanhando o zoom do mapa (spriteSize * scaleFactor * verticalStretchFactor
+    // e o tile na tela). Antes era getExactSize() * 32 / spriteSize, medida fixa que so acertava com o tile de 32 px na
+    // tela: com a janela grande (tile de 80 px) o nome e a barra de vida caiam no rosto dos monstros de 2 x 2 tiles
+    // (Adriano, 05/12/2026). Criatura de 1 tile: 32, igual a antes, em qualquer zoom; tile de 32 na tela: igual a antes.
+    // A escala das informacoes (opcao do cliente) ja multiplica tudo abaixo; o zoom nao entra duas vezes.
+    const float acimaDoTile = (getExactSize() - spriteSize) * mapRect.scaleFactor * mapRect.verticalStretchFactor
+        / g_app.getCreatureInformationScale();
+    const int cropSizeText = g_gameConfig.isAdjustCreatureInformationBasedCropSize() ? 32 + static_cast<int>(std::round(acimaDoTile)) : 12;
     const int cropSizeBackGround = g_gameConfig.isAdjustCreatureInformationBasedCropSize() ? cropSizeText - nameSize.height() : 0;
 
     const bool isScaled = g_app.getCreatureInformationScale() != DEFAULT_DISPLAY_DENSITY;
@@ -1336,6 +1343,12 @@ int Creature::getExactSize(int layer, int /*xPattern*/, int yPattern, int zPatte
     } else {
         exactSize = getThingType()->getExactSize();
     }
+
+    // Imagem ainda carregando: a medida sai 0. Nao guarda nada, para medir de novo no proximo quadro. Antes a medida ficava
+    // presa em 1 tile e, nos monstros de 2 x 2 tiles, o nome e a barra de vida caiam no rosto (no jogo: Orc Retalhador e
+    // Orc Vidente com 64 em vez de 97 e 110; Adriano, 05/12/2026).
+    if (exactSize == 0)
+        return g_gameConfig.getSpriteSize();
 
     return m_exactSize = std::max<uint8_t>(exactSize, g_gameConfig.getSpriteSize());
 }
