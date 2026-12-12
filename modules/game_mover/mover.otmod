@@ -1,0 +1,7 @@
+Module
+  name: game_mover
+  description: Janela de desenvolvimento /mover (teleporte por abas: cidades, barcos, monstros, jogadores, NPCs, masmorras, hunts, zonas e lugares). Comando temporario: no lancamento fica so para GM.
+  sandboxed: true
+  scripts: [ mover ]
+  @onLoad: init()
+  @onUnload: terminate()
