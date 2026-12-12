@@ -1,0 +1,172 @@
+// Abas do /mover: as do TabBar, com a aba aberta em dourado.
+MoverAbas < TabBar
+MoverAbasPanel < TabBarPanel
+MoverAbasButton < TabBarButton
+  $checked:
+    color: #ffd24a
+    image-color: #ffffff
+
+MoverLinha < UIWidget
+  height: 34
+  background-color: alpha
+  focusable: true
+  $hover !focus:
+    background-color: #ffffff14
+  $focus:
+    background-color: #4a8cd855
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 6
+    margin-top: 3
+    text-auto-resize: true
+    color: #ffffff
+    phantom: true
+
+  Label
+    id: detalhe
+    anchors.left: parent.left
+    anchors.top: nome.bottom
+    margin-left: 6
+    margin-top: 1
+    text-auto-resize: true
+    color: #9fa6b2
+    phantom: true
+
+  Label
+    id: posicao
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    text-auto-resize: true
+    color: #c8b27a
+    phantom: true
+
+MainWindow
+  id: moverWindow
+  !text: 'Mover (teste) - teleporte'
+  size: 700 560
+  @onEscape: fechar()
+  @onEnter: irSelecionado()
+
+  MoverAbas
+    id: abas
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 21
+
+  TextEdit
+    id: busca
+    anchors.top: abas.bottom
+    anchors.left: parent.left
+    width: 260
+    margin-top: 8
+    !placeholder: 'Filtrar por nome...'
+    @onTextChange: atualizarLista()
+
+  Label
+    id: contagem
+    anchors.left: busca.right
+    anchors.verticalCenter: busca.verticalCenter
+    margin-left: 12
+    text-auto-resize: true
+    color: #9fa6b2
+
+  TextList
+    id: lista
+    vertical-scrollbar: listaScroll
+    anchors.top: busca.bottom
+    anchors.left: parent.left
+    anchors.right: listaScroll.left
+    anchors.bottom: selecionado.top
+    margin-top: 6
+    margin-bottom: 8
+    padding: 1
+    focusable: false
+
+  VerticalScrollBar
+    id: listaScroll
+    anchors.top: lista.top
+    anchors.bottom: lista.bottom
+    anchors.right: parent.right
+    step: 34
+    pixels-scroll: true
+
+  Panel
+    id: selecionado
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: botaoIr.top
+    margin-bottom: 8
+    height: 58
+    background-color: #00000040
+    border-width: 1
+    border-color: #ffffff20
+
+    Label
+      id: selNome
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 8
+      margin-top: 6
+      text-auto-resize: true
+      color: #ffffff
+      !text: 'Escolha um lugar na lista.'
+
+    Label
+      id: selPosicao
+      anchors.left: parent.left
+      anchors.top: selNome.bottom
+      margin-left: 8
+      margin-top: 4
+      text-auto-resize: true
+      color: #c8b27a
+
+    Label
+      id: selDetalhe
+      anchors.left: parent.left
+      anchors.top: selPosicao.bottom
+      margin-left: 8
+      margin-top: 2
+      text-auto-resize: true
+      color: #9fa6b2
+
+  Button
+    id: botaoIr
+    !text: 'Ir'
+    width: 90
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    enabled: false
+    @onClick: irSelecionado()
+
+  Button
+    id: botaoAtualizar
+    !text: 'Atualizar'
+    width: 90
+    anchors.left: prev.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    !tooltip: 'Pede as listas de novo (a aba Jogadores muda o tempo todo)'
+    @onClick: pedirDeNovo()
+
+  Label
+    id: aviso
+    anchors.left: prev.right
+    anchors.right: botaoFechar.left
+    anchors.verticalCenter: prev.verticalCenter
+    margin-left: 12
+    margin-right: 8
+    color: #9fa6b2
+    !text: 'Comando de teste: no lancamento fica so para GM.'
+
+  Button
+    id: botaoFechar
+    !text: 'Fechar'
+    width: 70
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    @onClick: fechar()
