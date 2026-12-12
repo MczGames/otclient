@@ -2,7 +2,6 @@ ClientAssets = {}
 
 local DEFAULT_CONFIG = {
   enabled = true,
-  repository = 'dudantas/tibia-client',
   rawBaseUrl = 'https://raw.githubusercontent.com/%s/%s/',
   installSounds = true,
   timeout = 30,
@@ -173,8 +172,12 @@ local function cloneConfig()
     end
   end
 
-  if not config.releasesUrl and config.repository then
+  if config.repository and not config.releasesUrl then
     config.releasesUrl = string.format('https://api.github.com/repos/%s/releases?per_page=100', config.repository)
+  end
+
+  if not config.manifestUrl and not config.repository then
+    config.enabled = false
   end
 
   return config
@@ -1430,7 +1433,7 @@ local function resolveFromCustomManifest(config, version, callback)
 end
 
 local function resolveFromGitHubReleases(config, version, callback)
-  if not config.releasesUrl then
+  if not config.repository or not config.releasesUrl then
     return callback(nil)
   end
 
