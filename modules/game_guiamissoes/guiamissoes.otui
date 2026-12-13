@@ -10,21 +10,28 @@ GuiaArea < UIWidget
   focusable: false
   image-smooth: true
 
-GuiaSeta < UIWidget
-  size: 64 64
+// rota da missao seguida no minimapa (12/12/2026): uma linha (um widget esticado e girado por trecho reto) e o anel do fim
+GuiaRotaLinha < UIWidget
   phantom: true
   focusable: false
   image-smooth: true
-  visible: false
 
-  Label
-    id: distancia
-    anchors.top: parent.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    text-auto-resize: true
-    font: verdana-11px-rounded
-    color: #ffffff
-    phantom: true
+GuiaRotaFim < UIWidget
+  size: 22 22
+  phantom: true
+  focusable: false
+  image-smooth: true
+
+GuiaDestino < UIWidget
+  phantom: true
+  focusable: false
+  visible: false
+  font: verdana-11px-rounded
+  color: #ffe08a
+  text-align: center
+  background-color: #0c0a12c8
+  border-width: 1
+  border-color: #ffffff38
 
 GuiaLinha < UIWidget
   height: 60
