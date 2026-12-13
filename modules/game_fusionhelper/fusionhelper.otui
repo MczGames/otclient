@@ -1,0 +1,755 @@
+// Fusion Helper (game_fusionhelper): a aba "Helper" ao lado da engrenagem da barra de magias, a gaveta com as abas Ataque
+// (6 slots iguais aos espacos da barra, game_livromagias/livromagias.otui: EspacoHud no tamanho do PC), Cura (4 slots e as
+// barras de vida e mana) e Configuracoes, e o editor de cada slot.
+// Cores do jogo: fundo azul-noite, borda roxa e detalhe dourado (#f2c14e).
+
+// Chave ON/OFF (verde ligada, cinza desligada).
+HelperChave < UIButton
+  size: 42 20
+  font: verdana-11px-rounded
+  text-align: center
+  color: #8a90a8
+  background-color: #1b2040
+  border-width: 1
+  border-color: #3a4070
+  focusable: false
+  $hover:
+    border-color: #f2c14e
+  $on:
+    color: #7dffa0
+    background-color: #123a22
+    border-color: #2e9a55
+  $on hover:
+    border-color: #f2c14e
+  $disabled:
+    color: #4a4f68
+
+// Botao de ligar o Helper, no alto da gaveta.
+HelperLigar < HelperChave
+  size: 96 20
+  font: Verdana Bold-11px
+
+// Liga e desliga um slot, no editor.
+HelperChaveSlot < HelperChave
+  size: 104 22
+
+// Liga e desliga so o Ataque ou so a Cura, na linha das abas.
+HelperChaveParte < HelperChave
+  size: 116 20
+
+// Minimizar e abrir o painel inteiro, ao lado do botao de ligar.
+HelperMini < UIButton
+  size: 20 20
+  font: Verdana Bold-11px
+  text-align: center
+  color: #c8cce0
+  background-color: #1b2040
+  border-width: 1
+  border-color: #3a4070
+  focusable: false
+  $hover:
+    border-color: #f2c14e
+
+// Aba da gaveta: a luz mostra se aquela parte esta ligada (verde) ou desligada (vermelha).
+HelperAba < UIButton
+  size: 76 20
+  font: verdana-11px-rounded
+  text-align: center
+  text-offset: 5 0
+  color: #9aa0b8
+  background-color: #10142c
+  border-width: 1
+  border-color: #3a4070
+  focusable: false
+  $hover:
+    border-color: #f2c14e
+  $checked:
+    color: #ffffff
+    background-color: #262c5c
+    border-color: #f2c14e
+
+  UIWidget
+    id: luz
+    size: 7 7
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 7
+    phantom: true
+
+// Numero ajustavel: [-] valor [+]
+HelperAjuste < UIWidget
+  size: 92 18
+  focusable: false
+
+  Button
+    id: menos
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 18 18
+    text: -
+
+  Button
+    id: mais
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    size: 18 18
+    text: +
+
+  Label
+    id: valor
+    anchors.left: menos.right
+    anchors.right: mais.left
+    anchors.verticalCenter: parent.verticalCenter
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+
+// Rotulo em cima e o numero embaixo.
+HelperCampo < UIWidget
+  size: 96 34
+  focusable: false
+
+  Label
+    id: rotulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-align: center
+    font: verdana-11px-rounded
+    color: #9aa0b8
+
+  HelperAjuste
+    id: ajuste
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+
+// Um slot da gaveta: igual ao espaco da barra de magias (54 x 54, icone de 50), com o numero da ordem no canto, a recarga
+// por cima do icone, a marca do ajuste embaixo (Speed, 2s, x2, 45%) e a luz do que ele esta fazendo (verde = pronto ou
+// agindo). Nos slots de cura com pocao, o item fica no lugar do icone e a quantidade no canto de cima.
+HelperSlot < UIWidget
+  size: 54 54
+  background-color: #000000b0
+  border-width: 1
+  border-color: #6a5cff60
+  focusable: false
+  phantom: false
+  $hover:
+    background-color: #ffffff18
+  $on:
+    background-color: #f2c14e38
+
+  UIWidget
+    id: icone
+    size: 50 50
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 2
+    visible: false
+    phantom: true
+
+  UIItem
+    id: item
+    size: 44 44
+    anchors.centerIn: parent
+    virtual: true
+    &identidade: 'sem_fundo'
+    visible: false
+    phantom: true
+
+  UIWidget
+    id: auto
+    size: 26 26
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 7
+    image-source: /modules/game_hud/images/icones/batalha
+    visible: false
+    phantom: true
+
+  Label
+    id: rotulo
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 7
+    text-auto-resize: true
+    !text: tr('Auto')
+    font: verdana-11px-rounded
+    color: #ffffff
+    visible: false
+    phantom: true
+
+  Label
+    id: nome
+    anchors.fill: parent
+    margin: 2
+    text-wrap: true
+    text-align: center
+    font: verdana-11px-rounded
+    color: #7a7f88
+    phantom: true
+
+  Label
+    id: tempo
+    anchors.fill: parent
+    margin: 2
+    text-align: center
+    font: Verdana Bold-11px-outline
+    color: #ffe9a0
+    background-color: #000000a8
+    visible: false
+    phantom: true
+
+  UIWidget
+    id: luz
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 1
+    height: 3
+    phantom: true
+
+  Label
+    id: marca
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-bottom: 5
+    margin-right: 2
+    text-auto-resize: true
+    padding: 0 2 0 2
+    font: verdana-11px-rounded
+    background-color: #000000c0
+    color: #f2c14e
+    visible: false
+    phantom: true
+
+  Label
+    id: qtd
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 2
+    margin-right: 2
+    text-auto-resize: true
+    padding: 1 2 1 2
+    font: verdana-11px-rounded
+    background-color: #000000b0
+    color: #ffffff
+    visible: false
+    phantom: true
+
+  Label
+    id: off
+    anchors.fill: parent
+    margin: 1
+    text-align: center
+    !text: tr('OFF')
+    font: Verdana Bold-11px-outline
+    color: #e8907a
+    background-color: #000000a0
+    visible: false
+    phantom: true
+
+  Label
+    id: numero
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 2
+    text-auto-resize: true
+    padding: 1 3 1 3
+    font: verdana-11px-rounded
+    background-color: #000000b0
+    color: #ffffff
+    phantom: true
+
+// Barra de vida ou de mana da aba Cura, com uma marca dourada em cada % de cura escolhida.
+HelperBarra < UIWidget
+  size: 112 24
+  background-color: #000000b0
+  border-width: 1
+  border-color: #3a4070
+  focusable: false
+
+  UIWidget
+    id: cheio
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 1
+    width: 0
+    phantom: true
+
+  Label
+    id: texto
+    anchors.fill: parent
+    text-align: center
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+
+HelperMarcaLimiar < UIWidget
+  width: 2
+  background-color: #f2c14e
+  phantom: true
+
+// Uma linha da aba Configuracoes.
+HelperConfigLinha < UIWidget
+  height: 22
+  focusable: false
+  phantom: true
+
+HelperConfigRotulo < Label
+  font: verdana-11px-rounded
+  color: #c8cce0
+  text-auto-resize: true
+
+// Uma predefinicao: numero, quando foi salva e os botoes.
+HelperPredefinicao < UIWidget
+  height: 22
+  focusable: false
+  phantom: true
+
+  Label
+    id: nome
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #f2c14e
+
+  Label
+    id: quando
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 22
+    text-auto-resize: true
+    font: verdana-11px-rounded
+    color: #9aa0b8
+
+  Button
+    id: carregar
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    size: 74 20
+    !text: tr('Carregar')
+
+  Button
+    id: salvar
+    anchors.right: carregar.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 4
+    size: 74 20
+    !text: tr('Salvar')
+
+// A gaveta: abre acima da barra de magias, encostada na aba. A altura muda com a aba (painel.lua, ALTURA).
+HelperGaveta < UIWidget
+  id: fusionHelperGaveta
+  size: 360 138
+  background-color: #0b0f24e8
+  border-width: 1
+  border-color: #6a5cffa0
+  focusable: false
+  phantom: false
+  visible: false
+
+  Label
+    id: titulo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 9
+    margin-left: 8
+    text-auto-resize: true
+    !text: tr('FUSION HELPER')
+    font: Verdana Bold-11px
+    color: #f2c14e
+
+  HelperLigar
+    id: ligar
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 6
+    margin-right: 8
+
+  HelperMini
+    id: minimizar
+    anchors.top: ligar.top
+    anchors.right: ligar.left
+    margin-right: 4
+
+  HelperAba
+    id: abaAtaque
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 31
+    margin-left: 8
+    !text: tr('Ataque')
+
+  HelperAba
+    id: abaCura
+    anchors.top: abaAtaque.top
+    anchors.left: abaAtaque.right
+    margin-left: 4
+    !text: tr('Cura')
+
+  HelperAba
+    id: abaConfig
+    anchors.top: abaAtaque.top
+    anchors.left: abaCura.right
+    margin-left: 4
+    width: 64
+    text-offset: 0 0
+    !text: tr('Config.')
+
+  HelperChaveParte
+    id: parte
+    anchors.top: abaAtaque.top
+    anchors.right: parent.right
+    margin-right: 8
+
+  Panel
+    id: slots
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 57
+    margin-left: 8
+    size: 344 54
+    layout:
+      type: horizontalBox
+      spacing: 4
+
+  Panel
+    id: curas
+    anchors.top: slots.top
+    anchors.left: slots.left
+    size: 344 54
+    visible: false
+
+    Panel
+      id: lista
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 228 54
+      layout:
+        type: horizontalBox
+        spacing: 4
+
+    HelperBarra
+      id: barraVida
+      anchors.top: parent.top
+      anchors.right: parent.right
+
+    HelperBarra
+      id: barraMana
+      anchors.bottom: parent.bottom
+      anchors.right: parent.right
+
+  Panel
+    id: config
+    anchors.top: slots.top
+    anchors.left: slots.left
+    size: 344 222
+    visible: false
+    layout:
+      type: verticalBox
+      spacing: 5
+
+    HelperConfigLinha
+      id: linhaTecla
+
+      HelperConfigRotulo
+        id: rotulo
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        !text: tr('Tecla de ligar:')
+
+      Label
+        id: valor
+        anchors.left: rotulo.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 6
+        text-auto-resize: true
+        font: Verdana Bold-11px
+        color: #f2c14e
+
+      Button
+        id: tirar
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        size: 46 20
+        !text: tr('Tirar')
+
+      Button
+        id: botao
+        anchors.right: tirar.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 4
+        size: 70 20
+        !text: tr('Escolher')
+
+    Label
+      id: aviso
+      height: 14
+      font: verdana-11px-rounded
+      color: #9aa0b8
+
+    Label
+      id: tituloPre
+      height: 14
+      font: Verdana Bold-11px
+      color: #f2c14e
+      !text: tr('Predefinições deste personagem')
+
+    HelperPredefinicao
+      id: pre1
+
+    HelperPredefinicao
+      id: pre2
+
+    HelperPredefinicao
+      id: pre3
+
+    HelperConfigLinha
+      id: linhaPainel
+
+      HelperConfigRotulo
+        id: rotulo
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        !text: tr('Painel:')
+
+      HelperChave
+        id: mini
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        size: 96 20
+        !text: tr('Minimizado')
+
+      HelperChave
+        id: completo
+        anchors.right: mini.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 4
+        size: 96 20
+        !text: tr('Completo')
+
+    // Onde o painel fica: em cima da barra de magias ou onde o jogador o deixou (arrastando pelo titulo).
+    HelperConfigLinha
+      id: linhaLugar
+
+      HelperConfigRotulo
+        id: rotulo
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        !text: tr('Lugar:')
+
+      Label
+        id: valor
+        anchors.left: rotulo.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 6
+        text-auto-resize: true
+        font: Verdana Bold-11px
+        color: #f2c14e
+
+      HelperConfigRotulo
+        id: dica
+        anchors.left: valor.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 6
+        color: #9aa0b8
+        !text: tr('arraste o título')
+
+      Button
+        id: voltar
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        size: 56 20
+        !text: tr('Voltar')
+
+    HelperConfigLinha
+      id: linhaPadrao
+
+      Button
+        id: padrao
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        size: 140 20
+        !text: tr('Restaurar o padrão')
+
+      HelperConfigRotulo
+        id: dica
+        anchors.left: padrao.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 8
+        color: #9aa0b8
+        !text: tr('As predefinições ficam.')
+
+  Label
+    id: rodape
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 7
+    margin-left: 8
+    margin-right: 8
+    font: verdana-11px-rounded
+    color: #c8cce0
+
+// Editor do slot: fundo que fecha ao clicar fora e a caixa com as opcoes e os ajustes.
+HelperEditorFundo < UIWidget
+  anchors.fill: parent
+  background-color: #00000030
+  focusable: true
+  phantom: false
+
+HelperEditor < UIWidget
+  width: 356
+  background-color: #0b0f24f6
+  border-width: 1
+  border-color: #f2c14e
+  padding: 8
+  focusable: false
+  phantom: false
+  layout:
+    type: verticalBox
+    spacing: 6
+    fit-children: true
+
+HelperEditorTitulo < Label
+  text-auto-resize: true
+  font: Verdana Bold-11px
+  color: #f2c14e
+
+HelperEditorNome < Label
+  text-auto-resize: true
+  font: Verdana Bold-11px
+  color: #ffffff
+
+HelperEditorTexto < Label
+  text-wrap: true
+  text-auto-resize: true
+  font: verdana-11px-rounded
+  color: #9aa0b8
+
+HelperGrade < Panel
+  layout:
+    type: grid
+    cell-size: 44 44
+    cell-spacing: 4
+    num-columns: 7
+    fit-children: true
+
+// Uma opcao do editor: o Auto Attack (icone de batalha), uma magia (icone de 64 da magia) ou uma pocao (o item, com a
+// quantidade embaixo). O canto de cima mostra em que slot ela ja esta.
+HelperEscolha < UIButton
+  size: 44 44
+  background-color: #00000090
+  border-width: 1
+  border-color: #6a5cff80
+  icon-size: 26 26
+  icon-offset: 9 9
+  focusable: false
+  $hover:
+    border-color: #f2c14e
+  $on:
+    border-color: #f2c14e
+    background-color: #f2c14e30
+
+  UIItem
+    id: item
+    size: 36 36
+    anchors.centerIn: parent
+    virtual: true
+    &identidade: 'sem_fundo'
+    visible: false
+    phantom: true
+
+  Label
+    id: qtd
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 1
+    text-auto-resize: true
+    padding: 0 2 0 2
+    font: verdana-11px-rounded
+    background-color: #000000c0
+    color: #ffffff
+    visible: false
+    phantom: true
+
+  Label
+    id: marca
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin: 1
+    text-auto-resize: true
+    padding: 0 2 0 2
+    font: verdana-11px-rounded
+    background-color: #000000c0
+    color: #c8cce0
+    visible: false
+    phantom: true
+
+HelperSeparador < UIWidget
+  height: 1
+  background-color: #f2c14e40
+  phantom: true
+
+HelperLinhaCampos < Panel
+  height: 34
+  layout:
+    type: horizontalBox
+    spacing: 8
+
+HelperLinhaBotoes < Panel
+  height: 22
+  layout:
+    type: horizontalBox
+    spacing: 4
+
+HelperBotao < Button
+  size: 74 22
+
+// Captura da tecla nova (aba Configuracoes): tela escura com o aviso no meio.
+HelperCaptura < UIWidget
+  anchors.fill: parent
+  background-color: #05070fd0
+  focusable: true
+
+  Label
+    id: texto
+    anchors.centerIn: parent
+    text-auto-resize: true
+    text-align: center
+    font: Verdana Bold-13px
+    color: #f2c14e
+    phantom: true
+
+// A aba, a direita da engrenagem da barra de magias: o clique abre e fecha a gaveta. Verde = Helper ligado; borda dourada =
+// gaveta aberta.
+HelperHud < UIButton
+  id: fusionHelperHud
+  size: 96 26
+  margin-left: 38
+  icon: /modules/game_hud/images/icones/batalha
+  icon-size: 18 18
+  icon-offset: 4 4
+  text-align: left
+  text-offset: 26 0
+  font: verdana-11px-rounded
+  color: #c8cce0
+  background-color: #10142cd8
+  border-width: 1
+  border-color: #6a5cffa0
+  focusable: false
+  $hover:
+    border-color: #f2c14e
+  $checked:
+    border-color: #f2c14e
+  $on:
+    color: #7dffa0
+    border-color: #2e9a55
+    background-color: #123a22e0
+  $on checked:
+    border-color: #f2c14e
+  $on hover:
+    border-color: #f2c14e

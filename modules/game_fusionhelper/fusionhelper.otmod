@@ -1,0 +1,10 @@
+Module
+  name: game_fusionhelper
+  description: Fusion Helper (pedido do Adriano em 12/12/2026): aba ao lado da barra de magias com 6 slots (Auto Attack no monstro mais perto ao alcance, magias de ataque e Auto Speed), na ordem da prioridade. So no cliente: manda os mesmos pedidos da barra de magias (opcode 125, contrato v1) e o servidor valida tudo.
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1000
+  dependencies: [ game_interface ]
+  scripts: [ livro, config, motor, painel, fusionhelper ]
+  @onLoad: init()
+  @onUnload: terminate()
