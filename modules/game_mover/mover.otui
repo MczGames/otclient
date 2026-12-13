@@ -89,9 +89,11 @@ MainWindow
 
   VerticalScrollBar
     id: listaScroll
-    anchors.top: lista.top
-    anchors.bottom: lista.bottom
+    anchors.top: busca.bottom
+    anchors.bottom: selecionado.top
     anchors.right: parent.right
+    margin-top: 6
+    margin-bottom: 8
     step: 34
     pixels-scroll: true
 
