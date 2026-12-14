@@ -75,11 +75,13 @@ local CAMADAS = {
 -- do outfit da camada: o desenho do parado em todos os quadros, porque o piloto nao anima montado) com o mesmo
 -- deslocamento do corpo, por direcao. Numeros de data/encaixe_montarias.json -> paperdoll.piloto do mmo-jjk (dx
 -- para a direita e quanto sobe, em px da arte HD); o cliente SUBTRAI o deslocamento, por isso (-dx, sobe).
+-- Desde 14/12/2026 o Cavalo de Transporte e 20% menor (escala 0.8 no encaixe): a sela desceu e o piloto desce junto.
+-- De frente e de costas o piloto senta mais fundo na sela (as coxas cobrem a manta e a cabeca do cavalo passa na frente).
 local MONTADO = {
-    [North] = { 0, 9 },
-    [East] = { 4, 22 },
-    [South] = { 0, 26 },
-    [West] = { -3, 22 },
+    [North] = { 0, -13 },
+    [East] = { 5, 8 },
+    [South] = { 1, -4 },
+    [West] = { -4, 8 },
 }
 
 for id, c in pairs(CAMADAS) do
