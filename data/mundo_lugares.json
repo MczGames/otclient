@@ -56,6 +56,15 @@
    "ir": "inicial"
   },
   {
+   "nome": "Antigo Pomar",
+   "x": 324,
+   "y": 4835,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "inicial"
+  },
+  {
    "nome": "Carroca Tombada",
    "x": 375,
    "y": 4842,
@@ -84,8 +93,8 @@
   },
   {
    "nome": "Curral Abandonado",
-   "x": 308,
-   "y": 4733,
+   "x": 309,
+   "y": 4738,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -108,33 +117,6 @@
    "tipo": "caca",
    "zoom": -1,
    "ir": "trilha_cais"
-  },
-  {
-   "nome": "Mata da Ilha (25-50)",
-   "x": 309,
-   "y": 4749,
-   "z": 7,
-   "tipo": "caca",
-   "zoom": -1,
-   "ir": "mata_ilha"
-  },
-  {
-   "nome": "Antigo Pomar (25-50)",
-   "x": 318,
-   "y": 4838,
-   "z": 7,
-   "tipo": "caca",
-   "zoom": -1,
-   "ir": "pomar_ilha"
-  },
-  {
-   "nome": "Acampamento Rubro (25-50)",
-   "x": 310,
-   "y": 4723,
-   "z": 7,
-   "tipo": "caca",
-   "zoom": -1,
-   "ir": "acampamento_ilha"
   },
   {
    "nome": "Caverna das Ruinas (18-32)",
