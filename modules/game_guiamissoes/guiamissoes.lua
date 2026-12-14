@@ -5,27 +5,74 @@
 -- Na ilha o painel mostra tambem o ato da historia (dados.ato = { n, total, nome, linha }; 0 = Prologo, total + 1 = Epilogo):
 -- quantos atos faltam para deixar a ilha.
 -- Imagens: data/images/guia (tools/assets/gerar_icones_guia.py no mmo-jjk).
+-- Desde 11/12/2026 (pedido do Adriano: "o Destino bem desenhado no caminho ate a missao") o caminho ate o destino da missao
+-- seguida aparece no chao do mapa, uma setinha por quadrado, e o destino ganha anel no chao, marcador e nome (secao "caminho e
+-- destino desenhados no chao"). Desde 12/12/2026 (pedido do Adriano: "que a seta acompanhe o boneco ate a missao ou a task da
+-- quantidade de monstro matados, e tambem que mostre o final dela como nos mapas") a seta fica no chao, colada no boneco, ate a
+-- chegada (secao "seta nos pes do boneco"; antes era uma seta grande em volta dele), a rota inteira aparece no minimapa com um anel
+-- no fim (secao "rota no minimapa") e as Cacadas do dia entram no guia (missao sem NPC, tarefa = true; o cliente pede "2 pedir").
 local OPCODE = 131
 local IMG = '/images/guia/'
 local CHAVE_POS, CHAVE_VER, CHAVE_FECHADO = 'guiaMissoesPos', 'guiaMissoesVer', 'guiaMissoesFechado'
 local PRIORIDADE = { entregar = 1, disponivel = 2, andamento = 3 }
-local RAIO_SETA = 120        -- distancia da seta ao personagem, em pixels
 local CHEGOU = 3             -- a esta distancia de um ponto, a seta some
-local REFAZER_MS = 4000      -- de quanto em quanto tempo o caminho da seta e refeito
+local REFAZER_MS = 4000      -- de quanto em quanto tempo os pontos de passagem da rota (longe) sao refeitos
 local MAX_LINHAS = 4
+-- caminho e destino no chao: efeitos presos aos tiles do mapa (ids do registro do cliente, g_attachedEffects; 9100 a 9106 sao os
+-- icones dos NPCs)
+local RASTRO = 9110          -- 9110 a 9125: setinha do caminho (principal 9110-9117, secundaria 9118-9125; + 0 norte ... 7 noroeste)
+local DESTINO_CHAO = 9126    -- 9126 e 9127: anel no chao do destino (principal, secundaria)
+local DESTINO_PINO = 9128    -- 9128 e 9129: marcador em cima do destino
+local BORDA = 9130           -- 9130 e 9131: pontinhos da borda da area de caca
+local MAX_RASTRO = 40        -- quadrados do caminho desenhados (passa da beirada da tela)
+local OPACIDADE_RASTRO = { 35, 12 } -- % de opacidade das setinhas do caminho: minimo e quanto pulsa acima dele (era 75 a 100)
+local CHAO_MS = 240          -- de quanto em quanto tempo o desenho do chao e conferido
+local REFAZ_CHAO_MS = 1500   -- andando pelo caminho, ele e refeito nesse intervalo (o mapa visto muda)
+local TETO_CHAO = 4000       -- teto de tiles da busca do caminho do chao (ate ~40 sqm; o motor procura no meio do quadro)
+local TETO_VIZINHO = 600     -- teto das buscas de reserva (vizinhos do destino, pontos dentro da area)
+local BORDA_RAIO = 13        -- pontinhos da borda da area so ate essa distancia do jogador
+local LADO = 64              -- lado do quadrado do mapa em pixels (sprite-size do cliente, lido no init)
+-- seta nos pes do boneco: efeito preso ao jogador, 9132 a 9147 (principal 9132-9139, secundaria 9140-9147; + 0 norte ... 7 noroeste)
+local SETA_PE = 9132
+local PE_RETO, PE_DIAGONAL = 0.86, 0.7 -- quanto o meio da seta fica do meio do boneco, em quadrados (na diagonal, em cada eixo)
+local PE_MIRA = 3            -- a seta aponta o passo do caminho a essa distancia (passo a passo ela tremeria nas curvas)
+local OPACIDADE_PE = { 45, 15 } -- % de opacidade da seta nos pes: minimo e quanto pulsa acima dele (era 62 a 100)
+-- rota no minimapa
+local ROTA_PERTO = 60        -- ate essa distancia a rota sai de uma busca so; mais longe, de ponto de passagem em ponto de passagem
+local TETO_ROTA = 12000      -- teto de tiles da busca ate o destino
+local TETO_TRECHO = 3000     -- teto de cada trecho entre dois pontos de passagem (~32 sqm um do outro)
+local ROTA_MS = 400          -- de quanto em quanto tempo a rota (e a distancia no painel) e conferida
+local ROTA_FORA_MS = 1500    -- fora da rota por esse tempo (e ROTA_REFAZ_MS depois do calculo anterior), ela e refeita
+local ROTA_REFAZ_MS = 3000
+local ROTA_FALHA_MS = 8000   -- sem rota, tenta de novo nesse intervalo
+local LINHA_DESVIO = 0.6     -- a linha da rota no minimapa corta caminho ate esse tanto de quadrado (trechos retos, sem zigue-zague)
+local LINHA_PONTA = 4        -- pixels da ponta redonda das imagens linha_*.png (32 x 8, gerar_icones_guia.py)
+local ROTA_VOLTA = 8         -- fora da rota, o caminho do chao volta para ela esse tanto a frente do ponto dela mais perto
+-- passo de cada quadro de 45 graus (0 norte, girando no sentido do relogio)
+local RUMO = { [0] = { 0, -1 }, [1] = { 1, -1 }, [2] = { 1, 0 }, [3] = { 1, 1 }, [4] = { 0, 1 }, [5] = { -1, 1 }, [6] = { -1, 0 }, [7] = { -1, -1 } }
 
 local dados = { missoes = {}, saidas = {} }
 local seguida, escolhida = nil, nil      -- id da missao seguida; escolhida = o jogador clicou nela
-local painel, botao, seta = nil, nil, nil
+local painel, botao = nil, nil
 local concluida, fimConcluida = nil, nil   -- quadro "Missao concluida" e o evento que o esconde
 local DURA_CONCLUIDA = 9000
 local relogio = nil
-local mapas = {}                         -- [minimapa] = { widgets }
+local mapas = {}                         -- [numero do mapa] = { mapa = widget, marcas = { widgets } } (idMapa)
+local contaMapas = 0                     -- ultimo numero de mapa dado (o init comeca na hora: recarregado, nao repete)
 local EFEITO = 9100                       -- ids dos efeitos presos aos NPCs (9100 a 9105)
 local DESTAQUE = 9106                     -- quadrado vermelho pulsando em volta do NPC (m.destaque)
 local idEfeito = {}                      -- [imagem] = id
 local iconesNpc = {}                     -- [id da criatura] = { efeito, destaque }
 local caminho = nil                      -- { alvo, pontos, hora, pos }
+local marcadas = {}                      -- [chave] = { x, y, z, id }: efeitos presos aos tiles (caminho, destino, borda)
+local rastro = nil                       -- caminho do chao: { chave, de, passos = { { x, y, z, d } }, hora }
+local proximoChao = 0                    -- hora da proxima conferencia do chao
+local rotulo, rotuloAlvo = nil, nil      -- nome do destino em cima do marcador: o widget e { x, y, z, nome, tipo }
+local setaPe = nil                       -- id do efeito da seta presa ao jogador agora, ou nil
+local rotaMapa = nil                     -- rota do minimapa: { chave, alvo, tipo, pontos = { { x, y, z } }, feito, hora, fora, linha }
+local rotaNoMapa = {}                    -- [numero do mapa] = { pontos = { { w } } (trechos da linha), fim = widget }
+local proximaRota = 0                    -- hora da proxima conferencia da rota
+local linhaSeguida = nil                 -- linha do painel da missao seguida (mostra o destino atual e a distancia)
 
 local function dist(a, b)
     return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
@@ -55,18 +102,26 @@ end
 -- ------------------------------------------------------------------ destino da missao seguida
 
 -- Para onde ir: o NPC (pegar e entregar) ou os destinos da missao. NPC dentro de caverna (o servidor manda npc.entrada): antes,
--- a entrada dela; sem ela, quem estava fora ficava sem seta e o "Ir ate la" nao fazia nada (Jardineiro Oco, 04/12/2026).
+-- a entrada dela; sem ela, quem estava fora ficava sem seta e o "Ir ate la" nao fazia nada (Jardineiro Oco, 04/12/2026). Desde
+-- 12/12/2026 vem tambem npc.entradas, a fila inteira da boca ate o andar do NPC, na ordem (o Sitio do Dorvan fica no andar 4 da
+-- Montanha do Trigal: so com a boca, nos andares 6 e 5 a seta mostrava a saida da caverna); servidor antigo, so npc.entrada.
 local function destinos(m)
     if not m then
         return {}
     end
-    if m.estado ~= 'andamento' then
-        local npc = { t = 'npc', nome = m.npc.nome, x = m.npc.x, y = m.npc.y, z = m.npc.z }
-        local e = m.npc.entrada
-        if type(e) == 'table' then
-            return { { t = 'entrada', nome = e.nome, x = e.x, y = e.y, z = e.z }, npc }
+    if m.estado ~= 'andamento' and m.npc then
+        local fila = m.npc.entradas
+        if type(fila) ~= 'table' or #fila == 0 then
+            fila = { m.npc.entrada }
         end
-        return { npc }
+        local out = {}
+        for _, e in ipairs(fila) do
+            if type(e) == 'table' then
+                out[#out + 1] = { t = 'entrada', nome = e.nome, x = e.x, y = e.y, z = e.z }
+            end
+        end
+        out[#out + 1] = { t = 'npc', nome = m.npc.nome, x = m.npc.x, y = m.npc.y, z = m.npc.z }
+        return out
     end
     return m.destinos or {}
 end
@@ -82,21 +137,73 @@ local function dentro(d, pos)
     return dist(d, pos) <= CHEGOU
 end
 
--- A caverna (entrada de dados.saidas) em que o ponto esta, ou nil. As cavernas dividem o andar 8 e nao se ligam.
+-- A caverna (entrada de dados.saidas) em que o ponto esta, ou nil. As cavernas dividem o andar 8 e nao se ligam. Primeiro a caixa
+-- de cada uma; fora de todas, a caixa com 8 tiles de folga (beiradas e corredores). Desde 11/12/2026 a caixa vem antes da folga e
+-- o servidor manda tambem as passagens (passagem = true: o andar 8 da Fossa Velha, entre o buraco e a escada para o 9, ficava na
+-- folga da caverna da Trilha e a seta apontava a saida dela, a 36 quadrados).
 local function cavernaDe(p)
-    for _, s in ipairs(dados.saidas) do
-        if s.z == p.z and math.abs(p.x - s.cx) <= s.rx + 8 and math.abs(p.y - s.cy) <= s.ry + 8 then
-            return s
+    for folga = 0, 8, 8 do
+        for _, s in ipairs(dados.saidas) do
+            if s.z == p.z and math.abs(p.x - s.cx) <= s.rx + folga and math.abs(p.y - s.cy) <= s.ry + folga then
+                return s
+            end
         end
     end
 end
 
+-- Bocas no mesmo andar da entrada seguinte (12/12/2026; o portao do Forte e a boca da Montanha Oca do Trigal, andar 7): o servidor
+-- manda em dados.bocas o lado de dentro de cada uma, a primeira linha (y0) e as faixas de x de cada linha dali em diante ({ x0, x1,
+-- x0, x1, ... }; GuiaMissoes.bocas). Antes a boca e a escada de dentro disputavam pela distancia: quem entrava e ia a escada tinha a
+-- seta apontando a boca, para tras, ate a metade do caminho, e quem estava do outro lado do morro ia a escada atraves da rocha.
+local function dentroDa(b, p)
+    local f, i = b.faixas or {}, (p.y - b.y0) * 2
+    return p.z == b.z and f[i + 1] ~= nil and p.x >= f[i + 1] and p.x <= f[i + 2]
+end
+
+-- As bocas do andar do jogador que estao na lista com uma entrada do lado de dentro, e se ele ja passou de cada uma: esta do lado de
+-- dentro ou na porta (a 1 quadrado da boca, de qualquer lado; dali a rota passa por ela). Sem entrada de dentro na lista (cadeia
+-- incompleta) a boca fica como antes.
+local function bocasDaVez(lista, pos)
+    local out = {}
+    for _, b in ipairs(dados.bocas or {}) do
+        local temBoca, temDentro = false, false
+        for _, e in ipairs(lista) do
+            if e.t == 'entrada' and e.z == b.z then
+                temBoca = temBoca or e.x == b.x and e.y == b.y
+                temDentro = temDentro or dentroDa(b, e)
+            end
+        end
+        if b.z == pos.z and temBoca and temDentro then
+            out[#out + 1] = { b = b, passou = dist(b, pos) <= 1 or dentroDa(b, pos) }
+        end
+    end
+    return out
+end
+
+-- A entrada d esta fora da vez: e uma boca por onde o jogador ja passou, ou fica do lado de dentro de uma por onde ele nao passou.
+-- Vale para qualquer lista (cadeias de varias cavernas misturadas, entradas repetidas, em qualquer ordem).
+local function foraDaVez(d, bocas)
+    if d.t ~= 'entrada' then
+        return false
+    end
+    for _, v in ipairs(bocas) do
+        local b = v.b
+        if v.passou and d.x == b.x and d.y == b.y and d.z == b.z or not v.passou and dentroDa(b, d) then
+            return true
+        end
+    end
+    return false
+end
+
 -- Destino mais perto do jogador no andar (e na caverna) dele. Nas cavernas sem destino, a escada de saida. Devolve o destino e se ja chegou.
+-- Entre uma boca e as entradas do lado de dentro dela, so a da vez (foraDaVez): de fora, a boca; passou dela, a de dentro.
 local function alvoAtual(m, pos)
     local melhor, menor
     local aqui = cavernaDe(pos)
-    for _, d in ipairs(destinos(m)) do
-        if d.z == pos.z and cavernaDe(d) == aqui then
+    local lista = destinos(m)
+    local bocas = bocasDaVez(lista, pos)
+    for _, d in ipairs(lista) do
+        if d.z == pos.z and cavernaDe(d) == aqui and not foraDaVez(d, bocas) then
             if d.t ~= 'entrada' and dentro(d, pos) then
                 return d, true
             end
@@ -140,10 +247,10 @@ end
 local function missaoDoNpc()
     local por = {}
     for _, m in ipairs(dados.missoes) do
-        local k = m.npc.nome .. ':' .. m.npc.x .. ':' .. m.npc.y
-        local o = por[k]
+        local k = m.npc and (m.npc.nome .. ':' .. m.npc.x .. ':' .. m.npc.y) -- as Cacadas nao tem NPC
+        local o = k and por[k]
         -- entregar vem antes de tudo; depois disponivel; em cada um, a principal primeiro
-        if not o or PRIORIDADE[m.estado] < PRIORIDADE[o.estado] or (m.estado == o.estado and m.tipo == 'principal') then
+        if k and (not o or PRIORIDADE[m.estado] < PRIORIDADE[o.estado] or (m.estado == o.estado and m.tipo == 'principal')) then
             por[k] = m
         end
     end
@@ -159,24 +266,70 @@ local function registrarEfeitos()
     local k = 0
     for _, tipo in ipairs({ 'principal', 'secundaria' }) do
         for _, estado in ipairs({ 'disponivel', 'entregar', 'andamento' }) do
+            -- registerByImage devolve nil se o id ja existe (modulo recarregado): fica o registro de antes
             local e = g_attachedEffects.registerByImage(EFEITO + k, 'Guia - ' .. tipo .. ' ' .. estado, IMG .. tipo .. '_' .. estado, true)
-            e:setSize({ width = 32, height = 32 })
-            e:setOffset(22, 70)
-            e:setOnTop(true)
-            e:setCanDrawOnUI(false)
-            e:setBounce(0, 4, 1600)
-            e:setDisableWalkAnimation(true)
+            if e then
+                e:setSize({ width = 32, height = 32 })
+                e:setOffset(22, 70)
+                e:setOnTop(true)
+                e:setCanDrawOnUI(false)
+                e:setBounce(0, 4, 1600)
+                e:setDisableWalkAnimation(true)
+            end
             idEfeito[IMG .. tipo .. '_' .. estado] = EFEITO + k
             k = k + 1
         end
     end
     local q = g_attachedEffects.registerByImage(DESTAQUE, 'Guia - destaque', IMG .. 'destaque', true)
-    q:setSize({ width = 104, height = 104 })
-    q:setOffset(40, 36)
-    q:setOnTop(true)
-    q:setCanDrawOnUI(false)
-    q:setFade(45, 55, 900)
-    q:setDisableWalkAnimation(true)
+    if q then
+        q:setSize({ width = 104, height = 104 })
+        q:setOffset(40, 36)
+        q:setOnTop(true)
+        q:setCanDrawOnUI(false)
+        q:setFade(45, 55, 900)
+        q:setDisableWalkAnimation(true)
+    end
+    -- caminho e destino no chao (presos aos tiles: o desenho comeca no canto de cima do quadrado; imagens do tamanho do quadrado,
+    -- 64 px)
+    LADO = g_gameConfig and g_gameConfig.getSpriteSize and g_gameConfig.getSpriteSize() or 64
+    local L = LADO
+    local function noChao(id, nome, arquivo, largura, altura, x, y)
+        local e = g_attachedEffects.registerByImage(id, nome, IMG .. arquivo, true)
+        if e then
+            e:setSize({ width = largura, height = altura })
+            e:setOffset(x, y)
+            e:setCanDrawOnUI(false)
+        end
+        return e
+    end
+    for t, tipo in ipairs({ 'principal', 'secundaria' }) do
+        for dir = 0, 7 do
+            local r = noChao(RASTRO + (t - 1) * 8 + dir, 'Guia - caminho ' .. tipo .. ' ' .. dir, 'rastro_' .. tipo .. '_' .. dir, L, L, 0, 0)
+            if r then
+                -- apagada e transparente, so para guiar (pedido de 12/12/2026); setFade(minimo, variacao, ms) em % de opacidade
+                r:setFade(OPACIDADE_RASTRO[1], OPACIDADE_RASTRO[2], 2000)
+            end
+        end
+        local anel = noChao(DESTINO_CHAO + t - 1, 'Guia - destino ' .. tipo, 'destino_chao_' .. tipo, 2 * L, 2 * L, L / 2, L / 2)
+        if anel then
+            anel:setFade(50, 50, 1200)
+        end
+        -- a ponta do marcador fica um pouco acima do meio do quadrado
+        local pino = noChao(DESTINO_PINO + t - 1, 'Guia - marcador ' .. tipo, 'destino_pino_' .. tipo, L, math.floor(L * 1.375), 0, math.floor(L * 0.94))
+        if pino then
+            pino:setOnTop(true) -- por cima de criaturas e objetos do quadrado
+        end
+        noChao(BORDA + t - 1, 'Guia - borda ' .. tipo, 'borda_' .. tipo, L, L, 0, 0)
+        -- seta nos pes: presa ao jogador (o desenho comeca no canto de cima do quadrado dele), puxada para o lado do quadro
+        for dir = 0, 7 do
+            local k = dir % 2 == 1 and PE_DIAGONAL or PE_RETO
+            local s = noChao(SETA_PE + (t - 1) * 8 + dir, 'Guia - seta no pe ' .. tipo .. ' ' .. dir, 'pe_' .. tipo .. '_' .. dir, L, L,
+                -math.floor(RUMO[dir][1] * k * L + 0.5), -math.floor(RUMO[dir][2] * k * L + 0.5))
+            if s then
+                s:setFade(OPACIDADE_PE[1], OPACIDADE_PE[2], 1300)
+            end
+        end
+    end
 end
 
 local function tirarIcone(id)
@@ -233,22 +386,209 @@ end
 
 -- ------------------------------------------------------------------ minimapa e mapa da Enciclopedia
 
+-- O motor entrega o widget ao Lua num userdata novo a cada vez (o self do onZoomChange nao e o mesmo do camada): com o widget como
+-- chave, cada zoom abria uma entrada nova (pontinhos da rota dobrados) e o filtro de andar nao achava as marcas. As tabelas por
+-- mapa usam um numero guardado no proprio widget (12/12/2026).
+local function idMapa(minimap)
+    local id = minimap.guiaMapa
+    if not id then
+        contaMapas = contaMapas + 1
+        id = contaMapas
+        minimap.guiaMapa = id
+    end
+    return id
+end
+
 local function filtrarAndar(minimap)
     local cam = minimap:getCameraPosition()
-    for _, w in ipairs(mapas[minimap] or {}) do
+    local function ver(w)
         if not w:isDestroyed() then
             w:setVisible(cam ~= nil and cam.z == w.andar)
         end
     end
+    local id = idMapa(minimap)
+    for _, w in ipairs(mapas[id] and mapas[id].marcas or {}) do
+        ver(w)
+    end
+    local rm = rotaNoMapa[id]
+    for _, par in ipairs(rm and rm.pontos or {}) do
+        ver(par.w)
+    end
+    if rm and rm.fim then
+        ver(rm.fim)
+    end
 end
 
 local function limparMapa(minimap)
-    for _, w in ipairs(mapas[minimap] or {}) do
+    local id = idMapa(minimap)
+    for _, w in ipairs(mapas[id] and mapas[id].marcas or {}) do
         if not w:isDestroyed() then
             w:destroy()
         end
     end
-    mapas[minimap] = {}
+    mapas[id] = { mapa = minimap, marcas = {} }
+end
+
+-- pixels por quadrado no zoom atual (o mapa da Enciclopedia nao usa a mesma escala do minimapa para o mesmo zoom)
+local function pixelsPorQuadrado(minimap)
+    local cam = minimap:getCameraPosition()
+    local a = cam and minimap:getTileRect(cam)
+    local b = cam and minimap:getTileRect({ x = cam.x + 64, y = cam.y, z = cam.z })
+    if a and b and a.x ~= b.x then
+        return math.abs(b.x - a.x) / 64
+    end
+    return 2 ^ minimap:getZoom()
+end
+
+local function limparRotaDoId(id)
+    local rm = rotaNoMapa[id]
+    rotaNoMapa[id] = nil
+    for _, par in ipairs(rm and rm.pontos or {}) do
+        if not par.w:isDestroyed() then
+            par.w:destroy()
+        end
+    end
+    if rm and rm.fim and not rm.fim:isDestroyed() then
+        rm.fim:destroy()
+    end
+end
+
+local function limparRotaDoMapa(minimap)
+    limparRotaDoId(idMapa(minimap))
+end
+
+-- Grossura da linha da rota, em pixels, pela escala do mapa.
+local function grossuraLinha(px)
+    return math.max(5, math.min(12, math.floor(px * 0.9 + 4)))
+end
+
+-- Trechos retos da rota, guardados nela (r.linha): listas de indices de r.pontos. Corta onde muda o andar ou o caminho salta
+-- (escada, buraco) e tira os pontos que quase nao mudam o desenho (Douglas-Peucker, LINHA_DESVIO): o zigue-zague da busca vira
+-- uma reta. Feito uma vez por rota, para a linha nao tremer enquanto o jogador anda.
+local function linhaDaRota(r)
+    if r.linha then
+        return r.linha
+    end
+    local pontos, trechos, atual = r.pontos, {}, {}
+    local function simplificar(i0, i1, manter)
+        local a, b = pontos[atual[i0]], pontos[atual[i1]]
+        local dx, dy = b.x - a.x, b.y - a.y
+        local comp = math.sqrt(dx * dx + dy * dy)
+        local maior, k = 0, nil
+        for j = i0 + 1, i1 - 1 do
+            local p = pontos[atual[j]]
+            local d = comp > 0 and math.abs(dy * (p.x - a.x) - dx * (p.y - a.y)) / comp
+                or math.sqrt((p.x - a.x) ^ 2 + (p.y - a.y) ^ 2)
+            if d > maior then
+                maior, k = d, j
+            end
+        end
+        if k and maior > LINHA_DESVIO then
+            simplificar(i0, k, manter)
+            simplificar(k, i1, manter)
+        else
+            manter[#manter + 1] = atual[i1]
+        end
+    end
+    local function fechar()
+        if #atual >= 2 then
+            local manter = { atual[1] }
+            simplificar(1, #atual, manter)
+            trechos[#trechos + 1] = manter
+        end
+        atual = {}
+    end
+    for i, p in ipairs(pontos) do
+        local q = pontos[atual[#atual]]
+        if q and (q.z ~= p.z or math.abs(q.x - p.x) > 1 or math.abs(q.y - p.y) > 1) then
+            fechar()
+        end
+        atual[#atual + 1] = i
+    end
+    fechar()
+    r.linha = trechos
+    return trechos
+end
+
+local atan2 = math.atan2 or math.atan
+
+-- A rota (rotaMapa, secao "rota no minimapa") desenhada num mapa como uma linha, de onde o jogador esta ate o anel do fim (12/12/2026,
+-- pedido do Adriano com a foto de outro jogo: "Mostre no minimapa tambem o guia"; antes eram pontinhos espacados). Cada trecho reto
+-- e um widget esticado e girado (setRotation gira em volta do centro), preso ao mapa pelo meio do trecho: o centro de um quadrado ou
+-- a divisa entre dois. A borda de todos os trechos vem antes do miolo de todos, para as emendas nao aparecerem. Por cima das areas da
+-- missao e por baixo dos icones.
+local function desenharRota(minimap)
+    limparRotaDoMapa(minimap)
+    local r = rotaMapa
+    if not r or #r.pontos == 0 or minimap:isDestroyed() then
+        return
+    end
+    local cam, px = minimap:getCameraPosition(), pixelsPorQuadrado(minimap)
+    local grosso, meio = grossuraLinha(px), math.floor(px / 2 + 0.5)
+    local indice = 1 + (minimap.guiaAreas or 0)
+    local rm = { pontos = {} }
+    rotaNoMapa[idMapa(minimap)] = rm
+    local function por(estilo, imagemWidget, andar)
+        local w = g_ui.createWidget(estilo)
+        minimap:insertChild(math.min(indice, minimap:getChildCount() + 1), w)
+        indice = indice + 1
+        w:setImageSource(imagemWidget)
+        w.andar = andar
+        w:setVisible(cam ~= nil and cam.z == andar)
+        return w
+    end
+    -- so o que falta andar: cada trecho comeca no ponto em que o jogador esta (r.feito), se ele ja passou do comeco
+    local feito, vivos = r.feito, {}
+    for _, t in ipairs(linhaDaRota(r)) do
+        if t[#t] > feito then
+            local v = { r.pontos[math.max(t[1], feito)] }
+            for _, i in ipairs(t) do
+                if i > feito and i > t[1] then
+                    v[#v + 1] = r.pontos[i]
+                end
+            end
+            if #v >= 2 then
+                vivos[#vivos + 1] = v
+            end
+        end
+    end
+    for _, camada in ipairs({ 'borda', 'miolo' }) do
+        for _, v in ipairs(vivos) do
+            for j = 1, #v - 1 do
+                local a, b = v[j], v[j + 1]
+                local dx, dy = b.x - a.x, b.y - a.y
+                local largura = math.floor(math.sqrt(dx * dx + dy * dy) * px + grosso + 0.5)
+                local w = por('GuiaRotaLinha', IMG .. 'linha_' .. camada .. '_' .. r.tipo, a.z)
+                local ponta = math.min(LINHA_PONTA, math.floor(largura / 2))
+                w:setImageBorderLeft(ponta)
+                w:setImageBorderRight(ponta)
+                w:setSize({ width = largura, height = grosso })
+                w:setRotation(math.deg(atan2(dy, dx)))
+                -- so o centro do quadrado serve: o motor faz o retangulo do quadrado com o tamanho do sprite (64) vezes a escala,
+                -- entao as bordas dele (AnchorRight, AnchorBottom) caem longe. Na divisa, meio quadrado de margem.
+                local sx, sy = a.x + b.x, a.y + b.y
+                w:setMarginLeft(sx % 2 == 1 and meio or 0)
+                w:setMarginTop(sy % 2 == 1 and meio or 0)
+                minimap:anchorPosition(w, AnchorHorizontalCenter, { x = math.floor(sx / 2), y = a.y, z = a.z }, AnchorHorizontalCenter)
+                minimap:anchorPosition(w, AnchorVerticalCenter, { x = a.x, y = math.floor(sy / 2), z = a.z }, AnchorVerticalCenter)
+                rm.pontos[#rm.pontos + 1] = { w = w }
+            end
+        end
+    end
+    local fim = r.pontos[#r.pontos]
+    rm.fim = por('GuiaRotaFim', IMG .. 'rota_fim_' .. r.tipo, fim.z)
+    minimap:centerInPosition(rm.fim, { x = fim.x, y = fim.y, z = fim.z })
+end
+
+-- Andando pela rota: a linha passa a sair de onde o jogador esta.
+local function apararRota()
+    for id, d in pairs(mapas) do
+        if d.mapa:isDestroyed() then
+            mapas[id], rotaNoMapa[id] = nil, nil
+        elseif rotaNoMapa[id] then
+            desenharRota(d.mapa)
+        end
+    end
 end
 
 local function marca(minimap, imagemMarca, p, dica, lado)
@@ -272,12 +612,12 @@ local function marca(minimap, imagemMarca, p, dica, lado)
         return b == MouseLeftButton
     end
     minimap:centerInPosition(w, w.pos)
-    table.insert(mapas[minimap], w)
+    table.insert(mapas[idMapa(minimap)].marcas, w)
 end
 
 local function desenharMapa(minimap)
     if minimap:isDestroyed() then
-        mapas[minimap] = nil
+        mapas[idMapa(minimap)], rotaNoMapa[idMapa(minimap)] = nil, nil
         return
     end
     limparMapa(minimap)
@@ -296,7 +636,7 @@ local function desenharMapa(minimap)
             minimap:anchorPosition(w, AnchorTop, de, AnchorVerticalCenter)
             minimap:anchorPosition(w, AnchorRight, ate, AnchorHorizontalCenter)
             minimap:anchorPosition(w, AnchorBottom, ate, AnchorVerticalCenter)
-            table.insert(mapas[minimap], w)
+            table.insert(mapas[idMapa(minimap)].marcas, w)
         end
     end
     for _, d in ipairs(m and destinos(m) or {}) do
@@ -307,6 +647,7 @@ local function desenharMapa(minimap)
     for _, o in pairs(missaoDoNpc()) do
         marca(minimap, imagem(o), o.npc, o.npc.nome .. '\n' .. o.titulo, 20)
     end
+    desenharRota(minimap)
     filtrarAndar(minimap)
 end
 
@@ -315,8 +656,8 @@ function camada(minimap)
     if not minimap then
         return
     end
-    if not mapas[minimap] then
-        mapas[minimap] = {}
+    if not mapas[idMapa(minimap)] then
+        mapas[idMapa(minimap)] = { mapa = minimap, marcas = {} }
         minimap:setClipping(true)
         local original = minimap.onCameraPositionChange
         minimap.onCameraPositionChange = function(self, ...)
@@ -325,26 +666,79 @@ function camada(minimap)
             end
             filtrarAndar(self)
         end
+        -- a grossura e o comprimento dos trechos da linha da rota sao em pixels: mudam com o zoom
+        local zoomOriginal = minimap.onZoomChange
+        minimap.onZoomChange = function(self, ...)
+            if zoomOriginal then
+                zoomOriginal(self, ...)
+            end
+            desenharRota(self)
+            filtrarAndar(self)
+        end
     end
     desenharMapa(minimap)
 end
 
 local function desenharMapas()
-    for minimap in pairs(mapas) do
-        desenharMapa(minimap)
+    for id, d in pairs(mapas) do
+        if d.mapa:isDestroyed() then -- o widget destruido perde os campos (o numero): a entrada sai pela chave
+            mapas[id], rotaNoMapa[id] = nil, nil
+        else
+            desenharMapa(d.mapa)
+        end
     end
 end
 
--- ------------------------------------------------------------------ seta
+-- ------------------------------------------------------------------ rumo
 
 local function painelDoMapa()
     return modules.game_interface and modules.game_interface.getMapPanel and modules.game_interface.getMapPanel()
 end
 
--- Proximo ponto a mirar: segue as estradas e pontes (IrAndando.planejar) quando o alvo esta longe.
-local function mira(alvo, pos)
-    if dist(alvo, pos) <= 20 or not IrAndando.planejar then
-        return alvo
+-- O quadrado p esta na parte do mapa que o jogador ve, a pelo menos folga quadrados da beirada?
+local function naTela(p, pos, folga)
+    local area = painelDoMapa()
+    if not area or not p or not pos or p.z ~= pos.z then
+        return false
+    end
+    local vista = area:getVisibleDimension()
+    return math.abs(p.x - pos.x) <= math.floor(vista.width / 2) - folga and math.abs(p.y - pos.y) <= math.floor(vista.height / 2) - folga
+end
+
+local function chavePos(p)
+    return p.x .. ':' .. p.y .. ':' .. p.z
+end
+
+-- Em que ponto da rota o jogador esta (o mais perto dele, a frente do ultimo, ate 60 quadrados) e a distancia ate ele.
+local function andamentoDaRota(r, pos)
+    local melhor, menor = nil, nil
+    for i = math.max(1, r.feito), math.min(#r.pontos, r.feito + 60) do
+        local p = r.pontos[i]
+        if p.z == pos.z then
+            local d = dist(p, pos)
+            if not menor or d < menor then
+                melhor, menor = i, d
+            end
+        end
+    end
+    return melhor, menor
+end
+
+-- A rota do minimapa (secao "rota no minimapa"), se ela e para este alvo. A seta nos pes, o caminho do chao e o minimapa seguem
+-- todos ela (12/12/2026: a 25 quadrados da Fossa Velha o minimapa mostrava a rota para o sul e o chao e a seta iam para o norte,
+-- pela mira das estradas, que valia acima de 20 quadrados; a rota so usa as estradas acima de ROTA_PERTO).
+local function rotaDoAlvo(alvo)
+    local r = rotaMapa
+    if r and #r.pontos > 0 and r.alvo == alvo.t .. ':' .. chavePos(alvo) then
+        return r
+    end
+end
+
+-- Pontos de passagem de pos ate o alvo pelas estradas e pontes (IrAndando.planejar), guardados: refeitos quando o alvo muda ou,
+-- a cada REFAZER_MS, se o jogador andou mais de 16 quadrados. nil sem rota.
+local function pontosDaRota(alvo, pos)
+    if not IrAndando.planejar then
+        return nil
     end
     local agora = g_clock.millis()
     if not caminho or caminho.alvo.x ~= alvo.x or caminho.alvo.y ~= alvo.y or caminho.alvo.z ~= alvo.z
@@ -352,9 +746,11 @@ local function mira(alvo, pos)
         caminho = { alvo = alvo, hora = agora, pos = { x = pos.x, y = pos.y, z = pos.z }, pontos = IrAndando.planejar(pos, alvo) }
     end
     local pontos = caminho.pontos
-    if not pontos or #pontos == 0 then
-        return alvo
-    end
+    return pontos and #pontos > 0 and pontos or nil
+end
+
+-- Indice do ponto de passagem a mirar: o mais perto do jogador e, enquanto ele estiver perto (12), o seguinte.
+local function proximoPonto(pontos, pos)
     local k, menor = 1, nil
     for i, p in ipairs(pontos) do
         local d = dist(p, pos)
@@ -365,43 +761,483 @@ local function mira(alvo, pos)
     while k < #pontos and dist(pontos[k], pos) < 12 do
         k = k + 1
     end
-    return pontos[k]
+    return k
 end
 
-local function esconderSeta()
-    if seta then
-        seta:setVisible(false)
+-- Proximo ponto a mirar: com a rota do minimapa deste alvo, o ponto dela ROTA_VOLTA a frente do jogador (fora dela, o caminho do
+-- chao volta para ela); sem a rota, segue as estradas e pontes quando o alvo esta longe.
+local function mira(alvo, pos)
+    local r = rotaDoAlvo(alvo)
+    local i = r and andamentoDaRota(r, pos)
+    if i then
+        return r.pontos[math.min(#r.pontos, i + ROTA_VOLTA)]
+    end
+    if dist(alvo, pos) <= 20 then
+        return alvo
+    end
+    local pontos = pontosDaRota(alvo, pos)
+    return pontos and pontos[proximoPonto(pontos, pos)] or alvo
+end
+
+-- ------------------------------------------------------------------ caminho e destino desenhados no chao
+
+-- Alem da seta, o caminho ate o destino da missao seguida aparece no chao: uma setinha por quadrado, na direcao do passo seguinte.
+-- O destino ganha um anel no chao, um marcador em cima e o nome (NPC: so o anel; o icone e o nome dele ja estao na tela). Area de
+-- caca: o caminho termina onde entra nela, e a borda aparece em pontinhos em volta do jogador. Sao efeitos presos aos tiles,
+-- desenhados pelo motor junto com o chao: andam com o mapa sem tremer. Somem com o guia desligado (Ctrl+Shift+G).
+
+-- Directions do gamelib: 0 norte, 1 leste, 2 sul, 3 oeste, 4 nordeste, 5 sudeste, 6 sudoeste, 7 noroeste
+local PASSO = { [0] = { 0, -1 }, [1] = { 1, 0 }, [2] = { 0, 1 }, [3] = { -1, 0 }, [4] = { 1, -1 }, [5] = { 1, 1 }, [6] = { -1, 1 }, [7] = { -1, -1 } }
+-- quadro da setinha (0 norte, girando no sentido do relogio) pelo sentido do passo
+local QUADRO = { ['0:-1'] = 0, ['1:-1'] = 1, ['1:0'] = 2, ['1:1'] = 3, ['0:1'] = 4, ['-1:1'] = 5, ['-1:0'] = 6, ['-1:-1'] = 7 }
+
+local function quadroPara(de, para)
+    local sx = para.x > de.x and 1 or (para.x < de.x and -1 or 0)
+    local sy = para.y > de.y and 1 or (para.y < de.y and -1 or 0)
+    return QUADRO[sx .. ':' .. sy]
+end
+
+-- Poe e tira os efeitos presos aos tiles. lista = { { x, y, z, id } }. Tile que o mapa recriou (o jogador se afastou e voltou)
+-- ganha o efeito de novo; tile que ainda nao chegou ao cliente fica para a proxima conferencia.
+local function aplicarMarcas(lista)
+    local novas = {}
+    for _, m in ipairs(lista) do
+        novas[chavePos(m) .. ':' .. m.id] = m
+    end
+    for k, m in pairs(marcadas) do
+        if not novas[k] then
+            local tile = g_map.getTile({ x = m.x, y = m.y, z = m.z })
+            if tile then
+                tile:detachEffectById(m.id)
+            end
+        end
+    end
+    for _, m in pairs(novas) do
+        local tile = g_map.getTile({ x = m.x, y = m.y, z = m.z })
+        if tile and not tile:getAttachedEffectById(m.id) then
+            local e = g_attachedEffects.getById(m.id)
+            if e then
+                tile:attachEffect(e)
+            end
+        end
+    end
+    marcadas = novas
+end
+
+local function limparChao()
+    aplicarMarcas({})
+    rastro, rotuloAlvo = nil, nil
+    if rotulo then
+        rotulo:setVisible(false)
     end
 end
 
-local function atualizarSeta()
-    local area, pos, m = painelDoMapa(), posJogador(), missao(seguida)
-    if not seta or not area or not pos or not m or not botao or not botao:isOn() then
-        return esconderSeta()
+-- Passos de pos ate destino, no andar de pos: { { x, y, z, d } } (d = direcao do passo), ou nil. A busca passa por criaturas e
+-- por tiles que o cliente ainda nao viu (fora da tela); o teto baixo deixa a busca barata. Guarda ate limite passos (MAX_RASTRO).
+local function passosAte(pos, destino, teto, limite)
+    if destino.z ~= pos.z or (destino.x == pos.x and destino.y == pos.y) then
+        return nil
     end
+    local dirs, res = g_map.findPath(pos, { x = destino.x, y = destino.y, z = destino.z }, teto,
+        PathFindFlags.AllowNullTiles + PathFindFlags.AllowCreatures)
+    if res ~= PathFindResults.Ok or type(dirs) ~= 'table' or #dirs == 0 then
+        return nil
+    end
+    local out, x, y = {}, pos.x, pos.y
+    for _, d in ipairs(dirs) do
+        local s = PASSO[d]
+        if not s or #out > (limite or MAX_RASTRO) then
+            break
+        end
+        x, y = x + s[1], y + s[2]
+        out[#out + 1] = { x = x, y = y, z = pos.z, d = d }
+    end
+    return out
+end
+
+-- Para onde o caminho pode ir, na ordem: o destino e, se nao ha passagem ate ele (NPC atras do balcao, ponto em cima de uma mesa),
+-- os quadrados em volta. Area: dois pontos dentro dela, na reta do jogador ao centro, e o centro.
+local function metasPerto(alvo, destino, pos)
+    local lista = {}
+    if alvo.t == 'area' then
+        local dx, dy = pos.x - alvo.x, pos.y - alvo.y
+        local k = math.sqrt((dx / alvo.rx) ^ 2 + (dy / alvo.ry) ^ 2)
+        if k > 0 then
+            for _, f in ipairs({ 0.8, 0.5 }) do
+                lista[#lista + 1] = { x = math.floor(alvo.x + dx / k * f + 0.5), y = math.floor(alvo.y + dy / k * f + 0.5), z = alvo.z }
+            end
+        end
+        lista[#lista + 1] = alvo
+        return lista
+    end
+    lista[1] = destino
+    local viz = {}
+    for vx = -1, 1 do
+        for vy = -1, 1 do
+            if vx ~= 0 or vy ~= 0 then
+                viz[#viz + 1] = { x = destino.x + vx, y = destino.y + vy, z = destino.z }
+            end
+        end
+    end
+    table.sort(viz, function(a, b)
+        return dist(a, pos) < dist(b, pos)
+    end)
+    for _, v in ipairs(viz) do
+        lista[#lista + 1] = v
+    end
+    return lista
+end
+
+-- O caminho do chao fora da rota do minimapa: ate o ponto que a mira escolhe (o da rota por onde voltar a ela ou, sem rota e longe,
+-- o das estradas); perto e sem rota, as metas.
+local function metas(alvo, destino, pos)
+    local meta = mira(alvo, pos)
+    if meta ~= alvo then
+        return { meta }
+    end
+    return metasPerto(alvo, destino, pos)
+end
+
+-- O caminho do chao, guardado: andando por ele so corta os passos dados; refaz a cada REFAZ_CHAO_MS, logo que o jogador sai dele
+-- (no maximo a cada meio segundo) ou, sem passagem, so de tempos em tempos (busca sem caminho e a cara: vai ate o teto).
+local function caminhoDoChao(alvo, destino, pos)
+    -- na rota do minimapa deste alvo: o pedaco dela a frente do jogador, sem busca (NPC na tela, nao: ele anda pela vila e o
+    -- caminho vai ate onde ele esta agora)
+    local r = destino == alvo and rotaDoAlvo(alvo)
+    local i, d = nil, nil
+    if r then
+        i, d = andamentoDaRota(r, pos)
+    end
+    if i and d <= 1 then
+        rastro = nil
+        local out = {}
+        for k = d == 0 and i + 1 or i, math.min(#r.pontos, i + MAX_RASTRO) do
+            out[#out + 1] = r.pontos[k]
+        end
+        return out
+    end
+    local agora, chave = g_clock.millis(), alvo.t .. ':' .. chavePos(destino)
+    local r = rastro
+    if r and r.chave == chave then
+        local aqui = r.de.x == pos.x and r.de.y == pos.y and r.de.z == pos.z
+        if not aqui and r.passos then
+            for i, p in ipairs(r.passos) do
+                if p.x == pos.x and p.y == pos.y and p.z == pos.z then
+                    r.passos = { unpack(r.passos, i + 1) }
+                    r.de, aqui = { x = pos.x, y = pos.y, z = pos.z }, true
+                    break
+                end
+            end
+        end
+        local espera = r.passos and (aqui and REFAZ_CHAO_MS or 500) or (aqui and 4000 or 1500)
+        if agora - r.hora < espera then
+            return r.passos
+        end
+    end
+    local passos
+    for i, meta in ipairs(metas(alvo, destino, pos)) do
+        passos = passosAte(pos, meta, i == 1 and TETO_CHAO or TETO_VIZINHO)
+        if passos then
+            break
+        end
+    end
+    rastro = { chave = chave, de = { x = pos.x, y = pos.y, z = pos.z }, passos = passos, hora = agora }
+    return passos
+end
+
+-- O NPC da missao na tela (ele anda pela vila): a posicao dele agora, ou nil.
+local function npcNaTela(alvo, pos)
+    if alvo.z ~= pos.z or dist(alvo, pos) > 24 then
+        return nil
+    end
+    for _, c in ipairs(g_map.getSpectators(pos, false) or {}) do
+        local p = c:isNpc() and c:getName():lower() == alvo.nome:lower() and c:getPosition()
+        if p and dist(p, alvo) <= 8 then
+            return { x = p.x, y = p.y, z = p.z }
+        end
+    end
+end
+
+-- Borda da area de caca: um pontinho a cada ~2 quadrados da elipse, so os perto do jogador e so no chao em que se anda (a area e uma
+-- elipse; a caverna nao: na rocha o pontinho ficava solto). Tile que o cliente ainda nao viu entra quando aparecer.
+local function bordaDaArea(a, pos)
+    local out, vistos = {}, {}
+    local n = math.max(24, math.floor(math.pi * math.sqrt((a.rx * a.rx + a.ry * a.ry) / 2)))
+    for i = 0, n - 1 do
+        local ang = 2 * math.pi * i / n
+        local p = { x = math.floor(a.x + a.rx * math.cos(ang) + 0.5), y = math.floor(a.y + a.ry * math.sin(ang) + 0.5), z = a.z }
+        local k = chavePos(p)
+        if not vistos[k] and dist(p, pos) <= BORDA_RAIO then
+            vistos[k] = true
+            local tile = g_map.getTile(p)
+            if tile and tile:isWalkable(true) then
+                out[#out + 1] = p
+            end
+        end
+    end
+    return out
+end
+
+local function desenharChao()
+    local pos, m = posJogador(), missao(seguida)
+    if not pos or not m or not botao or not botao:isOn() then
+        return limparChao()
+    end
+    local t = m.tipo == 'principal' and 0 or 1
     local alvo, chegou = alvoAtual(m, pos)
-    if not alvo or chegou or (alvo.x == pos.x and alvo.y == pos.y) then
-        return esconderSeta()
+    local lista, destino = {}, nil
+    if alvo and not chegou and (not rotaMapa or rotaMapa.alvo ~= alvo.t .. ':' .. chavePos(alvo)) then
+        proximaRota = 0 -- alvo novo: a rota sai no proximo tique e o chao passa a segui-la
     end
-    local p = mira(alvo, pos)
+    if alvo then
+        destino = alvo.t == 'npc' and npcNaTela(alvo, pos) or alvo
+        if alvo.t == 'area' then
+            for _, b in ipairs(bordaDaArea(alvo, pos)) do
+                lista[#lista + 1] = { x = b.x, y = b.y, z = b.z, id = BORDA + t }
+            end
+        end
+        local entrada = nil -- area: o quadrado onde o caminho entra nela
+        if not chegou then
+            local passos = caminhoDoChao(alvo, destino, pos) or {}
+            for i, p in ipairs(passos) do
+                if i > MAX_RASTRO then
+                    break
+                end
+                if alvo.t == 'area' and dentro(alvo, p) then
+                    entrada = p
+                    break
+                elseif alvo.t ~= 'area' and p.x == destino.x and p.y == destino.y then
+                    break
+                end
+                -- o primeiro passo fica para a seta nos pes do boneco
+                local q = i > 1 and quadroPara(p, passos[i + 1] or destino)
+                if q then
+                    lista[#lista + 1] = { x = p.x, y = p.y, z = p.z, id = RASTRO + t * 8 + q }
+                end
+            end
+        end
+        if alvo.t == 'area' then
+            destino = entrada
+        end
+        if destino then
+            lista[#lista + 1] = { x = destino.x, y = destino.y, z = destino.z, id = DESTINO_CHAO + t }
+            if alvo.t ~= 'npc' then
+                lista[#lista + 1] = { x = destino.x, y = destino.y, z = destino.z, id = DESTINO_PINO + t }
+            end
+        end
+    end
+    aplicarMarcas(lista)
+    rotuloAlvo = destino and alvo.t ~= 'npc' and { x = destino.x, y = destino.y, z = destino.z, nome = alvo.nome, tipo = m.tipo } or nil
+end
+
+-- O nome do destino em cima do marcador, quando ele esta na tela. A cada tique: a tela anda com o jogador.
+local function posicionarRotulo()
+    if not rotulo then
+        return
+    end
+    local area, r = painelDoMapa(), rotuloAlvo
+    local ponto = area and r and naTela(r, posJogador(), 0) and area:getTilePoint({ x = r.x, y = r.y, z = r.z })
+    if not ponto or (ponto.x == 0 and ponto.y == 0) then
+        rotulo:setVisible(false)
+        return
+    end
+    if rotulo.nome ~= r.nome then
+        rotulo.nome = r.nome
+        rotulo:setText(r.nome)
+        local s = rotulo:getTextSize()
+        rotulo:setSize({ width = s.width + 14, height = s.height + 6 })
+    end
+    rotulo:setColor(r.tipo == 'principal' and '#ffe08a' or '#a8d6ff')
+    local vista = area:getVisibleDimension()
+    local tile = math.max(1, area:getWidth() / math.max(1, vista.width))
+    local y = math.floor(ponto.y - tile - rotulo:getHeight()) -- logo acima do marcador (o topo dele fica 0,94 quadrado acima)
+    rotulo:setPosition({ x = math.floor(ponto.x + tile / 2 - rotulo:getWidth() / 2), y = math.max(area:getY() + 2, y) })
+    rotulo:setVisible(true)
+end
+
+-- ------------------------------------------------------------------ rota no minimapa
+
+-- A rota inteira ate o destino da missao seguida, no minimapa e no mapa da Enciclopedia (desenharRota): pontinhos de quadrado em
+-- quadrado e um anel no fim. Perto (ate ROTA_PERTO), sai de uma busca so; longe, vai de ponto de passagem em ponto de passagem (os
+-- mesmos da mira: estradas e pontes), um trecho por busca, e o trecho sem passagem conhecida vai em reta. Area de caca: acaba onde
+-- entra nela. Andando pela rota, os pontinhos de tras somem; fora dela por um tempo, ela e refeita.
+
+-- Reta de a ate b, um quadrado por passo.
+local function reta(a, b)
+    local out, n = {}, dist(a, b)
+    for i = 1, n do
+        out[#out + 1] = { x = math.floor(a.x + (b.x - a.x) * i / n + 0.5), y = math.floor(a.y + (b.y - a.y) * i / n + 0.5), z = a.z }
+    end
+    return out
+end
+
+local function rotaAte(alvo, destino, pos)
+    local out, de = {}, { x = pos.x, y = pos.y, z = pos.z }
+    local function juntar(lista)
+        for _, p in ipairs(lista) do
+            out[#out + 1] = p
+        end
+        de = out[#out] or de
+    end
+    local pontos = dist(alvo, pos) > ROTA_PERTO and pontosDaRota(alvo, pos)
+    if pontos then
+        -- o ultimo ponto (o destino ou o ponto andavel mais perto dele) fica para o fim, com as metas
+        for i = proximoPonto(pontos, pos), #pontos - 1 do
+            local b = pontos[i]
+            if b.z == de.z and (b.x ~= de.x or b.y ~= de.y) then
+                juntar(passosAte(de, b, TETO_TRECHO, math.huge) or reta(de, b))
+            end
+        end
+    end
+    local feito = false
+    for i, meta in ipairs(metasPerto(alvo, destino, de)) do
+        if meta.z == de.z and meta.x == de.x and meta.y == de.y then
+            feito = true
+        else
+            local passos = passosAte(de, meta, i == 1 and TETO_ROTA or TETO_VIZINHO, math.huge)
+            if passos then
+                juntar(passos)
+                feito = true
+            end
+        end
+        if feito then
+            break
+        end
+    end
+    if not feito and destino.z == de.z then
+        juntar(reta(de, destino))
+    end
+    if alvo.t == 'area' then -- acaba no primeiro quadrado dentro da area
+        for i, p in ipairs(out) do
+            if dentro(alvo, p) then
+                local corte = {}
+                for j = 1, i do
+                    corte[j] = out[j]
+                end
+                return corte
+            end
+        end
+    end
+    return out
+end
+
+local function limparRota()
+    rotaMapa = nil
+    for id in pairs(rotaNoMapa) do
+        limparRotaDoId(id)
+    end
+end
+
+local function atualizarRota()
+    local pos, m = posJogador(), missao(seguida)
+    local alvo, chegou = nil, false
+    if pos and m and botao and botao:isOn() then
+        alvo, chegou = alvoAtual(m, pos)
+    end
+    if not alvo or chegou or (alvo.x == pos.x and alvo.y == pos.y and alvo.z == pos.z) then
+        if rotaMapa then
+            limparRota()
+        end
+        return
+    end
+    local agora, chave = g_clock.millis(), m.id .. ':' .. alvo.t .. ':' .. chavePos(alvo)
+    local r = rotaMapa
+    if r and r.chave == chave then
+        local i, d = andamentoDaRota(r, pos)
+        if i and d <= 2 then
+            r.fora = nil
+            if i > r.feito then
+                r.feito = i
+                apararRota()
+            end
+            return
+        end
+        -- fora da rota (desviando de um monstro, por exemplo): espera um pouco antes de refazer
+        r.fora = r.fora or agora
+        if agora - r.fora < ROTA_FORA_MS or agora - r.hora < (#r.pontos == 0 and ROTA_FALHA_MS or ROTA_REFAZ_MS) then
+            return
+        end
+    end
+    local destino = alvo.t == 'npc' and npcNaTela(alvo, pos) or alvo
+    rotaMapa = { chave = chave, alvo = alvo.t .. ':' .. chavePos(alvo), tipo = m.tipo, pontos = rotaAte(alvo, destino, pos), feito = 0,
+        hora = agora }
+    for id, d in pairs(mapas) do
+        if d.mapa:isDestroyed() then
+            mapas[id], rotaNoMapa[id] = nil, nil
+        else
+            desenharRota(d.mapa)
+        end
+    end
+end
+
+-- ------------------------------------------------------------------ seta nos pes do boneco
+
+-- A seta fica no chao, colada no boneco, do lado para onde ele deve andar, ate a chegada (antes, uma seta grande rodava em volta
+-- dele e sumia quando o destino aparecia na tela). E um efeito preso ao jogador: anda junto com ele, sem tremer. Aponta o passo
+-- PE_MIRA a frente no caminho do chao (que e a rota do minimapa quando o jogador esta nela); sem ele, na rota; sem os dois, a mira.
+
+local function tirarSetaPe()
+    local jogador = g_game.getLocalPlayer()
+    if setaPe and jogador then
+        jogador:detachEffectById(setaPe)
+    end
+    setaPe = nil
+end
+
+local function rumoDaSeta(alvo, pos)
+    local passos = rastro and rastro.passos
+    if passos and #passos > 0 then
+        -- o caminho e cortado a cada conferencia do chao: o jogador esta no comeco dele ou do lado do primeiro passo
+        local feito = 0
+        for i = 1, math.min(#passos, PE_MIRA + 2) do
+            local p = passos[i]
+            if p.x == pos.x and p.y == pos.y and p.z == pos.z then
+                feito = i
+                break
+            end
+        end
+        if feito > 0 or (passos[1].z == pos.z and dist(passos[1], pos) <= 1) then
+            return passos[math.min(#passos, feito + PE_MIRA)]
+        end
+    end
+    local r = rotaDoAlvo(alvo)
+    local i, d = nil, nil
+    if r then
+        i, d = andamentoDaRota(r, pos)
+    end
+    if i and d <= 1 then
+        return r.pontos[math.min(#r.pontos, i + PE_MIRA)]
+    end
+    return mira(alvo, pos)
+end
+
+local function atualizarSetaPe()
+    local jogador, pos, m = g_game.getLocalPlayer(), posJogador(), missao(seguida)
+    local alvo, chegou = nil, false
+    if jogador and pos and m and botao and botao:isOn() then
+        alvo, chegou = alvoAtual(m, pos)
+    end
+    if not alvo or chegou or (alvo.x == pos.x and alvo.y == pos.y and alvo.z == pos.z) then
+        return tirarSetaPe()
+    end
+    local p = rumoDaSeta(alvo, pos)
     local dx, dy = p.x - pos.x, p.y - pos.y
     if dx == 0 and dy == 0 then
         dx, dy = alvo.x - pos.x, alvo.y - pos.y
     end
-    local ang = math.atan2(dx, -dy)                       -- 0 = para cima, sentido do relogio
-    local quadro = math.floor(ang / (2 * math.pi) * 16 + 0.5) % 16
-    seta:setImageSource(IMG .. 'seta_' .. m.tipo)
-    seta:setImageClip({ x = quadro * 64, y = 0, width = 64, height = 64 })
-    local centro = area:getTilePoint(pos)
-    if not centro or (centro.x == 0 and centro.y == 0) then
-        return esconderSeta()
+    local quadro = math.floor(math.atan2(dx, -dy) / (2 * math.pi) * 8 + 0.5) % 8 -- 0 norte, sentido do relogio
+    local id = SETA_PE + (m.tipo == 'principal' and 0 or 8) + quadro
+    if setaPe ~= id then
+        tirarSetaPe()
     end
-    local vista = area:getVisibleDimension()
-    local tile = math.max(1, area:getWidth() / math.max(1, vista.width))
-    local cx, cy = centro.x + tile / 2, centro.y + tile / 2
-    seta:setPosition({ x = math.floor(cx + math.sin(ang) * RAIO_SETA - 32), y = math.floor(cy - math.cos(ang) * RAIO_SETA - 32) })
-    seta:getChildById('distancia'):setText(string.format('%s (%d)', alvo.nome, dist(alvo, pos)))
-    seta:setVisible(true)
+    -- volta tambem quando outro modulo limpa os efeitos do jogador
+    if not jogador:getAttachedEffectById(id) then
+        local e = g_attachedEffects.getById(id)
+        if e then
+            jogador:attachEffect(e)
+        end
+    end
+    setaPe = id
 end
 
 -- ------------------------------------------------------------------ painel
@@ -418,7 +1254,7 @@ end
 
 local function seguir(id)
     escolhida = id
-    caminho = nil
+    caminho, rastro, rotaMapa, proximaRota = nil, nil, nil, 0
     escolherSeguida()
     desenharMapas()
     atualizarPainel()
@@ -439,6 +1275,33 @@ local function lugarDe(m)
         end
     end
     return (nomes[1] or '') .. (#nomes > 1 and string.format(' (+%d)', #nomes - 1) or '')
+end
+
+-- Ao lado do botao da missao seguida: o destino de agora e quanto falta andar ate ele (era o texto embaixo da seta grande).
+local function atualizarDistancia()
+    local l, m, pos = linhaSeguida, missao(seguida), posJogador()
+    if not l or l:isDestroyed() or not m then
+        return
+    end
+    local alvo, chegou = nil, false
+    if pos then
+        alvo, chegou = alvoAtual(m, pos)
+    end
+    -- quanto falta andar: pela rota do minimapa (area de caca: ate a beirada dela); sem rota, em linha reta
+    local falta = nil
+    if alvo and not chegou then
+        local r = rotaDoAlvo(alvo)
+        local i, d = nil, nil
+        if r then
+            i, d = andamentoDaRota(r, pos)
+        end
+        falta = i and (#r.pontos - i + d) or dist(alvo, pos)
+    end
+    local texto = falta and string.format('%s (%d)', alvo.nome, falta) or lugarDe(m)
+    local lugar = l:getChildById('lugar')
+    if lugar:getText() ~= texto then
+        lugar:setText(texto)
+    end
 end
 
 -- Bloco do ato: nome, uma parte por ato (dourada = feito, clara = atual, apagada = por vir) e quantos faltam para deixar a ilha.
@@ -501,6 +1364,7 @@ function atualizarPainel()
     end
     local lista = painel:getChildById('lista')
     lista:destroyChildren()
+    linhaSeguida = nil
     lista:setVisible(not fechado)
     local ordem = {}
     for _, m in ipairs(dados.missoes) do
@@ -521,17 +1385,25 @@ function atualizarPainel()
         end
         local l = g_ui.createWidget('GuiaLinha', lista)
         l:setOn(m.id == seguida)
+        if m.id == seguida then
+            linhaSeguida = l
+        end
         l:getChildById('icone'):setImageSource(imagem(m))
         local titulo = l:getChildById('titulo')
         titulo:setText(m.titulo)
         titulo:setColor(m.tipo == 'principal' and '#ffe08a' or '#a8d6ff')
         -- clicar no nome da missao abre o Quest Log nela (pedido de 08/12/2026; m.quest = nome da quest no Quest Log)
         titulo:setPhantom(false)
-        titulo:setTooltip(tr('Abrir no Quest Log'))
+        -- as Cacadas (12/12/2026) abrem a janela delas
+        titulo:setTooltip(m.tarefa and tr('Abrir as Ca\231adas') or tr('Abrir no Quest Log'))
         titulo.onClick = function()
             seguir(m.id)
-            local ql = modules.game_questlog
-            if ql and ql.abrirEm then
+            local ql, cacadas = modules.game_questlog, modules.game_cacadas
+            if m.tarefa then
+                if cacadas and cacadas.abrir then
+                    cacadas.abrir()
+                end
+            elseif ql and ql.abrirEm then
                 ql.abrirEm(m.quest, m.titulo)
             end
         end
@@ -548,6 +1420,7 @@ function atualizarPainel()
         end
     end
     painel:setVisible(g_game.isOnline() and (#dados.missoes > 0 or infoAto ~= nil) and botao ~= nil and botao:isOn())
+    atualizarDistancia()
     scheduleEvent(ajustarAltura, 1)
     ajustarAltura()
 end
@@ -565,7 +1438,9 @@ function alternar()
     g_settings.set(CHAVE_VER, ver)
     atualizarPainel()
     if not ver then
-        esconderSeta()
+        tirarSetaPe()
+        limparChao()
+        limparRota()
     end
 end
 
@@ -621,8 +1496,9 @@ local function aoReceber(protocolo, opcode, d)
         return
     end
     d.saidas = type(d.saidas) == 'table' and d.saidas or {}
+    d.bocas = type(d.bocas) == 'table' and d.bocas or {}
     dados = d
-    caminho = nil
+    caminho, rastro = nil, nil
     escolherSeguida()
     desenharMapas()
     atualizarPainel()
@@ -633,22 +1509,33 @@ local function aoTique()
         return
     end
     atualizarIconesNpc()
-    atualizarSeta()
+    local agora = g_clock.millis()
+    if agora >= proximaRota then -- antes do chao: ele segue a rota
+        proximaRota = agora + ROTA_MS
+        atualizarRota()
+        atualizarDistancia()
+    end
+    if agora >= proximoChao then
+        proximoChao = agora + CHAO_MS
+        desenharChao()
+    end
+    atualizarSetaPe()
+    posicionarRotulo()
 end
 
 local function aoEntrar()
     local area = painelDoMapa()
-    if not seta and area then
-        seta = g_ui.createWidget('GuiaSeta', area)
+    if not rotulo and area then
+        rotulo = g_ui.createWidget('GuiaDestino', area)
     end
     colocarPainel()
     atualizarPainel()
     relogio = relogio or cycleEvent(aoTique, 80)
-    -- ao reconectar com o personagem ainda online o servidor nao manda o estado sozinho
+    -- ao reconectar com o personagem ainda online o servidor nao manda o estado sozinho. "2": entende missao sem NPC (as Cacadas)
     scheduleEvent(function()
         local protocolo = g_game.getProtocolGame()
         if g_game.isOnline() and protocolo then
-            protocolo:sendExtendedOpcode(OPCODE, '1 pedir')
+            protocolo:sendExtendedOpcode(OPCODE, '2 pedir')
         end
     end, 1500)
 end
@@ -661,7 +1548,9 @@ local function aoSair()
         relogio = nil
     end
     limparIconesNpc()
-    esconderSeta()
+    tirarSetaPe()
+    limparChao()
+    limparRota()
     esconderConcluida()
     desenharMapas()
     if painel then
@@ -670,6 +1559,7 @@ local function aoSair()
 end
 
 function init()
+    contaMapas = math.max(contaMapas, g_clock.millis())
     g_ui.importStyle('guiamissoes')
     registrarEfeitos()
     painel = g_ui.createWidget('GuiaPainel', rootWidget)
@@ -710,16 +1600,17 @@ function terminate()
     g_keyboard.unbindKeyDown('Ctrl+Shift+G')
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     aoSair()
-    for minimap in pairs(mapas) do
-        if not minimap:isDestroyed() then
-            limparMapa(minimap)
+    for _, d in pairs(mapas) do
+        if not d.mapa:isDestroyed() then
+            limparMapa(d.mapa)
+            limparRotaDoMapa(d.mapa)
         end
     end
-    mapas = {}
-    for _, w in ipairs({ painel, botao, seta, concluida }) do
+    mapas, rotaNoMapa = {}, {}
+    for _, w in ipairs({ painel, botao, concluida, rotulo }) do
         if w and not w:isDestroyed() then
             w:destroy()
         end
     end
-    painel, botao, seta, concluida = nil, nil, nil, nil
+    painel, botao, concluida, rotulo = nil, nil, nil, nil
 end

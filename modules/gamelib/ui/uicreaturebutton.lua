@@ -42,6 +42,19 @@ table.insert(LifeBarColors, {
     color = '#850C0C'
 })
 
+-- O motor de 12/12/2026 manda o nivel no fim do nome dos monstros ("Colhedor Lv 10"), e a lista de batalha e estreita:
+-- o fim de um nome comprido ficava cortado, e o que sumia era justamente o nivel. Quando o nome nao cabe, a especie e
+-- encurtada com "..." e o " Lv N" fica inteiro ("Clerigo Dos Colh... Lv 13"). Nome sem nivel (jogador, NPC) so ganha o "...".
+local SUFIXO_NIVEL = '^(.-)( Lv %d+)$'
+local RETICENCIAS = '...'
+local FOLGA_DIREITA = 2 -- px livres entre o fim do nome e a borda direita do botao
+local LARGURA_ICONE = 15 -- cada iconsMonsterSlot: 11 px mais 4 de margem
+
+local function encurtado(especie, letras, sufixo)
+    local inicio = especie:sub(1, letras):gsub('%s+$', '')
+    return inicio .. RETICENCIAS .. sufixo
+end
+
 function UICreatureButton.create()
     local button = UICreatureButton.internalCreate()
     button:setFocusable(false)
@@ -75,7 +88,8 @@ function UICreatureButton:setup(creature, onlyOutfit)
     local labelWidget = self:getChildById('label')
     --local lifeBarWidget = self:getChildById('lifeBar')
 
-    labelWidget:setText(creature:getName())
+    self.nomeInteiro = creature:getName()
+    labelWidget:setText(self.nomeInteiro)
     if onlyOutfit == true then
         creatureWidget:setOutfit(creature:getOutfit())
     else
@@ -85,9 +99,64 @@ function UICreatureButton:setup(creature, onlyOutfit)
     self:setId('CreatureButton_' .. creature:getName():gsub('%s', '_'))
     self:setLifeBarPercent(creature:getHealthPercent())
 
+    -- caveira e emblema mudam onde o nome comeca; o nome e ajustado uma vez so, no fim
+    self.montando = true
     self:updateSkull(creature:getSkull())
     self:updateEmblem(creature:getEmblem())
     self:updateIcons(creature:getIcons())
+    self.montando = false
+    self:ajustarNome()
+end
+
+-- Largura que o nome pode ocupar: do comeco do label ate a borda direita do botao, menos os icones de monstro.
+function UICreatureButton:larguraDoNome()
+    local label = self:getChildById('label')
+    local direita = self:getX() + self:getWidth() - FOLGA_DIREITA
+    local creature = self.creature
+    if creature and creature:isMonster() then
+        local icones = creature:getIcons()
+        if icones and #icones > 0 then
+            direita = direita - math.min(#icones, 3) * LARGURA_ICONE
+        end
+    end
+    return direita - label:getX()
+end
+
+-- Escreve o nome inteiro e, se nao couber, procura (busca binaria) quantas letras da especie cabem antes do "..." e do nivel.
+function UICreatureButton:ajustarNome()
+    local nome = self.nomeInteiro
+    local label = self:getChildById('label')
+    if not nome or not label then
+        return
+    end
+    label:setText(nome)
+    local largura = self:larguraDoNome()
+    if largura <= 0 or label:getWidth() <= largura then
+        return
+    end
+    local especie, sufixo = nome:match(SUFIXO_NIVEL)
+    if not especie then
+        especie, sufixo = nome, ''
+    end
+    local letras, menor, maior = 0, 1, #especie - 1
+    while menor <= maior do
+        local meio = math.floor((menor + maior) / 2)
+        label:setText(encurtado(especie, meio, sufixo))
+        if label:getWidth() <= largura then
+            letras, menor = meio, meio + 1
+        else
+            maior = meio - 1
+        end
+    end
+    label:setText(encurtado(especie, letras, sufixo))
+end
+
+-- O botao so ganha a largura certa quando entra na lista, e ela muda se a janela for para um painel de outra largura.
+-- O motor chama com (novo, antigo).
+function UICreatureButton:onGeometryChange(newRect, oldRect)
+    if newRect.width ~= oldRect.width then
+        self:ajustarNome()
+    end
 end
 
 function UICreatureButton:update()
@@ -130,6 +199,9 @@ function UICreatureButton:updateSkull(skullId)
             labelWidget:setMarginLeft(2)
         end
     end
+    if not self.montando then
+        self:ajustarNome()
+    end
 end
 
 function UICreatureButton:updateEmblem(emblemId)
@@ -152,6 +224,9 @@ function UICreatureButton:updateEmblem(emblemId)
         if self.creature:getSkull() == SkullNone then
             labelWidget:setMarginLeft(2)
         end
+    end
+    if not self.montando then
+        self:ajustarNome()
     end
 end
 
@@ -193,6 +268,7 @@ function UICreatureButton:updateIcons(icons)
 end
 
 function UICreatureButton:resetState()
+    self.nomeInteiro = nil
     self.isHovered = false
     self.isTarget = false
     self.isFollowed = false

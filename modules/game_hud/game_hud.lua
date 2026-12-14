@@ -26,6 +26,7 @@ local BOTOES = {
     { id = 'hudPersonagem',       icone = 'personagem' },
     { id = 'inventarioButton',    icone = 'inventario' },
     { id = 'battleButton',        icone = 'batalha' },
+    { id = 'fusionHelperButton',  icone = 'helper' },     -- Fusion Helper (game_fusionhelper): abre os slots do auto ataque
     { id = 'fusionLiveButton',    icone = 'live' },
     { id = 'questLogButton',      icone = 'missoes' },
     { id = 'analyzerButton',      icone = 'analisador' },
