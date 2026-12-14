@@ -119,15 +119,6 @@
    "ir": "mata_ilha"
   },
   {
-   "nome": "Ruinas da Ilha (18-32)",
-   "x": 424,
-   "y": 4723,
-   "z": 7,
-   "tipo": "caca",
-   "zoom": -1,
-   "ir": "ruinas_ilha"
-  },
-  {
    "nome": "Antigo Pomar (25-50)",
    "x": 318,
    "y": 4838,
