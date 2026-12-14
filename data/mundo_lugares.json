@@ -254,6 +254,33 @@
    "ir": "cinzas_terreno"
   },
   {
+   "nome": "Pedreira do Portao",
+   "x": 2133,
+   "y": 4161,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt01_cinzas"
+  },
+  {
+   "nome": "Galeria Velha",
+   "x": 2359,
+   "y": 3943,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt02_cinzas"
+  },
+  {
+   "nome": "Garganta das Cinzas",
+   "x": 2139,
+   "y": 3901,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_caverna"
+  },
+  {
    "nome": "Campos Esquecidos",
    "x": 2015,
    "y": 4532,
@@ -576,6 +603,33 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "aurora_terreno"
+  },
+  {
+   "nome": "Pedreira do Portao",
+   "x": 4013,
+   "y": 3935,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt01_aurora"
+  },
+  {
+   "nome": "Galeria Velha",
+   "x": 4292,
+   "y": 4151,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt02_aurora"
+  },
+  {
+   "nome": "Raizes da Aurora",
+   "x": 4290,
+   "y": 3881,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_caverna"
   },
   {
    "nome": "Campos Esquecidos",
@@ -902,6 +956,33 @@
    "ir": "ruptura_terreno"
   },
   {
+   "nome": "Pedreira do Portao",
+   "x": 4270,
+   "y": 5403,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt01_ruptura"
+  },
+  {
+   "nome": "Galeria Velha",
+   "x": 4026,
+   "y": 5629,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt02_ruptura"
+  },
+  {
+   "nome": "Fenda dos Montes",
+   "x": 4265,
+   "y": 5726,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "ruptura_caverna"
+  },
+  {
    "nome": "Campos Esquecidos",
    "x": 4387,
    "y": 5024,
@@ -1224,6 +1305,33 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "nucleo_terreno"
+  },
+  {
+   "nome": "Pedreira do Portao",
+   "x": 2386,
+   "y": 5595,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt01_nucleo"
+  },
+  {
+   "nome": "Galeria Velha",
+   "x": 2099,
+   "y": 5428,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt02_nucleo"
+  },
+  {
+   "nome": "Claustros Soterrados",
+   "x": 2072,
+   "y": 5668,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nucleo_caverna"
   },
   {
    "nome": "Campos Esquecidos",
@@ -1550,6 +1658,51 @@
    "ir": "oeste_norte"
   },
   {
+   "nome": "Cais da Vila do Oeste",
+   "x": 1534,
+   "y": 4682,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cais_oeste"
+  },
+  {
+   "nome": "Colinas da Costa",
+   "x": 1719,
+   "y": 4301,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt03_cinzas"
+  },
+  {
+   "nome": "Brejo da Vila",
+   "x": 1683,
+   "y": 4745,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt05_cinzas"
+  },
+  {
+   "nome": "Floresta da Costa",
+   "x": 1722,
+   "y": 5245,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt04_nucleo"
+  },
+  {
+   "nome": "Gruta da Vila",
+   "x": 1664,
+   "y": 4932,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt06_nucleo"
+  },
+  {
    "nome": "Oeste Sul",
    "x": 1693,
    "y": 5264,
@@ -1611,6 +1764,51 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "norte_leste"
+  },
+  {
+   "nome": "Cais da Vila do Norte",
+   "x": 3376,
+   "y": 3505,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cais_norte"
+  },
+  {
+   "nome": "Floresta da Costa",
+   "x": 2606,
+   "y": 3634,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt04_cinzas"
+  },
+  {
+   "nome": "Gruta da Vila",
+   "x": 3005,
+   "y": 3598,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt06_cinzas"
+  },
+  {
+   "nome": "Colinas da Costa",
+   "x": 3817,
+   "y": 3643,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt03_aurora"
+  },
+  {
+   "nome": "Brejo da Vila",
+   "x": 3265,
+   "y": 3610,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt05_aurora"
   },
   {
    "nome": "Norte Oeste",
@@ -1676,6 +1874,51 @@
    "ir": "leste_sul"
   },
   {
+   "nome": "Cais da Vila do Leste",
+   "x": 4866,
+   "y": 4913,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cais_leste"
+  },
+  {
+   "nome": "Floresta da Costa",
+   "x": 4683,
+   "y": 4290,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt04_aurora"
+  },
+  {
+   "nome": "Gruta da Vila",
+   "x": 4739,
+   "y": 4607,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt06_aurora"
+  },
+  {
+   "nome": "Colinas da Costa",
+   "x": 4698,
+   "y": 5157,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt03_ruptura"
+  },
+  {
+   "nome": "Brejo da Vila",
+   "x": 4724,
+   "y": 4795,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt05_ruptura"
+  },
+  {
    "nome": "Leste Norte",
    "x": 4725,
    "y": 4342,
@@ -1737,6 +1980,51 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "sul_oeste"
+  },
+  {
+   "nome": "Cais da Vila do Sul",
+   "x": 3008,
+   "y": 6088,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cais_sul"
+  },
+  {
+   "nome": "Floresta da Costa",
+   "x": 3785,
+   "y": 5898,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt04_ruptura"
+  },
+  {
+   "nome": "Gruta da Vila",
+   "x": 3383,
+   "y": 5955,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt06_ruptura"
+  },
+  {
+   "nome": "Colinas da Costa",
+   "x": 2579,
+   "y": 5892,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt03_nucleo"
+  },
+  {
+   "nome": "Brejo da Vila",
+   "x": 3125,
+   "y": 5938,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "hunt05_nucleo"
   },
   {
    "nome": "Sul Leste",
