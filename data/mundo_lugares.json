@@ -110,15 +110,6 @@
    "ir": "inicial"
   },
   {
-   "nome": "Trilha do Cais (1-12)",
-   "x": 385,
-   "y": 4845,
-   "z": 7,
-   "tipo": "caca",
-   "zoom": -1,
-   "ir": "trilha_cais"
-  },
-  {
    "nome": "Caverna das Ruinas (18-32)",
    "x": 390,
    "y": 4730,
