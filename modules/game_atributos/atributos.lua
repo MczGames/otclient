@@ -164,6 +164,8 @@ local function linhas(player)
             { 'Resistência a controle', srv(d.resistencia_controle, function(v) return milhar(math.floor(v + 0.5)) end),
               tr('Encurta a lentidão, a imobilização e o atordoamento que você sofre de jogadores: dura 100 / (100 + resistência).') },
             { 'Proteção', srv(d.protecao, function(v) return sinal(v, '%') end), tr('Reduz o dano recebido de todos os tipos.') },
+            { 'Chance de bloqueio', srv(d.bloqueio, function(v) return sinal(v, '%') end),
+              tr('Do escudo ou do livro defensivo: chance de zerar um ataque básico recebido (golpe de arma, flecha, cajado ou o ataque físico de um monstro). Magia nunca é bloqueada.') },
         } },
         { 'Utilidade', {
             { 'Velocidade', milhar(player:getSpeed()) },
