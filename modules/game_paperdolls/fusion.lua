@@ -17,7 +17,7 @@ local JUNTAR_MS = 150 -- quem aparece nesse intervalo vai num pedido so
 -- (draw_order do ZIP de camadas): pernas, botas, peito, arma, escudo/livro, cabeca (a menor e desenhada primeiro).
 -- No corpo so aparecem os seis slots (capacete, armadura, calcas, botas, arma e escudo); qual camada cada jogador veste
 -- vem do servidor (Paperdoll.BASES no lib/core/paperdoll.lua do datapack). Camadas do paperdoll: outfits 253-255 e 400-499
--- (masculino 251: 253-255 e 400-419; feminino 252: 420-442).
+-- (masculino 251: 253-255 e 400-419; feminino 252: 420-442) e, por serie, 1000-1954 (Paperdoll.SERIES).
 local PERNAS, BOTAS, PEITO, ARMA, ESCUDO, CABECA = 1, 2, 3, 4, 5, 6
 local CAMADAS = {
     [400] = { nome = 'Pernas de placas', priority = PERNAS },
@@ -43,6 +43,32 @@ local CAMADAS = {
     [253] = { nome = 'Elmo de aco', priority = CABECA },
     [402] = { nome = 'Capuz de couro', priority = CABECA },
     [406] = { nome = 'Capuz de tecido', priority = CABECA },
+    -- camada por serie (16/12/2026): placas, espada e escudo do T2 no 251, o mesmo desenho nas quatro series do T2
+    -- (Paperdoll.SERIES no lib/core/paperdoll.lua do datapack; ids de tools/assets/equipamentos_tiers/ids_camadas.json)
+    [1250] = { nome = 'Pernas de placas T2 ruinas', priority = PERNAS },
+    [1251] = { nome = 'Pernas de placas T2 jardim', priority = PERNAS },
+    [1252] = { nome = 'Pernas de placas T2 centelha', priority = PERNAS },
+    [1253] = { nome = 'Pernas de placas T2 vesper', priority = PERNAS },
+    [1269] = { nome = 'Botas de placas T2 ruinas', priority = BOTAS },
+    [1270] = { nome = 'Botas de placas T2 jardim', priority = BOTAS },
+    [1271] = { nome = 'Botas de placas T2 centelha', priority = BOTAS },
+    [1272] = { nome = 'Botas de placas T2 vesper', priority = BOTAS },
+    [1231] = { nome = 'Peitoral de aco T2 ruinas', priority = PEITO },
+    [1232] = { nome = 'Peitoral de aco T2 jardim', priority = PEITO },
+    [1233] = { nome = 'Peitoral de aco T2 centelha', priority = PEITO },
+    [1234] = { nome = 'Peitoral de aco T2 vesper', priority = PEITO },
+    [1003] = { nome = 'Espada T2 ruinas', priority = ARMA },
+    [1004] = { nome = 'Espada T2 jardim', priority = ARMA },
+    [1005] = { nome = 'Espada T2 centelha', priority = ARMA },
+    [1006] = { nome = 'Espada T2 vesper', priority = ARMA },
+    [1174] = { nome = 'Escudo T2 ruinas', priority = ESCUDO },
+    [1175] = { nome = 'Escudo T2 jardim', priority = ESCUDO },
+    [1176] = { nome = 'Escudo T2 centelha', priority = ESCUDO },
+    [1177] = { nome = 'Escudo T2 vesper', priority = ESCUDO },
+    [1212] = { nome = 'Elmo de aco T2 ruinas', priority = CABECA },
+    [1213] = { nome = 'Elmo de aco T2 jardim', priority = CABECA },
+    [1214] = { nome = 'Elmo de aco T2 centelha', priority = CABECA },
+    [1215] = { nome = 'Elmo de aco T2 vesper', priority = CABECA },
     -- corpo feminino (252): as mesmas pecas, desenhadas sobre ele
     [422] = { nome = 'Pernas de placas (F)', priority = PERNAS },
     [426] = { nome = 'Calca de couro (F)', priority = PERNAS },
