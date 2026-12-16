@@ -93,24 +93,13 @@ for id, c in pairs(CAMADAS) do
     })
 end
 
--- Cor por tier (Robson, 09/12/2026): do tier 2 ao 8 a camada pega o tom e a saturacao da cor do tier, a mesma do fundo do item
--- no inventario (game_inventario/visual.lua), e guarda a luz e a sombra do desenho; o tier 1 fica com o desenho original. A luz
--- da peca vira L * ganho + soma (prata e ouro mais claros, vermelho e verde mais fundos); FORCA_COR guarda um pouco do desenho.
--- Um shader por tier (a camada so tem um shader), criado aqui e fora do menu de shaders. docs/paperdoll.md do mmo-jjk.
--- Reflexo (Robson, 09/12/2026): do tier 5 ao 8 uma faixa de luz corre pela peca; `reflexo` e a forca e `passadas`, quantas
--- vezes ela passa a cada VOLTA_REFLEXO segundos (T5 devagar, T8 tres vezes).
+-- Sem cor por tier (Robson, 16/12/2026): cada item equipavel tera desenho proprio no personagem, entao a camada fica com o
+-- desenho original em qualquer tier (antes, de 09/12, a camada pegava a cor do tier com um shader e um reflexo do T5 ao T8).
+-- TIERS vazio = nenhum shader de tier; o shader abaixo continua para a tinta dos cosmeticos. docs/paperdoll.md do mmo-jjk.
 local FORCA_COR = 0.9
 local VOLTA_REFLEXO = 3.36
 local ESPACO_REFLEXO = 240 -- px de tela entre duas faixas (a faixa fica sobre o boneco quase metade do tempo)
-local TIERS = {
-    [2] = { cor = '#8a6a45', ganho = 1.0, soma = 0.0 }, -- Reconstrucao: marrom
-    [3] = { cor = '#38954a', ganho = 0.9, soma = 0.0 }, -- Despertar: verde
-    [4] = { cor = '#487db5', ganho = 0.95, soma = 0.0 }, -- Ressonancia: azul
-    [5] = { cor = '#d9d9d9', ganho = 0.75, soma = 0.3, reflexo = 0.45, passadas = 1 }, -- Veios da Ruptura: prata
-    [6] = { cor = '#c68a36', ganho = 0.95, soma = 0.08, reflexo = 0.55, passadas = 2 }, -- Fendas da Ruptura: laranja
-    [7] = { cor = '#c6ac42', ganho = 0.85, soma = 0.22, reflexo = 0.7, passadas = 2 }, -- Limiar do Nucleo: dourado
-    [8] = { cor = '#b52e35', ganho = 0.8, soma = -0.02, reflexo = 0.8, passadas = 3 }, -- Legado Primordial: vermelho
-}
+local TIERS = {}
 
 local SHADER = [[
 uniform sampler2D u_Tex0;
@@ -208,13 +197,13 @@ local function pintarTinta(pd, tinta)
     table.insert(tintaPendentes[tinta], pd)
 end
 
--- tier: numero (1 = desenho original, 2-8 = cor do tier) ou a tinta de um cosmetico ("c:...").
+-- tier: numero (sempre o desenho original desde 16/12/2026) ou a tinta de um cosmetico ("c:...").
 local function pintar(pd, tier)
     if type(tier) == 'string' and tier:sub(1, 2) == 'c:' then
         pintarTinta(pd, tier)
         return
     end
-    pd:setShader(shaderNome[tonumber(tier) or 1] or '') -- sem shader = desenho original (tier 1)
+    pd:setShader('') -- sem shader = desenho original, em qualquer tier
 end
 
 -- Tier que veio do servidor: numero, ou a tinta de um cosmetico.
