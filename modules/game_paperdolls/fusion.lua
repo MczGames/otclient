@@ -69,6 +69,22 @@ local CAMADAS = {
     [428] = { nome = 'Capuz de tecido (F)', priority = CABECA },
 }
 
+-- Camadas por serie (16/12/2026): cada tipo tem uma camada por serie (series.lua, gerado pelo
+-- tools/assets/equipamentos_tiers/instalar.py do mmo-jjk). A prioridade e a do tipo.
+local PRIORIDADE_DO_TIPO = {
+    espada = ARMA, montante = ARMA, lanca = ARMA, arco = ARMA, besta = ARMA, varinha = ARMA, cajado = ARMA, cetro = ARMA,
+    baculo = ARMA, escudo = ESCUDO, livro = ESCUDO,
+}
+for _, m in ipairs({ 'placas', 'couro', 'tecido' }) do
+    PRIORIDADE_DO_TIPO[m .. '_cabeca'], PRIORIDADE_DO_TIPO[m .. '_peito'] = CABECA, PEITO
+    PRIORIDADE_DO_TIPO[m .. '_pernas'], PRIORIDADE_DO_TIPO[m .. '_pes'] = PERNAS, BOTAS
+end
+for id, tipo in pairs(CAMADAS_SERIES or {}) do
+    if PRIORIDADE_DO_TIPO[tipo] then
+        CAMADAS[id] = { nome = tipo .. ' ' .. id, priority = PRIORIDADE_DO_TIPO[tipo] }
+    end
+end
+
 -- Montado (10/12/2026): padrao da cintura para baixo. A MONTARIA ja traz as pernas do piloto, de calca e bota marrons de
 -- montaria, e o corpo base entra da cintura para cima, na altura da sela, no desenho da pose montada dele. Por isso as
 -- camadas de calca e de bota nao aparecem montado, e as outras (cabeca, peito, arma, escudo) usam a pose montada delas (o z 1

@@ -3,7 +3,7 @@ Module
   description: Attached Paperdolls System
   author: Mehah
   website:
-  scripts: [lib, setup, fusion]
+  scripts: [lib, setup, series, fusion]
   sandboxed: true
   @onLoad: controller:init()
   @onUnload: controller:terminate()
