@@ -507,7 +507,7 @@ UIWidget
       cross: true
       color: black
       zoom: 1
-      min-zoom: -5
+      min-zoom: -2
       max-zoom: 5
 
     // FusionTsu: barra de botoes (andar, centralizar, buscar coordenada, zoom) e a coordenada exata embaixo
