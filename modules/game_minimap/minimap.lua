@@ -408,6 +408,13 @@ local function margensPz(minimap)
     local cam = minimap:getCameraPosition()
     local escala = cam and pixelsPorTile(minimap, cam) or 1
     local antes, depois = math.floor(escala / 2), math.max(0, math.ceil(escala / 2) - 1)
+    -- So refaz quando a escala muda: cada setMargin refaz o layout do mapa inteiro (com 252 linhas, uns 90 ms), e o mapa da
+    -- Enciclopedia chama isto a cada passo da camera ao arrastar.
+    local chave = antes .. ':' .. depois .. ':' .. #(minimap.linhasPz or {})
+    if minimap.pzMargens == chave then
+        return
+    end
+    minimap.pzMargens = chave
     for _, w in ipairs(minimap.linhasPz or {}) do
         w:setMarginLeft(-antes)
         w:setMarginTop(-antes)
