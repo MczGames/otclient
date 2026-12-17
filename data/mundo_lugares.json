@@ -596,6 +596,51 @@
    "ir": "aurora_caverna"
   },
   {
+   "nome": "Galerias Sombrias de Lyrael",
+   "x": 4532,
+   "y": 3829,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_galerias_sombrias"
+  },
+  {
+   "nome": "Gruta do Mar do Norte",
+   "x": 4498,
+   "y": 3714,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_gruta_norte"
+  },
+  {
+   "nome": "Gruta das Conchas",
+   "x": 4580,
+   "y": 3754,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_gruta_nordeste"
+  },
+  {
+   "nome": "Gruta da Mare Leste",
+   "x": 4664,
+   "y": 3857,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_gruta_leste"
+  },
+  {
+   "nome": "Floresta Elfica de Lyrael",
+   "x": 4564,
+   "y": 3823,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_floresta_elfica"
+  },
+  {
    "nome": "Campos Esquecidos",
    "x": 3515,
    "y": 3865,
