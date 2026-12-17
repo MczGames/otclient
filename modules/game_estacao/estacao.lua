@@ -1,8 +1,8 @@
 -- Janela das estacoes de fabricacao: consumiveis (M1) e refino e fabricacao de equipamento (M2 da economia dos jogadores). Quem
 -- decide e o servidor (datapack lib/economia/servicos/estacao.lua, opcode estendido 135 v1, docs/protocolo.md do mmo-jjk): o
 -- cliente so mostra as receitas e pede. Servidor -> cliente: "estado" (as receitas de um tier, com o encantamento escolhido) e
--- "recusa" e "ficha" (o que sai da receita: nivel, classe, atributos...). Cliente -> servidor: "1 abrir [tier] [encantamento]",
--- "1 fabricar <receita> <vezes> [encantamento]", "1 ver <receita> [encantamento]" e, na estacao de guilda,
+-- "recusa" e "ficha" (o que sai da receita: nivel, classe, atributos...). Cliente -> servidor: "1 abrir [tier] [encantamento] [estacao]"
+-- (a estacao da janela: sem ela o servidor abre a mais perto), "1 fabricar <receita> <vezes> [encantamento]", "1 ver <receita> [encantamento]" e, na estacao de guilda,
 -- "1 gestao <alimentar|taxa|acesso> [valor] [tier] [encantamento]". Abre ao usar a estacao no mapa (ou um tile da base dela);
 -- fecha sozinha ao se afastar.
 -- Aba Encantar (pedido do Robson de 09/12/2026): "1 pecas <estacao>" pede as pecas do inventario que a estacao encanta (resposta
@@ -228,7 +228,7 @@ local function pintarAbas()
         b:setText('T' .. t)
         b:setOn(modo == 'receitas' and t == dados.tier)
         b.onClick = function()
-            enviar(string.format('abrir %d %d', t, tonumber(dados.enc) or 0))
+            enviar(string.format('abrir %d %d %s', t, tonumber(dados.enc) or 0, tostring(dados.estacao)))
         end
     end
     if dados.encanta then
@@ -252,7 +252,7 @@ local function pintarAbas()
         b:setWidth(k == 1 and 110 or 64)
         b:setOn(k - 1 == (tonumber(dados.enc) or 0))
         b.onClick = function()
-            enviar(string.format('abrir %d %d', tonumber(dados.tier) or 1, k - 1))
+            enviar(string.format('abrir %d %d %s', tonumber(dados.tier) or 1, k - 1, tostring(dados.estacao)))
         end
     end
 end
