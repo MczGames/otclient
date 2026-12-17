@@ -76,9 +76,7 @@ local function separarNomes(minimapWidget)
     local nomes = {}
     for i, w in ipairs(minimapWidget.alternatives or {}) do
         if w.nome then
-            if w:getMarginTop() ~= 0 then
-                w:setMarginTop(0)
-            end
+            -- a margem so muda no fim, e so quando o lugar do nome muda: cada setMargin refaz o layout do mapa inteiro
             if w:isExplicitlyVisible() and w.pos.z == cam.z then -- de outro andar o nome nao tem ponto no mapa
                 local p = minimapWidget:getTilePoint(w.pos)
                 if p.x > area.x - 200 and p.x < area.x + area.width + 200 and p.y > area.y - 100 and
@@ -115,8 +113,9 @@ local function separarNomes(minimapWidget)
         end
         if achou then
             postos[#postos + 1] = achou
-            if achou[5] ~= 0 then
-                n.w:setMarginTop(achou[5])
+            local margem = math.floor(achou[5] + 0.5)
+            if n.w:getMarginTop() ~= margem then
+                n.w:setMarginTop(margem)
             end
         else
             n.w:hide()
@@ -262,7 +261,10 @@ local function criarNomesDoMundo(minimapWidget)
         if cameraOriginal then
             cameraOriginal(self, ...)
         end
-        self:onZoomChange(self:getZoom())
+        -- so o que depende do andar: chamar o onZoomChange inteiro aqui refazia a cada passo da camera as camadas que so mudam
+        -- com o zoom (rota das missoes, linhas da PZ), e arrastar o mapa travava
+        UIMinimap.onZoomChange(self, self:getZoom())
+        filtrarAndar(self)
     end
     minimapWidget:setAlternativeWidgetsVisible(true)
     minimapWidget:onZoomChange(minimapWidget:getZoom())

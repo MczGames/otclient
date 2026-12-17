@@ -529,39 +529,39 @@ UIWidget
         id: subir
         icon: /images/game/mapa/subir
         !tooltip: 'Subir um andar'
-        @onClick: Cyclopedia.upLayer()
+        @onClick: modules.game_cyclopedia.Cyclopedia.upLayer()
       MapaFerramenta
         id: descer
         icon: /images/game/mapa/descer
         !tooltip: 'Descer um andar'
-        @onClick: Cyclopedia.downLayer()
+        @onClick: modules.game_cyclopedia.Cyclopedia.downLayer()
       MapaFerramenta
         id: centro
         icon: /images/game/mapa/centro
         !tooltip: 'Voltar para onde voce esta'
-        @onClick: Cyclopedia.centralizarNoJogador()
+        @onClick: modules.game_cyclopedia.Cyclopedia.centralizarNoJogador()
       MapaFerramenta
         id: buscar
         icon: /images/game/mapa/buscar
         !tooltip: 'Ir para uma coordenada (cole a posicao que alguem te mandou)'
-        @onClick: Cyclopedia.abrirBuscaCoordenada()
+        @onClick: modules.game_cyclopedia.Cyclopedia.abrirBuscaCoordenada()
       MapaFerramenta
         id: tatico
         icon: /images/game/mapa/tatico
         !tooltip: 'Mapa t\225tico: ver as zonas de risco'
-        @onClick: Cyclopedia.alternarMapaTatico()
+        @onClick: modules.game_cyclopedia.Cyclopedia.alternarMapaTatico()
         $on:
           background-color: #f2c14e70
       MapaFerramenta
         id: mais
         icon: /images/game/mapa/mais
         !tooltip: 'Aproximar'
-        @onClick: Cyclopedia.setZoom(true)
+        @onClick: modules.game_cyclopedia.Cyclopedia.setZoom(true)
       MapaFerramenta
         id: menos
         icon: /images/game/mapa/menos
         !tooltip: 'Afastar'
-        @onClick: Cyclopedia.setZoom(false)
+        @onClick: modules.game_cyclopedia.Cyclopedia.setZoom(false)
 
     TextEdit
       id: buscaCoordenada
