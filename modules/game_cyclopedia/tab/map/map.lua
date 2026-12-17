@@ -19,7 +19,7 @@ local FONTE_GRANDE = { cidade = true, regiao = true, zona_verde = true, zona_ama
 local TIPOS_TATICO = { cidade = -5, zona_verde = -5, zona_amarela = -5, zona_vermelha = -5, zona_preta = -5, regiao = -1 } -- zoom minimo
 local RISCO = { zona_verde = 'Ao morrer: nao perde nada', zona_amarela = 'Ao morrer: cai o inventario',
     zona_vermelha = 'Ao morrer: cai o inventario e 1 equipamento', zona_preta = 'Ao morrer: cai o inventario e todos os equipamentos' }
-local ZOOM_TATICO = -3
+local ZOOM_TATICO = -2 -- o zoom minimo do mapa (map.otui); mais longe que isso o mapa fica minusculo, com borda preta, e pesado
 local taticoLigado, zoomAntes = false, nil
 
 -- Nome comprido em duas linhas (pedido do Adriano em 05/12/2026: nada de nome grande atravessando o mapa). Ate QUEBRA_NOME
