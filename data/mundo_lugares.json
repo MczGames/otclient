@@ -851,7 +851,7 @@
    "nome": "Cidade da Ruptura",
    "x": 4238,
    "y": 5911,
-   "z": 7,
+   "z": 5,
    "tipo": "cidade",
    "zoom": -3,
    "ir": "ruptura_cidade"
@@ -860,7 +860,7 @@
    "nome": "Praca Central",
    "x": 4238,
    "y": 5887,
-   "z": 7,
+   "z": 5,
    "tipo": "bairro",
    "zoom": 0,
    "ir": "ruptura_cidade"
@@ -869,7 +869,7 @@
    "nome": "Bairro do Templo",
    "x": 4197,
    "y": 5877,
-   "z": 7,
+   "z": 5,
    "tipo": "bairro",
    "zoom": 0,
    "ir": "ruptura_cidade"
@@ -878,7 +878,7 @@
    "nome": "Bairro dos Mercadores",
    "x": 4278,
    "y": 5877,
-   "z": 7,
+   "z": 5,
    "tipo": "bairro",
    "zoom": 0,
    "ir": "ruptura_cidade"
@@ -887,7 +887,7 @@
    "nome": "Bairro dos Artesaos",
    "x": 4197,
    "y": 5938,
-   "z": 7,
+   "z": 5,
    "tipo": "bairro",
    "zoom": 0,
    "ir": "ruptura_cidade"
@@ -896,7 +896,16 @@
    "nome": "Bairro das Tavernas",
    "x": 4278,
    "y": 5938,
-   "z": 7,
+   "z": 5,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "ruptura_cidade"
+  },
+  {
+   "nome": "Grande Forja",
+   "x": 4186,
+   "y": 5911,
+   "z": 5,
    "tipo": "bairro",
    "zoom": 0,
    "ir": "ruptura_cidade"
@@ -914,7 +923,7 @@
    "nome": "Terreno de Guilda",
    "x": 4253,
    "y": 5819,
-   "z": 7,
+   "z": 5,
    "tipo": "bairro",
    "zoom": 0,
    "ir": "ruptura_terreno"
