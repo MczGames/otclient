@@ -18,7 +18,9 @@ local JUNTAR_MS = 150 -- quem aparece nesse intervalo vai num pedido so
 -- No corpo so aparecem os seis slots (capacete, armadura, calcas, botas, arma e escudo); qual camada cada jogador veste
 -- vem do servidor (Paperdoll.BASES no lib/core/paperdoll.lua do datapack). Camadas do paperdoll: outfits 253-255 e 400-499
 -- (masculino 251: 253-255 e 400-419; feminino 252: 420-442).
-local PERNAS, BOTAS, PEITO, ARMA, ESCUDO, CABECA = 1, 2, 3, 4, 5, 6
+-- Capa (17/12/2026, Robson): fica atras do corpo de frente e de lado e por cima dele de costas; nas costas vem depois do
+-- escudo e antes da cabeca (o elmo e o capuz ficam por cima da gola).
+local PERNAS, BOTAS, PEITO, ARMA, ESCUDO, CAPA, CABECA = 1, 2, 3, 4, 5, 6, 7
 local CAMADAS = {
     [400] = { nome = 'Pernas de placas', priority = PERNAS },
     [404] = { nome = 'Calca de couro', priority = PERNAS },
@@ -73,7 +75,7 @@ local CAMADAS = {
 -- tools/assets/equipamentos_tiers/instalar.py do mmo-jjk). A prioridade e a do tipo.
 local PRIORIDADE_DO_TIPO = {
     espada = ARMA, montante = ARMA, lanca = ARMA, arco = ARMA, besta = ARMA, varinha = ARMA, cajado = ARMA, cetro = ARMA,
-    baculo = ARMA, escudo = ESCUDO, livro = ESCUDO,
+    baculo = ARMA, escudo = ESCUDO, livro = ESCUDO, capa = CAPA,
 }
 for _, m in ipairs({ 'placas', 'couro', 'tecido' }) do
     PRIORIDADE_DO_TIPO[m .. '_cabeca'], PRIORIDADE_DO_TIPO[m .. '_peito'] = CABECA, PEITO
@@ -100,13 +102,31 @@ local MONTADO = {
     [West] = { -4, 8 },
 }
 
+-- A capa e desenhada atras do corpo (onTop falso) menos de costas. Montado ela nao aparece: a camada nao tem a pose montada e
+-- ficaria pendurada sobre a montaria.
+local CAPA_POR_DIRECAO = {
+    [North] = { 0, 0, true },
+    [East] = { 0, 0, false },
+    [South] = { 0, 0, false },
+    [West] = { 0, 0, false },
+}
+
 for id, c in pairs(CAMADAS) do
-    PaperdollManager.register(id, c.nome, id, {
-        priority = c.priority,
-        showOnMount = c.priority ~= PERNAS and c.priority ~= BOTAS,
-        useMountPattern = true,
-        mountDirOffset = MONTADO,
-    })
+    if c.priority == CAPA then
+        PaperdollManager.register(id, c.nome, id, {
+            priority = CAPA,
+            onTop = false,
+            dirOffset = CAPA_POR_DIRECAO,
+            showOnMount = false,
+        })
+    else
+        PaperdollManager.register(id, c.nome, id, {
+            priority = c.priority,
+            showOnMount = c.priority ~= PERNAS and c.priority ~= BOTAS,
+            useMountPattern = true,
+            mountDirOffset = MONTADO,
+        })
+    end
 end
 
 -- Sem cor por tier (Robson, 16/12/2026): cada item equipavel tera desenho proprio no personagem, entao a camada fica com o
