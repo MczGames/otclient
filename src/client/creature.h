@@ -182,6 +182,13 @@ minHeight,
     UIWidgetPtr getWidgetInformation() { return m_widgetInformation; }
 
     void setNameShader(const std::string& name) { m_nameShader = name; }
+    // Fusion Legacy: cor do nome separada da cor da barra de vida (nivel do monstro contra o do jogador, mestre e mini-mestre)
+    // e um icone a esquerda do nome. clearNameColor volta a cor da barra; setNameIconTexture("") tira o icone.
+    void setNameColor(const Color& color) { m_nameColor = color; m_hasNameColor = true; }
+    void clearNameColor() { m_hasNameColor = false; }
+    bool hasNameColor() { return m_hasNameColor; }
+    Color getNameColor() { return m_nameColor; }
+    void setNameIconTexture(const std::string& filename);
     std::string getNameShader() { return m_nameShader; }
 
     void setText(const std::string& text, const Color& color);
@@ -301,6 +308,9 @@ private:
 
     CachedText m_name;
     std::string m_nameShader;
+    Color m_nameColor{ Color::white };
+    bool m_hasNameColor{ false };
+    TexturePtr m_nameIconTexture;
     CachedStep m_stepCache;
 
     Position m_lastStepToPosition;

@@ -711,6 +711,11 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Creature>("getTyping", &Creature::getTyping);
     g_lua.bindClassMemberFunction<Creature>("sendTyping", &Creature::sendTyping);
     g_lua.bindClassMemberFunction<Creature>("setTypingIconTexture", &Creature::setTypingIconTexture);
+    g_lua.bindClassMemberFunction<Creature>("setNameColor", &Creature::setNameColor);
+    g_lua.bindClassMemberFunction<Creature>("clearNameColor", &Creature::clearNameColor);
+    g_lua.bindClassMemberFunction<Creature>("hasNameColor", &Creature::hasNameColor);
+    g_lua.bindClassMemberFunction<Creature>("getNameColor", &Creature::getNameColor);
+    g_lua.bindClassMemberFunction<Creature>("setNameIconTexture", &Creature::setNameIconTexture);
     g_lua.bindClassMemberFunction<Creature>("getWidgetInformation", &Creature::getWidgetInformation);
     g_lua.bindClassMemberFunction<Creature>("setWidgetInformation", &Creature::setWidgetInformation);
     g_lua.bindClassMemberFunction<Creature>("isFullHealth", &Creature::isFullHealth);
