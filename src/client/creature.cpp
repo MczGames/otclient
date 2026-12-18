@@ -345,7 +345,13 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
         if (nameProgram)
             g_drawPool.setShaderProgram(nameProgram);
 
-        m_name.draw(textRect, fillColor);
+        // Fusion Legacy: o nome pode ter cor propria (a barra de vida segue com a cor da vida); coberto, fica cinza como antes
+        m_name.draw(textRect, m_hasNameColor && !isCovered() ? m_nameColor : fillColor);
+        if (m_nameIconTexture) {
+            const auto& iconSize = m_nameIconTexture->getSize();
+            const Rect iconRect(textRect.left() - iconSize.width() - 2, textRect.top() + (textRect.height() - iconSize.height()) / 2, iconSize);
+            g_drawPool.addTexturedRect(iconRect, m_nameIconTexture);
+        }
 
         if (nameProgram)
             g_drawPool.resetShaderProgram();
@@ -1365,6 +1371,11 @@ void Creature::setMountShader(const std::string_view name) {
 void Creature::setTypingIconTexture(const std::string& filename)
 {
     m_typingIconTexture = g_textures.getTexture(filename);
+}
+
+void Creature::setNameIconTexture(const std::string& filename)
+{
+    m_nameIconTexture = filename.empty() ? nullptr : g_textures.getTexture(filename);
 }
 
 void Creature::setTyping(const bool typing)

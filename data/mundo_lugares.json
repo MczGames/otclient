@@ -641,6 +641,24 @@
    "ir": "aurora_floresta_elfica"
   },
   {
+   "nome": "Bosque dos Aneis",
+   "x": 4147,
+   "y": 3637,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_bosque_aneis"
+  },
+  {
+   "nome": "Colina Oca",
+   "x": 4181,
+   "y": 3820,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_colina_oca"
+  },
+  {
    "nome": "Campos Esquecidos",
    "x": 3515,
    "y": 3865,
