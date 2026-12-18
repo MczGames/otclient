@@ -992,6 +992,51 @@
    "ir": "hunt02_ruptura"
   },
   {
+   "nome": "Passo do Ferrolho",
+   "x": 4160,
+   "y": 5712,
+   "z": 3,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "rup_passo"
+  },
+  {
+   "nome": "Veio Calado",
+   "x": 4050,
+   "y": 5810,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "rup_veio"
+  },
+  {
+   "nome": "Fendilhas da Encosta",
+   "x": 4410,
+   "y": 5700,
+   "z": 6,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "rup_fendilhas"
+  },
+  {
+   "nome": "Ninhal dos Picos",
+   "x": 4570,
+   "y": 5562,
+   "z": 6,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "rup_ninhal"
+  },
+  {
+   "nome": "Recrutorio Velho",
+   "x": 4450,
+   "y": 5880,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "rup_recrutorio"
+  },
+  {
    "nome": "Fenda dos Montes",
    "x": 4265,
    "y": 5726,
