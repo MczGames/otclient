@@ -1,0 +1,11 @@
+Module
+  name: game_nomes_monstros
+  description: Cor do nome dos monstros pelo nivel contra o do jogador, e cor e icone dos mestres e mini-mestres.
+  author: Fusion Legacy
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1000
+  dependencies: [ game_interface ]
+  scripts: [ nomes_monstros ]
+  @onLoad: init()
+  @onUnload: terminate()
