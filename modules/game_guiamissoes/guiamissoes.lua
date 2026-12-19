@@ -419,6 +419,28 @@ local function filtrarAndar(minimap)
     end
 end
 
+-- Cada widget criado, preso ou destruido no mapa refaz a posicao de TODOS os outros (UIMapAnchorLayout): desenhar a rota custava
+-- uns 130 ms parados por vez, com o FPS em 60 (ele conta a linha de desenho, nao a do jogo; medido em 18/12/2026). Em lote, as
+-- posicoes sao refeitas uma vez so, no fim. Um lote dentro do outro vale como um.
+local emLoteAgora = {}
+
+local function emLote(minimap, fazer)
+    local id = idMapa(minimap)
+    local layout = not emLoteAgora[id] and minimap:getLayout()
+    if not layout then
+        return fazer()
+    end
+    emLoteAgora[id] = true
+    layout:disableUpdates()
+    local ok, erro = pcall(fazer)
+    emLoteAgora[id] = nil
+    layout:enableUpdates()
+    layout:update()
+    if not ok then
+        error(erro, 0)
+    end
+end
+
 local function limparMapa(minimap)
     local id = idMapa(minimap)
     for _, w in ipairs(mapas[id] and mapas[id].marcas or {}) do
@@ -443,13 +465,24 @@ end
 local function limparRotaDoId(id)
     local rm = rotaNoMapa[id]
     rotaNoMapa[id] = nil
-    for _, par in ipairs(rm and rm.pontos or {}) do
-        if not par.w:isDestroyed() then
-            par.w:destroy()
+    if not rm then
+        return
+    end
+    local function tirar()
+        for _, par in ipairs(rm.pontos) do
+            if not par.w:isDestroyed() then
+                par.w:destroy()
+            end
+        end
+        if rm.fim and not rm.fim:isDestroyed() then
+            rm.fim:destroy()
         end
     end
-    if rm and rm.fim and not rm.fim:isDestroyed() then
-        rm.fim:destroy()
+    local mapa = mapas[id] and mapas[id].mapa
+    if mapa and not mapa:isDestroyed() then
+        emLote(mapa, tirar)
+    else
+        tirar()
     end
 end
 
@@ -517,7 +550,7 @@ local atan2 = math.atan2 or math.atan
 -- e um widget esticado e girado (setRotation gira em volta do centro), preso ao mapa pelo meio do trecho: o centro de um quadrado ou
 -- a divisa entre dois. A borda de todos os trechos vem antes do miolo de todos, para as emendas nao aparecerem. Por cima das areas da
 -- missao e por baixo dos icones.
-local function desenharRota(minimap)
+local function desenharRotaAgora(minimap)
     limparRotaDoMapa(minimap)
     local r = rotaMapa
     if not r or #r.pontos == 0 or minimap:isDestroyed() then
@@ -580,6 +613,15 @@ local function desenharRota(minimap)
     minimap:centerInPosition(rm.fim, { x = fim.x, y = fim.y, z = fim.z })
 end
 
+local function desenharRota(minimap)
+    if minimap:isDestroyed() then
+        return limparRotaDoMapa(minimap)
+    end
+    emLote(minimap, function()
+        desenharRotaAgora(minimap)
+    end)
+end
+
 -- Andando pela rota: a linha passa a sair de onde o jogador esta.
 local function apararRota()
     for id, d in pairs(mapas) do
@@ -615,11 +657,7 @@ local function marca(minimap, imagemMarca, p, dica, lado)
     table.insert(mapas[idMapa(minimap)].marcas, w)
 end
 
-local function desenharMapa(minimap)
-    if minimap:isDestroyed() then
-        mapas[idMapa(minimap)], rotaNoMapa[idMapa(minimap)] = nil, nil
-        return
-    end
+local function desenharMapaAgora(minimap)
     limparMapa(minimap)
     minimap.guiaAreas = 0
     local m = missao(seguida)
@@ -649,6 +687,16 @@ local function desenharMapa(minimap)
     end
     desenharRota(minimap)
     filtrarAndar(minimap)
+end
+
+local function desenharMapa(minimap)
+    if minimap:isDestroyed() then
+        mapas[idMapa(minimap)], rotaNoMapa[idMapa(minimap)] = nil, nil
+        return
+    end
+    emLote(minimap, function()
+        desenharMapaAgora(minimap)
+    end)
 end
 
 -- Chamada pelo game_minimap e pela Enciclopedia quando o mapa deles existe.
