@@ -196,3 +196,19 @@ AberturaEscolha < UIWidget
     font: verdana-11px-rounded
     color: #f2c14e
     phantom: true
+
+// A marca do alvo (navio.lua): a seta e o anel, que enche enquanto o jogador fica parado.
+AberturaMarca < UIWidget
+  phantom: true
+  focusable: false
+  visible: false
+  image-smooth: true
+
+AberturaSeta < AberturaMarca
+  image-source: /modules/game_abertura/imagens/marca_seta
+
+AberturaAnel < AberturaMarca
+  image-source: /modules/game_abertura/imagens/marca_anel
+
+AberturaAnelCheio < AberturaMarca
+  image-source: /modules/game_abertura/imagens/marca_cheio
