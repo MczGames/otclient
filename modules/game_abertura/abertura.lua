@@ -178,12 +178,31 @@ local function mostrarTitulo(d)
     depois(dura + 960, function() titulo:hide() end)
 end
 
+-- A tela escurece em ms e volta sozinha logo depois: no preto o servidor troca o jogador de lugar.
+local function cortar(d)
+    local ms = d.ms or 350
+    cortina:getChildById('linha'):setText('')
+    cortina:setPhantom(true)
+    cortina:setOpacity(0)
+    cortina:show()
+    cortina:raise()
+    g_effects.fadeIn(cortina, ms)
+    depois(ms + 450, function() abrirCortina(500) end)
+end
+
 -- ---------------------------------------------------------------- dica, legenda e escolha
 local function mostrarDica(d)
     local texto = d.texto or ''
     dica:setVisible(#texto > 0)
     dica:getChildById('texto'):setText(texto)
     dica:raise()
+end
+
+-- Sem a interface embaixo (navio.lua), a faixa desce para nao cobrir a cena.
+function legendaNoPlano(sim)
+    if legenda then
+        legenda:setMarginBottom(sim and 24 or 190)
+    end
 end
 
 local function mostrarLegenda(d)
@@ -236,8 +255,11 @@ local function encerrar(ms)
     end
     removeEvent(legenda.some)
     mostrarTudo()
+    tirarNavio()
+    tirarMarca()
     if ativa then
         ativa = false
+        vistaDaCena(false)
         calar(ms)
         soltarLuz()
     end
@@ -248,6 +270,11 @@ local ACOES = {
         encerrar(0)
         ativa = true
         prenderLuz()
+        vistaDaCena(true)
+        criarMarca()
+        if temNavio() then
+            g_game.getProtocolGame():sendExtendedOpcode(OPCODE, '1 navio') -- sem as imagens o servidor corta a cena
+        end
         ligarSom(d.som)
         esconder()
         vigia = cycleEvent(esconder, 500)
@@ -258,6 +285,10 @@ local ACOES = {
     legenda = mostrarLegenda,
     escolha = mostrarEscolha,
     som = tocar,
+    corte = cortar,
+    navio = mostrarNavio,
+    marca = mostrarMarca,
+    encher = encherMarca,
     silencio = function(d) calar(d.ms) end,
     fim = function(d) encerrar(d.ms or 2000) end,
 }
@@ -304,6 +335,7 @@ function terminate()
     disconnect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     encerrar(0)
+    destruirMarca()
     for _, w in ipairs({ cortina, titulo, dica, legenda, escolha }) do
         w:destroy()
     end
