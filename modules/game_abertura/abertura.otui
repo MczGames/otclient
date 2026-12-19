@@ -26,6 +26,14 @@ AberturaTitulo < UIWidget
   focusable: false
   visible: false
 
+  UIWidget
+    id: imagem
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    size: 602 181
+    phantom: true
+    visible: false
+
   Label
     id: nome
     anchors.left: parent.left
@@ -85,15 +93,33 @@ AberturaLegendaFala < UIWidget
   anchors.bottom: parent.bottom
   anchors.horizontalCenter: parent.horizontalCenter
   margin-bottom: 190
-  size: 620 64
-  background-color: #000000b4
+  size: 620 222
   phantom: true
   focusable: false
   visible: false
 
+  UIWidget
+    id: faixa
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 64
+    background-color: #000000b4
+    phantom: true
+
+  // em cima da faixa (o quadro de turnos)
+  UIWidget
+    id: imagem
+    anchors.bottom: faixa.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 6
+    size: 150 152
+    phantom: true
+    visible: false
+
   Label
     id: nome
-    anchors.top: parent.top
+    anchors.top: faixa.top
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 6

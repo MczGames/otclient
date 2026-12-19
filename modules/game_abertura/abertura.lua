@@ -152,7 +152,21 @@ local function mostrarLinhas(d)
     depois(#(d.linhas or {}) * cada, function() abrirCortina(1200) end)
 end
 
+-- png de imagens/ com o tamanho dele, ou escondido sem imagem; devolve se mostrou
+local function porImagem(w, nome)
+    local caminho = nome and nome:match('^[%w_]+$') and '/modules/game_abertura/imagens/' .. nome
+    local tem = caminho and g_resources.fileExists(caminho .. '.png') or false
+    if tem then
+        w:setImageSource(caminho)
+    end
+    w:setVisible(tem)
+    return tem
+end
+
 local function mostrarTitulo(d)
+    local pintado = porImagem(titulo:getChildById('imagem'), d.imagem)
+    titulo:getChildById('nome'):setVisible(not pintado)
+    titulo:getChildById('legenda'):setVisible(not pintado)
     titulo:getChildById('nome'):setText(d.nome or '')
     titulo:getChildById('legenda'):setText(d.legenda or '')
     titulo:setOpacity(0)
@@ -173,6 +187,7 @@ local function mostrarDica(d)
 end
 
 local function mostrarLegenda(d)
+    porImagem(legenda:getChildById('imagem'), d.imagem)
     legenda:getChildById('nome'):setText(d.nome or '')
     legenda:getChildById('texto'):setText(d.texto or '')
     legenda:show()
@@ -276,8 +291,8 @@ function init()
     titulo:addAnchor(AnchorLeft, 'parent', AnchorLeft)
     titulo:addAnchor(AnchorRight, 'parent', AnchorRight)
     titulo:addAnchor(AnchorTop, 'parent', AnchorTop)
-    titulo:setMarginTop(120)
-    titulo:setHeight(120)
+    titulo:setMarginTop(70)
+    titulo:setHeight(190)
     dica = g_ui.createWidget('AberturaDica', raiz)
     legenda = g_ui.createWidget('AberturaLegendaFala', raiz)
     escolha = g_ui.createWidget('AberturaEscolha', raiz)
