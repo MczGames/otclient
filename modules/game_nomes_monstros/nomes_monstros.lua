@@ -89,10 +89,11 @@ end
 
 local function pintarTodos()
     local jogador = g_game.getLocalPlayer()
-    if not jogador then
+    local pos = jogador and jogador:getPosition()
+    if not pos then -- ao entrar, o mapa ainda nao chegou: cada criatura e pintada quando aparece
         return
     end
-    for _, criatura in ipairs(g_map.getSpectators(jogador:getPosition(), true)) do
+    for _, criatura in ipairs(g_map.getSpectators(pos, true)) do
         pintar(criatura)
     end
 end
