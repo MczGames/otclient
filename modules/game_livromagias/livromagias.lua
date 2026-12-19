@@ -898,7 +898,9 @@ local function aoReceber(protocolo, opcode, d)
         trocaAte = (tonumber(d.troca_ms) or 0) > 0 and (t + d.troca_ms) or 0
         esperaDaPocao('vida', d.pocao_vida_ms)
         esperaDaPocao('mana', d.pocao_mana_ms)
-        atualizarJanela()
+        if janela and janela:isVisible() then -- fechada, abrir() ja refaz a lista (60 a 90 ms parados por "estado")
+            atualizarJanela()
+        end
         atualizarHud()
         if algumaRecarga() then
             iniciarRelogio()
