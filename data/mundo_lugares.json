@@ -686,6 +686,42 @@
    "ir": "aurora_morro_estrelas"
   },
   {
+   "nome": "Corte dos Cogumelos",
+   "x": 4655,
+   "y": 3974,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_corte_cogumelos"
+  },
+  {
+   "nome": "Baixada do Anel Vermelho",
+   "x": 4655,
+   "y": 4022,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_baixada_anel"
+  },
+  {
+   "nome": "Observatorio da Lua Minguante",
+   "x": 4210,
+   "y": 3845,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_observatorio_lua"
+  },
+  {
+   "nome": "Circulo das Treze Pedras",
+   "x": 4180,
+   "y": 3867,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_circulo_pedras"
+  },
+  {
    "nome": "Campos Esquecidos",
    "x": 3515,
    "y": 3865,
