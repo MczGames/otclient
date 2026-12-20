@@ -642,8 +642,8 @@
   },
   {
    "nome": "Bosque dos Aneis",
-   "x": 4147,
-   "y": 3637,
+   "x": 4170,
+   "y": 3612,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -651,12 +651,39 @@
   },
   {
    "nome": "Colina Oca",
-   "x": 4181,
-   "y": 3820,
+   "x": 4183,
+   "y": 3676,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
    "ir": "aurora_colina_oca"
+  },
+  {
+   "nome": "Campos Sagrados",
+   "x": 4430,
+   "y": 3972,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_campos_sagrados"
+  },
+  {
+   "nome": "Rochedo dos Grifos",
+   "x": 4443,
+   "y": 3924,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_rochedo_grifos"
+  },
+  {
+   "nome": "Morro das Estrelas",
+   "x": 4444,
+   "y": 4037,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_morro_estrelas"
   },
   {
    "nome": "Campos Esquecidos",
