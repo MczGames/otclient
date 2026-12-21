@@ -4,9 +4,51 @@
 -- jogador. Quando o servidor descreve o tile de novo (o jogador se afasta e volta), a fogueira volta: a vigia confere a cada segundo.
 local FOGUEIRA = 10886
 local farolPos, farolItem, farolVigia
+-- A torre do farol caido se erguendo (bloco F da ilha): { acao = "farol_torre", pecas = { { x, y, z, item }, ... } } troca as pecas
+-- deste jogador pelas do estagio novo (base, quase inteira ou o farol inteiro). Mesma vigia: o tile descrito de novo perde a peca.
+local torre = {}
+-- NPCs que este jogador nao ve (bloco F: um Iven so para cada um): { acao = "esconder", pos = { { x, y, z }, ... } }. O NPC parado
+-- nesses tiles sai da tela; se o servidor o descrever de novo (o jogador voltou a ver o tile), a vigia tira outra vez.
+local escondidos = {}
+
+local function porPeca(p)
+    local tile = g_map.getTile({ x = p.x, y = p.y, z = p.z })
+    if not tile then
+        return
+    end
+    for _, it in ipairs(tile:getItems()) do
+        if it:getId() == p.item then
+            return
+        end
+    end
+    g_map.addThing(Item.create(p.item), { x = p.x, y = p.y, z = p.z }, -1)
+end
+
+local function tirarPeca(p)
+    local tile = g_map.getTile({ x = p.x, y = p.y, z = p.z })
+    for _, it in ipairs(tile and tile:getItems() or {}) do
+        if it:getId() == p.item then
+            g_map.removeThing(it)
+        end
+    end
+end
 
 local function trocarFarol()
-    if not farolPos or not g_game.isOnline() then
+    if not g_game.isOnline() then
+        return
+    end
+    for _, p in ipairs(torre) do
+        porPeca(p)
+    end
+    for _, p in ipairs(escondidos) do
+        local tile = g_map.getTile({ x = p.x, y = p.y, z = p.z })
+        for _, c in ipairs(tile and tile:getCreatures() or {}) do
+            if c:isNpc() then
+                g_map.removeThing(c)
+            end
+        end
+    end
+    if not farolPos then
         return
     end
     local tile = g_map.getTile(farolPos)
@@ -27,12 +69,31 @@ local function trocarFarol()
     end
 end
 
-function acenderFarol(d)
-    farolPos = { x = d.x, y = d.y, z = d.z }
-    farolItem = d.item
+local function vigiar()
     if not farolVigia then
         farolVigia = cycleEvent(trocarFarol, 1000)
     end
+end
+
+function erguerTorre(d)
+    for _, p in ipairs(torre) do
+        tirarPeca(p)
+    end
+    torre = type(d.pecas) == 'table' and d.pecas or {}
+    vigiar()
+    trocarFarol()
+end
+
+function esconderNpcs(d)
+    escondidos = type(d.pos) == 'table' and d.pos or {}
+    vigiar()
+    trocarFarol()
+end
+
+function acenderFarol(d)
+    farolPos = { x = d.x, y = d.y, z = d.z }
+    farolItem = d.item
+    vigiar()
     trocarFarol()
 end
 
@@ -42,4 +103,6 @@ function apagarFarol()
         farolVigia = nil
     end
     farolPos = nil
+    torre = {}
+    escondidos = {}
 end
