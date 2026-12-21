@@ -1,9 +1,9 @@
 Module
   name: game_abertura
-  description: Abertura jogavel da Ilha Inicial - cortina preta, linhas, titulo, som, o navio que desliza e a marca do alvo. Servidor: opcode 146 v1 (lib/core/abertura_ilha.lua).
+  description: Abertura jogavel da Ilha Inicial - cortina preta, linhas, titulo, som, o navio que desliza, a marca do alvo e o farol aceso de quem terminou a ilha. Servidor: opcode 146 v1 (lib/core/abertura_ilha.lua).
   author: Fusion Legacy
   sandboxed: true
-  scripts: [ navio, abertura ]
+  scripts: [ navio, farol, abertura ]
   dependencies: [ game_interface ]
   @onLoad: init()
   @onUnload: terminate()

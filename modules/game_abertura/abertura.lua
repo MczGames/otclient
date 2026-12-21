@@ -291,6 +291,7 @@ local ACOES = {
     encher = encherMarca,
     silencio = function(d) calar(d.ms) end,
     fim = function(d) encerrar(d.ms or 2000) end,
+    farol = function(d) acenderFarol(d) end, -- farol.lua: so para quem terminou a ilha
 }
 
 local function aoReceber(protocolo, opcode, d)
@@ -311,6 +312,7 @@ end
 
 local function aoSair()
     encerrar(0)
+    apagarFarol()
 end
 
 function init()
@@ -335,6 +337,7 @@ function terminate()
     disconnect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     encerrar(0)
+    apagarFarol()
     destruirMarca()
     for _, w in ipairs({ cortina, titulo, dica, legenda, escolha }) do
         w:destroy()
