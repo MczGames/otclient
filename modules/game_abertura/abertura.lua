@@ -292,6 +292,8 @@ local ACOES = {
     silencio = function(d) calar(d.ms) end,
     fim = function(d) encerrar(d.ms or 2000) end,
     farol = function(d) acenderFarol(d) end, -- farol.lua: so para quem terminou a ilha
+    farol_torre = function(d) erguerTorre(d) end, -- farol.lua: a torre do farol caido em estagios (bloco F)
+    esconder = function(d) esconderNpcs(d) end, -- farol.lua: um Iven so para cada um (bloco F)
 }
 
 local function aoReceber(protocolo, opcode, d)
