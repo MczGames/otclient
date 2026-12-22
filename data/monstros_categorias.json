@@ -2,16 +2,10 @@
  "mestre": [
   "A Racha que Respira",
   "Capataz Dorvel",
-  "Capataz das Correntes",
-  "Colosso das Raizes",
   "Dorvan Meia-Chama",
-  "Ferreiro de Brasa",
-  "Golem de Escoria",
   "Grande Tecela",
-  "Guardiao do Templo Esquecido",
   "Mae Grifo Ferrugem",
   "Mae das Mares",
-  "Mestre da Forja",
   "O Jardineiro Oco",
   "Orc Capitao",
   "Rei-Rato das Cem Caudas",
@@ -21,9 +15,21 @@
  ],
  "mini_mestre": [
   "Cabrito de Pedra Anciao",
+  "Caranguejo Lanterneiro",
+  "Casco de Raiz Antigo",
+  "Colhedor do Comprador",
+  "Esqueleto do Faroleiro",
+  "Golem Cobalto",
   "Golem de Escoria Anciao",
   "Grifo das Escarpas Anciao",
+  "Lobo sem Sombra",
   "Mercenario Juramentado Anciao",
-  "Soldado Repetido Anciao"
+  "Minhocao Anciao da Fossa",
+  "Orc Porta-Presas",
+  "Primeiro Copista",
+  "Soldado Repetido Anciao",
+  "Sombra que Imita",
+  "Troll de Musgo",
+  "Vigia do Fundo"
  ]
 }
