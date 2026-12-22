@@ -110,31 +110,31 @@
    "ir": "inicial"
   },
   {
-   "nome": "Caverna das Ruinas (18-32)",
+   "nome": "Caverna (Ilha Inicial)",
    "x": 390,
    "y": 4730,
    "z": 7,
    "tipo": "caverna",
    "zoom": 0,
-   "ir": "caverna_cidade_inicial_1"
+   "ir": "caverna_caverna_ruinas"
   },
   {
-   "nome": "Toca da Trilha (1-12)",
+   "nome": "Caverna (Ilha Inicial)",
    "x": 406,
    "y": 4834,
    "z": 7,
    "tipo": "caverna",
    "zoom": 0,
-   "ir": "caverna_cidade_inicial_2"
+   "ir": "caverna_toca_trilha"
   },
   {
-   "nome": "Gruta da Mata (25-50)",
+   "nome": "Caverna (Ilha Inicial)",
    "x": 310,
    "y": 4782,
    "z": 7,
    "tipo": "caverna",
    "zoom": 0,
-   "ir": "caverna_cidade_inicial_3"
+   "ir": "caverna_gruta_mata"
   },
   {
    "nome": "Ilha Inicial (1-50)",
