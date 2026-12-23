@@ -245,6 +245,78 @@
    "ir": "cinzas_caverna"
   },
   {
+   "nome": "Campo dos Cupinzeiros",
+   "x": 1860,
+   "y": 3720,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_campo_cupinzeiros"
+  },
+  {
+   "nome": "Camara da Rainha",
+   "x": 1860,
+   "y": 3772,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_camara_rainha"
+  },
+  {
+   "nome": "Cratera da Forja Negra",
+   "x": 1877,
+   "y": 3980,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_cratera_forja_negra"
+  },
+  {
+   "nome": "Forja Rubra",
+   "x": 1877,
+   "y": 4046,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_forja_rubra"
+  },
+  {
+   "nome": "Cidade Soterrada",
+   "x": 2302,
+   "y": 3780,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_cidade_soterrada"
+  },
+  {
+   "nome": "Anfiteatro das Cinzas",
+   "x": 2332,
+   "y": 3798,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_anfiteatro"
+  },
+  {
+   "nome": "Pico da Fenix",
+   "x": 1997,
+   "y": 3618,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_pico_fenix"
+  },
+  {
+   "nome": "Ninho da Fenix",
+   "x": 1997,
+   "y": 3642,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_ninho_fenix"
+  },
+  {
    "nome": "Campos Esquecidos",
    "x": 2015,
    "y": 4532,
@@ -1028,15 +1100,6 @@
    "ir": "ruptura_cidade"
   },
   {
-   "nome": "Grande Forja",
-   "x": 4188,
-   "y": 5923,
-   "z": 5,
-   "tipo": "bairro",
-   "zoom": 0,
-   "ir": "ruptura_cidade"
-  },
-  {
    "nome": "Porto da Ruptura",
    "x": 4232,
    "y": 6037,
@@ -1125,6 +1188,15 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "ruptura_caverna"
+  },
+  {
+   "nome": "Grande Forja",
+   "x": 4188,
+   "y": 5923,
+   "z": 5,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "ruptura_cidade"
   },
   {
    "nome": "Campos Esquecidos",
