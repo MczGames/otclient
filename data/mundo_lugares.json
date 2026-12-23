@@ -1199,6 +1199,15 @@
    "ir": "ruptura_cidade"
   },
   {
+   "nome": "Pedreira dos Gigantes",
+   "x": 4442,
+   "y": 5532,
+   "z": 4,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "rup_pedreira"
+  },
+  {
    "nome": "Campos Esquecidos",
    "x": 4387,
    "y": 5024,
