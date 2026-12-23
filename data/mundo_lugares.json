@@ -110,31 +110,31 @@
    "ir": "inicial"
   },
   {
-   "nome": "Caverna das Ruinas (18-32)",
+   "nome": "Caverna (Ilha Inicial)",
    "x": 390,
    "y": 4730,
    "z": 7,
    "tipo": "caverna",
    "zoom": 0,
-   "ir": "caverna_cidade_inicial_1"
+   "ir": "caverna_caverna_ruinas"
   },
   {
-   "nome": "Toca da Trilha (1-12)",
+   "nome": "Caverna (Ilha Inicial)",
    "x": 406,
    "y": 4834,
    "z": 7,
    "tipo": "caverna",
    "zoom": 0,
-   "ir": "caverna_cidade_inicial_2"
+   "ir": "caverna_toca_trilha"
   },
   {
-   "nome": "Gruta da Mata (25-50)",
+   "nome": "Caverna (Ilha Inicial)",
    "x": 310,
    "y": 4782,
    "z": 7,
    "tipo": "caverna",
    "zoom": 0,
-   "ir": "caverna_cidade_inicial_3"
+   "ir": "caverna_gruta_mata"
   },
   {
    "nome": "Ilha Inicial (1-50)",
@@ -243,6 +243,78 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "cinzas_caverna"
+  },
+  {
+   "nome": "Campo dos Cupinzeiros",
+   "x": 1860,
+   "y": 3720,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_campo_cupinzeiros"
+  },
+  {
+   "nome": "Camara da Rainha",
+   "x": 1860,
+   "y": 3772,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_camara_rainha"
+  },
+  {
+   "nome": "Cratera da Forja Negra",
+   "x": 1877,
+   "y": 3980,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_cratera_forja_negra"
+  },
+  {
+   "nome": "Forja Rubra",
+   "x": 1877,
+   "y": 4046,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_forja_rubra"
+  },
+  {
+   "nome": "Cidade Soterrada",
+   "x": 2302,
+   "y": 3780,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_cidade_soterrada"
+  },
+  {
+   "nome": "Anfiteatro das Cinzas",
+   "x": 2332,
+   "y": 3798,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_anfiteatro"
+  },
+  {
+   "nome": "Pico da Fenix",
+   "x": 1997,
+   "y": 3618,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_pico_fenix"
+  },
+  {
+   "nome": "Ninho da Fenix",
+   "x": 1997,
+   "y": 3642,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "cinzas_ninho_fenix"
   },
   {
    "nome": "Campos Esquecidos",
@@ -642,8 +714,8 @@
   },
   {
    "nome": "Bosque dos Aneis",
-   "x": 4147,
-   "y": 3637,
+   "x": 4170,
+   "y": 3612,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
@@ -651,12 +723,75 @@
   },
   {
    "nome": "Colina Oca",
-   "x": 4181,
-   "y": 3820,
+   "x": 4183,
+   "y": 3676,
    "z": 7,
    "tipo": "bairro",
    "zoom": 0,
    "ir": "aurora_colina_oca"
+  },
+  {
+   "nome": "Campos Sagrados",
+   "x": 4430,
+   "y": 3972,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_campos_sagrados"
+  },
+  {
+   "nome": "Rochedo dos Grifos",
+   "x": 4443,
+   "y": 3924,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_rochedo_grifos"
+  },
+  {
+   "nome": "Morro das Estrelas",
+   "x": 4444,
+   "y": 4037,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_morro_estrelas"
+  },
+  {
+   "nome": "Corte dos Cogumelos",
+   "x": 4655,
+   "y": 3974,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_corte_cogumelos"
+  },
+  {
+   "nome": "Baixada do Anel Vermelho",
+   "x": 4655,
+   "y": 4022,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_baixada_anel"
+  },
+  {
+   "nome": "Observatorio da Lua Minguante",
+   "x": 4210,
+   "y": 3845,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_observatorio_lua"
+  },
+  {
+   "nome": "Circulo das Treze Pedras",
+   "x": 4180,
+   "y": 3867,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "aurora_circulo_pedras"
   },
   {
    "nome": "Campos Esquecidos",
@@ -965,15 +1100,6 @@
    "ir": "ruptura_cidade"
   },
   {
-   "nome": "Grande Forja",
-   "x": 4188,
-   "y": 5923,
-   "z": 5,
-   "tipo": "bairro",
-   "zoom": 0,
-   "ir": "ruptura_cidade"
-  },
-  {
    "nome": "Porto da Ruptura",
    "x": 4232,
    "y": 6037,
@@ -1062,6 +1188,15 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "ruptura_caverna"
+  },
+  {
+   "nome": "Grande Forja",
+   "x": 4188,
+   "y": 5923,
+   "z": 5,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "ruptura_cidade"
   },
   {
    "nome": "Campos Esquecidos",
