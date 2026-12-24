@@ -1595,6 +1595,15 @@
    "ir": "nucleo_papel"
   },
   {
+   "nome": "Atelie dos Automatos",
+   "x": 1900,
+   "y": 5696,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_atelie"
+  },
+  {
    "nome": "Campos Esquecidos",
    "x": 2887,
    "y": 5693,
