@@ -1613,6 +1613,24 @@
    "ir": "nuc_bosque"
   },
   {
+   "nome": "Colinas dos Rabiscos",
+   "x": 2337,
+   "y": 5772,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_colinas"
+  },
+  {
+   "nome": "Papiral Afogado",
+   "x": 1676,
+   "y": 5625,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_papiral"
+  },
+  {
    "nome": "Galeria dos Cadernos",
    "x": 2130,
    "y": 5846,
@@ -1638,6 +1656,24 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "nuc_atelie"
+  },
+  {
+   "nome": "Cripta dos Copistas",
+   "x": 1830,
+   "y": 5596,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_cripta"
+  },
+  {
+   "nome": "Gruta do Tinteiro",
+   "x": 2150,
+   "y": 5956,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_tinteiro"
   },
   {
    "nome": "Campos Esquecidos",
