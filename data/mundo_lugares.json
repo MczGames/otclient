@@ -1496,7 +1496,7 @@
    "ir": "nucleo_cidade"
   },
   {
-   "nome": "Bairro do Templo",
+   "nome": "Bairro da Leitura",
    "x": 1963,
    "y": 5822,
    "z": 7,
@@ -1505,7 +1505,7 @@
    "ir": "nucleo_cidade"
   },
   {
-   "nome": "Bairro dos Mercadores",
+   "nome": "Bairro do Mural",
    "x": 2044,
    "y": 5822,
    "z": 7,
@@ -1514,7 +1514,7 @@
    "ir": "nucleo_cidade"
   },
   {
-   "nome": "Bairro dos Artesaos",
+   "nome": "Bairro da Fibra",
    "x": 1963,
    "y": 5883,
    "z": 7,
@@ -1523,7 +1523,7 @@
    "ir": "nucleo_cidade"
   },
   {
-   "nome": "Bairro das Tavernas",
+   "nome": "Bairro das Lampadas",
    "x": 2044,
    "y": 5883,
    "z": 7,
@@ -1575,6 +1575,132 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "nucleo_caverna"
+  },
+  {
+   "nome": "Grande Arquivo",
+   "x": 1963,
+   "y": 5836,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nucleo_arquivo"
+  },
+  {
+   "nome": "Casa do Papel",
+   "x": 1960,
+   "y": 5870,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nucleo_papel"
+  },
+  {
+   "nome": "Pedreira dos Copistas",
+   "x": 2197,
+   "y": 5760,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_pedreira"
+  },
+  {
+   "nome": "Bosque das Colunas",
+   "x": 1818,
+   "y": 5770,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_bosque"
+  },
+  {
+   "nome": "Colinas dos Rabiscos",
+   "x": 2337,
+   "y": 5772,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_colinas"
+  },
+  {
+   "nome": "Papiral Afogado",
+   "x": 1676,
+   "y": 5625,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_papiral"
+  },
+  {
+   "nome": "Academia Tombada",
+   "x": 1888,
+   "y": 5500,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_academia"
+  },
+  {
+   "nome": "Galeria dos Cadernos",
+   "x": 2130,
+   "y": 5846,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_cadernos"
+  },
+  {
+   "nome": "Cisternas da Lampada",
+   "x": 1893,
+   "y": 5856,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_cisternas"
+  },
+  {
+   "nome": "Atelie dos Automatos",
+   "x": 1900,
+   "y": 5696,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_atelie"
+  },
+  {
+   "nome": "Cripta dos Copistas",
+   "x": 1830,
+   "y": 5596,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_cripta"
+  },
+  {
+   "nome": "Veio Claro",
+   "x": 2310,
+   "y": 5886,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_veio"
+  },
+  {
+   "nome": "Gruta do Tinteiro",
+   "x": 2150,
+   "y": 5956,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_tinteiro"
+  },
+  {
+   "nome": "Arquivo Afogado",
+   "x": 1700,
+   "y": 5536,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_arquivo"
   },
   {
    "nome": "Campos Esquecidos",
