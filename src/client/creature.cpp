@@ -458,6 +458,9 @@ void Creature::internalDraw(Point dest, const Color& color)
                 // mmo-jjk: o deslocamento da montaria vale SO para desenhar a montaria (padrao 4.2 de montarias); o piloto
                 // volta ao ponto original (antes: += getDisplacement(), que era o da montaria e tambem mexia no tile da caminhada)
                 dest += mountType->getDisplacement() * g_drawPool.getScaleFactor();
+
+                // mmo-jjk: o piloto e as camadas descem e sobem com o corpo da montaria no andar (g_game.setMountBob)
+                dest.y += static_cast<int>(std::round(g_game.getMountBob(m_outfit.getMount(), getCurrentAnimationPhase(true)) * g_drawPool.getScaleFactor()));
             }
 
             const auto& datType = getThingType();
