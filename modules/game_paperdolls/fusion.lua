@@ -87,20 +87,26 @@ for id, tipo in pairs(CAMADAS_SERIES or {}) do
     end
 end
 
--- Montado (10/12/2026): padrao da cintura para baixo. A MONTARIA ja traz as pernas do piloto, de calca e bota marrons de
--- montaria, e o corpo base entra da cintura para cima, na altura da sela, no desenho da pose montada dele. Por isso as
--- camadas de calca e de bota nao aparecem montado, e as outras (cabeca, peito, arma, escudo) usam a pose montada delas (o z 1
--- do outfit da camada: o desenho do parado em todos os quadros, porque o piloto nao anima montado) com o mesmo
--- deslocamento do corpo, por direcao. Numeros de data/encaixe_montarias.json -> paperdoll.piloto do mmo-jjk (dx
--- para a direita e quanto sobe, em px da arte HD); o cliente SUBTRAI o deslocamento, por isso (-dx, sobe).
--- Desde 14/12/2026 o Cavalo de Transporte e 20% menor (escala 0.8 no encaixe): a sela desceu e o piloto desce junto.
--- De frente e de costas o piloto senta mais fundo na sela (as coxas cobrem a manta e a cabeca do cavalo passa na frente).
+-- Montado (25/12/2026): as pernas sao do personagem. Toda camada usa a pose montada dela (o z 1 do outfit): a calca e a bota na
+-- pose sentada, as outras (cabeca, peito, arma, escudo) no desenho do parado, com o mesmo deslocamento do corpo por direcao.
+-- Numeros de data/encaixe_montarias.json -> paperdoll.piloto do mmo-jjk (dx para a direita e quanto sobe, em px da arte
+-- HD); o cliente SUBTRAI o deslocamento, por isso (-dx, sobe). O tools/assets/verificar_montarias.py confere os tres abaixo.
 local MONTADO = {
     [North] = { 0, -13 },
     [East] = { 5, 8 },
     [South] = { 1, -4 },
     [West] = { -4, 8 },
 }
+
+-- Andando montado, o corpo da montaria desce e sobe na arte, e o piloto acompanha: px por quadro do andar (animacao.balanco do
+-- encaixe) nas montarias do corpo base. Executavel antigo, sem a opcao: o piloto fica parado.
+local BALANCO = { 0, 2, 3, 2, 0, 2, 3, 2 }
+local MONTARIAS = { 256, 308, 309, 310 }
+if g_game.setMountBob then
+    for _, id in ipairs(MONTARIAS) do
+        g_game.setMountBob(id, BALANCO)
+    end
+end
 
 -- A capa e desenhada atras do corpo (onTop falso) menos de costas. Montado ela nao aparece: a camada nao tem a pose montada e
 -- ficaria pendurada sobre a montaria.
@@ -122,7 +128,7 @@ for id, c in pairs(CAMADAS) do
     else
         PaperdollManager.register(id, c.nome, id, {
             priority = c.priority,
-            showOnMount = c.priority ~= PERNAS and c.priority ~= BOTAS,
+            showOnMount = true,
             useMountPattern = true,
             mountDirOffset = MONTADO,
         })

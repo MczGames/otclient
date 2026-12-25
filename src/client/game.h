@@ -341,6 +341,19 @@ public:
         if (it != m_outfitWalkFramePixels.end()) return it->second;
         return vertical && m_walkFramePixelsVertical > 0 ? m_walkFramePixelsVertical : m_walkFramePixels;
     }
+    // Fusion Legacy (25/12/2026): quantos px (da arte) o piloto e as camadas dele descem em cada quadro do andar da montaria.
+    // O corpo da montaria ja desce o mesmo tanto na arte. Lista vazia = piloto parado. data/encaixe_montarias.json do mmo-jjk.
+    void setMountBob(const uint16_t mountId, const std::vector<int>& pixels)
+    {
+        if (pixels.empty()) m_mountBob.erase(mountId);
+        else m_mountBob[mountId] = pixels;
+    }
+    int getMountBob(const uint16_t mountId, const int walkPhase) const
+    {
+        if (walkPhase <= 0) return 0;
+        const auto it = m_mountBob.find(mountId);
+        return it == m_mountBob.end() ? 0 : it->second[(walkPhase - 1) % it->second.size()];
+    }
 
     // dynamic support for game features
     void enableFeature(const Otc::GameFeature feature) { m_features.set(feature, true); }
@@ -558,6 +571,7 @@ private:
     int m_walkFramePixels{ 0 };
     int m_walkFramePixelsVertical{ 0 };
     std::unordered_map<uint16_t, int> m_outfitWalkFramePixels;
+    std::unordered_map<uint16_t, std::vector<int>> m_mountBob;
 
     stdext::map<int, ContainerPtr> m_containers;
     stdext::map<int, Vip> m_vips;
