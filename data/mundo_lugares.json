@@ -1631,6 +1631,15 @@
    "ir": "nuc_papiral"
   },
   {
+   "nome": "Academia Tombada",
+   "x": 1888,
+   "y": 5500,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_academia"
+  },
+  {
    "nome": "Galeria dos Cadernos",
    "x": 2130,
    "y": 5846,
@@ -1667,6 +1676,15 @@
    "ir": "nuc_cripta"
   },
   {
+   "nome": "Veio Claro",
+   "x": 2310,
+   "y": 5886,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_veio"
+  },
+  {
    "nome": "Gruta do Tinteiro",
    "x": 2150,
    "y": 5956,
@@ -1674,6 +1692,15 @@
    "tipo": "bairro",
    "zoom": 0,
    "ir": "nuc_tinteiro"
+  },
+  {
+   "nome": "Arquivo Afogado",
+   "x": 1700,
+   "y": 5536,
+   "z": 7,
+   "tipo": "bairro",
+   "zoom": 0,
+   "ir": "nuc_arquivo"
   },
   {
    "nome": "Campos Esquecidos",
