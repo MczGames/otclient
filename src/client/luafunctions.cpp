@@ -376,6 +376,8 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "getWorldName", &Game::getWorldName, &g_game);
     g_lua.bindSingletonFunction("g_game", "getGMActions", &Game::getGMActions, &g_game);
     g_lua.bindSingletonFunction("g_game", "getFeature", &Game::getFeature, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setMountBob", &Game::setMountBob, &g_game);
+    g_lua.bindSingletonFunction("g_game", "getMountBob", &Game::getMountBob, &g_game);
     g_lua.bindSingletonFunction("g_game", "setWalkFramePixels", &Game::setWalkFramePixels, &g_game);
     g_lua.bindSingletonFunction("g_game", "getWalkFramePixels", &Game::getWalkFramePixels, &g_game);
     g_lua.bindSingletonFunction("g_game", "setWalkFramePixelsVertical", &Game::setWalkFramePixelsVertical, &g_game);
