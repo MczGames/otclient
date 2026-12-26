@@ -294,6 +294,8 @@ local ACOES = {
     farol = function(d) acenderFarol(d) end, -- farol.lua: so para quem terminou a ilha
     farol_torre = function(d) erguerTorre(d) end, -- farol.lua: a torre do farol caido em estagios (bloco F)
     esconder = function(d) esconderNpcs(d) end, -- farol.lua: um Iven so para cada um (bloco F)
+    marcas = function(d) mostrarMarcas(d) end, -- marcas.lua: o que so este jogador ve na ilha nova
+    luneta = function(d) olharLuneta(d) end, -- marcas.lua: o farol visto de longe
 }
 
 local function aoReceber(protocolo, opcode, d)
@@ -315,6 +317,7 @@ end
 local function aoSair()
     encerrar(0)
     apagarFarol()
+    limparMarcas()
 end
 
 function init()
@@ -333,13 +336,16 @@ function init()
     escolha = g_ui.createWidget('AberturaEscolha', raiz)
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
     connect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
+    connect(LocalPlayer, { onPositionChange = aoAndarNasMarcas })
 end
 
 function terminate()
     disconnect(g_game, { onGameStart = aoEntrar, onGameEnd = aoSair })
+    disconnect(LocalPlayer, { onPositionChange = aoAndarNasMarcas })
     ProtocolGame.unregisterExtendedJSONOpcode(OPCODE)
     encerrar(0)
     apagarFarol()
+    limparMarcas()
     destruirMarca()
     for _, w in ipairs({ cortina, titulo, dica, legenda, escolha }) do
         w:destroy()
