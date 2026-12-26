@@ -831,15 +831,11 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             end
 
             if g_game.getFeature(GamePlayerMounts) then
-                if not localPlayer:isMounted() then
-                    menu:addOption(tr('Mount'), function()
-                        localPlayer:mount()
-                    end)
-                else
-                    menu:addOption(tr('Dismount'), function()
-                        localPlayer:dismount()
-                    end)
-                end
+                -- Fusion Legacy: o mesmo pedido da tecla R (game_playermount). O montar do motor usa a montaria gravada nele,
+                -- que nao e a escolhida na aba Montaria e pode nao servir no corpo base.
+                menu:addOption(localPlayer:isMounted() and tr('Dismount') or tr('Mount'), function()
+                    modules.game_playermount.toggleMount()
+                end)
             end
 
             if creatureThing:isPartyMember() then
