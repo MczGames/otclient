@@ -9,7 +9,7 @@
 --   * barra de magias (game_livromagias) no rodape, 20% menor, com a XP fina embaixo dela e as recargas acima; vida e mana no
 --     canto superior esquerdo (pedido de 02/12/2026);
 --   * painel do inventario (game_inventario/painel.lua, tecla I): equipamentos e mochila numa coluna a direita;
---   * Loja de Diamantes no menu (a loja abre numa etapa futura; por enquanto o botao avisa);
+--   * Loja VIP no menu (abre a janela do modulo game_lojavip);
 --   * chat no canto inferior esquerdo, com fundo transparente.
 -- Fora do modo 2 (Ctrl+. troca o modo) tudo volta ao layout original do OTClient.
 -- Arte gerada por tools/assets/gerar_hud_cliente.py (repositorio mmo-jjk).
@@ -330,43 +330,12 @@ local function garantirBotoesDeMenu(painel)
     end
 end
 
--- ------------------------------------------------------------------ Loja de Diamantes
+-- ------------------------------------------------------------------ Loja VIP
 
-local janelaLoja = nil
-
-local function fecharLoja()
-    if janelaLoja then
-        janelaLoja:destroy()
-        janelaLoja = nil
-    end
-    local painel = botoesDoTopo()
-    local botao = painel and painel:getChildById('hudLoja')
-    if botao then
-        botao:setOn(false)
-    end
-end
-
--- A loja (cristais/diamantes, Etapa 3C do roteiro) ainda nao existe no servidor: o botao ja fica no lugar e avisa.
-local function abrirLoja(botao)
-    if janelaLoja then
-        fecharLoja()
-        return
-    end
-    janelaLoja = g_ui.createWidget('HudLojaJanela', rootWidget)
-    janelaLoja:getChildById('titulo'):setText(tr('Loja de Diamantes'))
-    janelaLoja:getChildById('texto'):setText(tr('A Loja de Diamantes abre em breve.\n\nA primeira oferta será a Bolsa de Saque, que manda o saque direto para o inventário.'))
-    janelaLoja:getChildById('fechar').onClick = fecharLoja
-    janelaLoja.onEscape = fecharLoja
-    janelaLoja:addAnchor(AnchorTop, 'parent', AnchorTop)
-    janelaLoja:addAnchor(AnchorRight, 'parent', AnchorRight)
-    local topMenu = modules.client_topmenu.getTopMenu()
-    janelaLoja:setMarginTop(topMenu:getY() + topMenu:getHeight() + MARGEM)
-    janelaLoja:setMarginRight(MARGEM)
-    janelaLoja:show()
-    janelaLoja:raise()
-    janelaLoja:focus()
-    if botao then
-        botao:setOn(true)
+-- Loja VIP (modulo game_lojavip, opcode 147).
+local function abrirLoja()
+    if modules.game_lojavip then
+        modules.game_lojavip.alternar()
     end
 end
 
@@ -376,7 +345,7 @@ local function garantirBotaoLoja(painel)
     end
     local botao = g_ui.createWidget('HudBotaoTopo', painel)
     botao:setId('hudLoja')
-    botao:setTooltip(tr('Loja de Diamantes'))
+    botao:setTooltip(tr('Loja VIP'))
     botao:setIcon(IMG .. 'icones/loja')
     botao.onClick = abrirLoja
 end
@@ -386,7 +355,6 @@ local function removerPersonagem()
         submenu:destroy()
         submenus[id] = nil
     end
-    fecharLoja()
     local painel = botoesDoTopo()
     for _, id in ipairs({ 'hudPersonagem', 'hudMais', 'hudLoja' }) do
         local botao = painel and painel:getChildById(id)
@@ -1345,7 +1313,6 @@ end
 local function aoSairDoJogo()
     limparEfeitos()
     fecharSubmenu()
-    fecharLoja()
 end
 
 function init()

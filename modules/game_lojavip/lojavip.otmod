@@ -1,0 +1,9 @@
+Module
+  name: game_lojavip
+  description: Loja VIP, paga em cristais da conta. Servidor: opcode 147 v1 (lib/core/loja_vip.lua do mmo-jjk).
+  author: Fusion Legacy
+  sandboxed: true
+  scripts: [ lojavip ]
+  dependencies: [ game_interface, game_paperdolls ]
+  @onLoad: init()
+  @onUnload: terminate()

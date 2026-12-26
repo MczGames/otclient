@@ -1,0 +1,107 @@
+// Loja VIP (lojavip.lua): uma carta por oferta, com o personagem montado na previa.
+
+LojaVipCarta < UIWidget
+  size: 184 292
+  background-color: #1b1d36
+  border-width: 1
+  border-color: #3c3881
+
+  Label
+    id: nome
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    text-align: center
+    font: verdana-11px-rounded
+    color: #f2c14e
+    phantom: true
+
+  Creature
+    id: previa
+    anchors.top: nome.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 4
+    size: 160 160
+    phantom: true
+
+  Label
+    id: descricao
+    anchors.top: previa.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    margin-left: 8
+    margin-right: 8
+    height: 30
+    text-wrap: true
+    text-align: center
+    font: verdana-11px-rounded
+    color: #c8cbe0
+    phantom: true
+
+  Label
+    id: preco
+    anchors.bottom: comprar.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 6
+    text-align: center
+    font: verdana-11px-rounded
+    color: #8fd8ff
+    phantom: true
+
+  Button
+    id: comprar
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 8
+
+LojaVipJanela < MainWindow
+  id: lojaVipJanela
+  size: 616 420
+
+  Label
+    id: saldo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-align: center
+    font: verdana-11px-rounded
+    color: #8fd8ff
+
+  UIWidget
+    id: ofertas
+    anchors.top: saldo.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 8
+    height: 292
+    layout:
+      type: horizontalBox
+      spacing: 8
+
+  Label
+    id: aviso
+    anchors.left: parent.left
+    anchors.right: girar.left
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    height: 30
+    text-wrap: true
+    font: verdana-11px-rounded
+    color: #9aa0c8
+
+  Button
+    id: girar
+    anchors.right: fechar.left
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    width: 80
+
+  Button
+    id: fechar
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: 80
