@@ -21,6 +21,7 @@ Module
     - game_textmessage
     - game_console
     - game_cosmeticos
+    - game_lojavip
     - game_skills
     - game_containers
     - game_viplist
