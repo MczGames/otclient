@@ -1,6 +1,6 @@
 -- Personalizar personagem (Fusion Legacy, pedido do Robson em 09/12/2026; docs/cosmeticos.md do mmo-jjk).
 -- A roupa e as cores nao sao mais escolhidas: todo jogador veste o corpo base do paperdoll (251 masculino, 252 feminino) e o
--- visual extra vem dos cosmeticos, skins sem atributo nos slots cabeça, peito, mão direita, mão esquerda, pernas, pés e aura.
+-- visual extra vem dos cosmeticos, skins sem atributo nos slots cabeça, peito, mão direita, mão esquerda, pernas, pés, capa e aura.
 -- Eles não caem, não são vendidos nem trocados e ficam num armazenamento do personagem, mostrado aqui. O cosmético equipado
 -- aparece SEMPRE, mesmo sem peça no slot e com qualquer arma.
 -- Servidor (lib/core/cosmeticos.lua do datapack), opcode estendido 143 v1:
