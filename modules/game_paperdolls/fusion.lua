@@ -87,6 +87,13 @@ for id, tipo in pairs(CAMADAS_SERIES or {}) do
     end
 end
 
+-- Set de lancamento Primeiros Despertos (26/12/2026): camadas proprias, uma por peca, no 251 (1473-1479) e no 252 (1973-1979).
+for i, tipo in ipairs({ 'placas_cabeca', 'placas_peito', 'placas_pernas', 'placas_pes', 'espada', 'escudo', 'capa' }) do
+    for _, base in ipairs({ 1472, 1972 }) do
+        CAMADAS[base + i] = { nome = 'Primeiros Despertos ' .. tipo, priority = PRIORIDADE_DO_TIPO[tipo] }
+    end
+end
+
 -- Montado (25/12/2026): as pernas sao do personagem. Toda camada usa a pose montada dela (o z 1 do outfit): a calca e a bota na
 -- pose sentada, as outras (cabeca, peito, arma, escudo) no desenho do parado, com o mesmo deslocamento do corpo por direcao.
 -- Numeros de data/encaixe_montarias.json -> paperdoll.piloto do mmo-jjk (dx para a direita e quanto sobe, em px da arte
@@ -490,5 +497,6 @@ FusionPaperdoll = {
         aplicar(creature, camadas or {}, tiers or {}, auras or {})
     end,
     lerTier = lerTier,
-    GRUPOS = { pernas = PERNAS, pes = BOTAS, peito = PEITO, mao_direita = ARMA, mao_esquerda = ESCUDO, cabeca = CABECA },
+    GRUPOS = { pernas = PERNAS, pes = BOTAS, peito = PEITO, mao_direita = ARMA, mao_esquerda = ESCUDO, cabeca = CABECA,
+        capa = CAPA },
 }

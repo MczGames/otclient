@@ -1,4 +1,4 @@
-// Janela Personalizar personagem (cosmeticos.lua): previa do personagem, os 7 slots de cosmetico e o armazenamento do slot.
+// Janela Personalizar personagem (cosmeticos.lua): previa do personagem, os 8 slots de cosmetico e o armazenamento do slot.
 
 CosmeticoSlot < UIButton
   height: 34
@@ -70,7 +70,7 @@ CosmeticoLinha < UIWidget
 
 CosmeticosJanela < MainWindow
   id: cosmeticosJanela
-  size: 640 420
+  size: 640 458
 
   Creature
     id: previa
