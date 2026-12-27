@@ -196,6 +196,13 @@ AberturaEscolha < UIWidget
     color: #f2c14e
     phantom: true
 
+// O farol pela luneta (marcas.lua): imagem redonda no meio da tela; um clique nela fecha antes da hora.
+AberturaLuneta < UIWidget
+  id: aberturaLuneta
+  anchors.centerIn: parent
+  size: 420 420
+  focusable: false
+
 // A marca do alvo (navio.lua): a seta e o anel, que enche enquanto o jogador fica parado.
 AberturaMarca < UIWidget
   phantom: true
