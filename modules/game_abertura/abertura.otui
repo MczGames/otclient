@@ -67,7 +67,6 @@ AberturaDica < UIWidget
   id: aberturaDica
   anchors.top: parent.top
   anchors.horizontalCenter: parent.horizontalCenter
-  margin-top: 70
   size: 560 46
   image-source: /modules/game_minimap/images/etiqueta
   image-border: 8

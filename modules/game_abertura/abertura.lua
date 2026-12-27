@@ -163,8 +163,13 @@ local function porImagem(w, nome)
     return tem
 end
 
+-- O alto da tela, de cima para baixo: o cartao de nivel e habilidade (game_notifications, ate 105 px), a dica da cena ou o quadro
+-- "Missao concluida" (game_guiamissoes), e o titulo do ato embaixo do que estiver aberto. Um nao cobre o outro.
+local ABAIXO_DO_CARTAO = 112
+
 local function mostrarTitulo(d)
     local pintado = porImagem(titulo:getChildById('imagem'), d.imagem)
+    titulo:setMarginTop(pintado and 70 or math.max(ABAIXO_DO_CARTAO, modules.game_guiamissoes.fimDoQuadro() + 6))
     titulo:getChildById('nome'):setVisible(not pintado)
     titulo:getChildById('legenda'):setVisible(not pintado)
     titulo:getChildById('nome'):setText(d.nome or '')
@@ -208,7 +213,10 @@ end
 local function mostrarLegenda(d)
     porImagem(legenda:getChildById('imagem'), d.imagem)
     legenda:getChildById('nome'):setText(d.nome or '')
-    legenda:getChildById('texto'):setText(d.texto or '')
+    local texto = legenda:getChildById('texto')
+    texto:setText(d.texto or '')
+    -- a faixa cresce para cima com a fala: em altura fixa a terceira linha saia cortada
+    legenda:getChildById('faixa'):setHeight(math.max(64, texto:getTextSize().height + 34))
     legenda:show()
     legenda:raise()
     removeEvent(legenda.some)
@@ -333,6 +341,7 @@ function init()
     titulo:setMarginTop(70)
     titulo:setHeight(190)
     dica = g_ui.createWidget('AberturaDica', raiz)
+    dica:setMarginTop(g_platform.isMobile() and 70 or ABAIXO_DO_CARTAO)
     legenda = g_ui.createWidget('AberturaLegendaFala', raiz)
     escolha = g_ui.createWidget('AberturaEscolha', raiz)
     ProtocolGame.registerExtendedJSONOpcode(OPCODE, aoReceber)
