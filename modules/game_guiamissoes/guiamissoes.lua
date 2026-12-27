@@ -1511,7 +1511,7 @@ local function mostrarConcluida(d)
         concluida = g_ui.createWidget('GuiaConcluida', raiz)
         concluida:addAnchor(AnchorTop, 'parent', AnchorTop)
         concluida:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-        concluida:setMarginTop(g_platform.isMobile() and 60 or 96)
+        concluida:setMarginTop(g_platform.isMobile() and 60 or 112) -- embaixo do cartao de nivel (game_notifications)
         concluida.onClick = esconderConcluida
     end
     local lista = type(d.recompensas) == 'table' and d.recompensas or {}
@@ -1533,6 +1533,11 @@ local function mostrarConcluida(d)
         removeEvent(fimConcluida)
     end
     fimConcluida = scheduleEvent(esconderConcluida, DURA_CONCLUIDA)
+end
+
+-- Ate onde o quadro "Missao concluida" desce na tela, ou 0 com ele fechado: o titulo do ato (game_abertura) aparece embaixo.
+function fimDoQuadro()
+    return concluida and concluida:isVisible() and concluida:getY() + concluida:getHeight() or 0
 end
 
 local function aoReceber(protocolo, opcode, d)
