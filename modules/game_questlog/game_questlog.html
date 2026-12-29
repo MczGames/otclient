@@ -42,14 +42,13 @@
     layout="type: verticalBox;">
     <TextListQuestLog id="ScrollAreaQuestList" ></TextListQuestLog>
     <MultiLineQuestLog id="panelQuestInfo" class="quest-info"></MultiLineQuestLog>
-    <input id="checkboxShowInQuestTracker" type="checkbox" 
-      onchange="self:onCheckChangeQuestTracker(event)" text="Show in quest tracker" />
+    <input id="checkboxNoGuia" type="checkbox" onchange="self:onMarcarNoGuia(event)" text="Mostrar no guia de missões" />
   </div>
 
   <hr class="separator"/>
 
   <div id="buttonsPanel" class="buttons" focusable="false">
-    <button id="trackerButton" onclick="self:toggleMiniWindowsTracker()" >Quest Tracker</button>
+    <button id="guiaButton" onclick="self:alternarGuia()" >Guia de missões</button>
     <button id="closeButton" onclick="self:close()" >Close</button>
   </div>
 

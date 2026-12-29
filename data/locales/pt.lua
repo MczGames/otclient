@@ -384,7 +384,6 @@ locale = {
     ["Use Manual Sort Mode"] = "Ordem manual",
     ["Move Nested Containers"] = "Mover recipientes internos",
     ["remove"] = "remover",
-    ["Open QuestLog Tracker"] = "Abrir o rastreador de missões",
     ["Quest Tracker"] = "Rastreador de missões",
     ["You read the following"] = "Você lê o seguinte",
     ["Invalid object"] = "Objeto inválido",

@@ -10,7 +10,11 @@
 -- destino desenhados no chao"). Desde 12/12/2026 (pedido do Adriano: "que a seta acompanhe o boneco ate a missao ou a task da
 -- quantidade de monstro matados, e tambem que mostre o final dela como nos mapas") a seta fica no chao, colada no boneco, ate a
 -- chegada (secao "seta nos pes do boneco"; antes era uma seta grande em volta dele), a rota inteira aparece no minimapa com um anel
--- no fim (secao "rota no minimapa") e as Cacadas do dia entram no guia (missao sem NPC, tarefa = true; o cliente pede "2 pedir").
+-- no fim (secao "rota no minimapa") e as Cacadas do dia entram no guia (missao sem NPC, tarefa = true; o cliente pede "2 pedir" ou mais).
+-- Desde 28/12/2026 (pedido do Robson) o guia e o rastreador de missoes do jogo, no lugar do Quest Tracker do Tibia: a missao marcada
+-- no Quest Log ("Mostrar no guia de missoes") fica no alto do painel, com um x para tirar, e a seta vai para ela. As marcas ficam
+-- por personagem em /settings/guia_missoes.json. O servidor manda tambem as missoes do Quest Log que o guia nao conhece (livro = true:
+-- as da Ruptura e do Nucleo, por exemplo; sem lugar no mapa): essas so aparecem marcadas (o cliente pede "3 pedir").
 local OPCODE = 131
 local IMG = '/images/guia/'
 local CHAVE_POS, CHAVE_VER, CHAVE_FECHADO = 'guiaMissoesPos', 'guiaMissoesVer', 'guiaMissoesFechado'
@@ -18,6 +22,8 @@ local PRIORIDADE = { entregar = 1, disponivel = 2, andamento = 3 }
 local CHEGOU = 3             -- a esta distancia de um ponto, a seta some
 local REFAZER_MS = 4000      -- de quanto em quanto tempo os pontos de passagem da rota (longe) sao refeitos
 local MAX_LINHAS = 4
+local MAX_MARCADAS = 6       -- missoes marcadas no Quest Log que cabem no painel
+local ARQUIVO_MARCAS = '/settings/guia_missoes.json'
 -- caminho e destino no chao: efeitos presos aos tiles do mapa (ids do registro do cliente, g_attachedEffects; 9100 a 9106 sao os
 -- icones dos NPCs)
 local RASTRO = 9110          -- 9110 a 9125: setinha do caminho (principal 9110-9117, secundaria 9118-9125; + 0 norte ... 7 noroeste)
@@ -53,6 +59,7 @@ local RUMO = { [0] = { 0, -1 }, [1] = { 1, -1 }, [2] = { 1, 0 }, [3] = { 1, 1 },
 
 local dados = { missoes = {}, saidas = {} }
 local seguida, escolhida = nil, nil      -- id da missao seguida; escolhida = o jogador clicou nela
+local marcas = {}                         -- missoes marcadas do personagem: lista de "quest|missao"
 local painel, botao = nil, nil
 local concluida, fimConcluida = nil, nil   -- quadro "Missao concluida" e o evento que o esconde
 local DURA_CONCLUIDA = 9000
@@ -89,6 +96,53 @@ local function missao(id)
             return m
         end
     end
+end
+
+-- ------------------------------------------------------------------ missoes marcadas no Quest Log
+
+-- A missao marcada e guardada pelos nomes da quest e da missao, os do Quest Log (o numero dela se repete de uma quest para outra).
+local function chaveMarca(quest, titulo)
+    return quest .. '|' .. titulo
+end
+
+local function posicaoDaMarca(chave)
+    for i, c in ipairs(marcas) do
+        if c == chave then
+            return i
+        end
+    end
+end
+
+local function marcada(m)
+    return type(m.quest) == 'string' and m.quest ~= '' and posicaoDaMarca(chaveMarca(m.quest, m.titulo)) ~= nil
+end
+
+local function visivel(m)
+    return not m.livro or marcada(m)
+end
+
+local function lerMarcas()
+    if not g_resources.fileExists(ARQUIVO_MARCAS) then
+        return {}
+    end
+    local ok, d = pcall(function()
+        return json.decode(g_resources.readFileContents(ARQUIVO_MARCAS))
+    end)
+    return ok and type(d) == 'table' and d or {}
+end
+
+local function carregarMarcas()
+    local minhas = lerMarcas()[g_game.getCharacterName()]
+    marcas = type(minhas) == 'table' and minhas or {}
+end
+
+local function salvarMarcas()
+    local todas = lerMarcas()
+    todas[g_game.getCharacterName()] = #marcas > 0 and marcas or nil
+    if not g_resources.directoryExists('/settings/') then
+        g_resources.makeDir('/settings/')
+    end
+    g_resources.writeFileContents(ARQUIVO_MARCAS, json.encode(todas))
 end
 
 -- ordem de importancia: principal antes da secundaria; entregar, disponivel e em andamento
@@ -227,14 +281,16 @@ local function alvoAtual(m, pos)
 end
 
 local function escolherSeguida()
-    if escolhida and missao(escolhida) then
+    local atual = escolhida and missao(escolhida)
+    if atual and visivel(atual) then
         seguida = escolhida
         return
     end
     escolhida, seguida = nil, nil
     local melhor
     for _, m in ipairs(dados.missoes) do
-        if not melhor or antes(m, melhor) then
+        -- as marcadas pelo jogador vem antes
+        if visivel(m) and (not melhor or (marcada(m) and not marcada(melhor)) or (marcada(m) == marcada(melhor) and antes(m, melhor))) then
             melhor = m
         end
     end
@@ -1308,6 +1364,56 @@ local function seguir(id)
     atualizarPainel()
 end
 
+-- Para o Quest Log: a missao (nomes da quest e da missao) esta marcada?
+function estaMarcada(quest, titulo)
+    return posicaoDaMarca(chaveMarca(quest, titulo)) ~= nil
+end
+
+-- Marca (sim) ou desmarca a missao. Marcada, ela vira a seguida e o painel aparece. Devolve false quando nao cabe ou nao da.
+function marcarMissao(quest, titulo, sim)
+    local chave = chaveMarca(quest, titulo)
+    local i = posicaoDaMarca(chave)
+    if not sim then
+        if i then
+            table.remove(marcas, i)
+            salvarMarcas()
+        end
+        local m = missao(escolhida)
+        if m and m.quest == quest and m.titulo == titulo then
+            escolhida = nil
+        end
+        seguir(escolhida)
+        return true
+    end
+    if i then
+        return true
+    end
+    local alvo, quantas = nil, 0
+    for _, m in ipairs(dados.missoes) do
+        if m.quest == quest and m.titulo == titulo then
+            alvo = m
+        elseif marcada(m) then
+            quantas = quantas + 1
+        end
+    end
+    if not alvo then
+        modules.game_textmessage.displayFailureMessage('Essa miss\227o n\227o est\225 no guia agora.')
+        return false
+    end
+    if quantas >= MAX_MARCADAS then
+        modules.game_textmessage.displayFailureMessage(string.format('O guia mostra at\233 %d miss\245es marcadas. Tire uma antes.', MAX_MARCADAS))
+        return false
+    end
+    marcas[#marcas + 1] = chave
+    salvarMarcas()
+    g_settings.set(CHAVE_FECHADO, false)
+    if not botao:isOn() then
+        alternar()
+    end
+    seguir(alvo.id)
+    return true
+end
+
 -- Nome do lugar ao lado do botao: os destinos da missao; as entradas de caverna so quando nao ha outro (a seta passa por elas).
 local function lugarDe(m)
     local nomes, vistos = {}, {}
@@ -1389,7 +1495,7 @@ local function ajustarAltura()
     local lista, total = painel:getChildById('lista'), 0
     lista:setMarginTop(topo)
     for _, l in ipairs(lista:getChildren()) do
-        local h = 24 + l:getChildById('texto'):getHeight() + 28
+        local h = 24 + l:getChildById('texto'):getHeight() + (l:getChildById('ir'):isExplicitlyVisible() and 28 or 6)
         l:setHeight(h)
         total = total + h + 4
     end
@@ -1402,7 +1508,15 @@ function atualizarPainel()
         return
     end
     local fechado = g_settings.getBoolean(CHAVE_FECHADO, false)
-    painel:getChildById('cabecalho'):setText(string.format('Guia de miss\245es (%d)', #dados.missoes))
+    local ordem, limite = {}, 0
+    for _, m in ipairs(dados.missoes) do
+        if visivel(m) then
+            ordem[#ordem + 1] = m
+            limite = limite + ((marcada(m) or m.id == seguida) and 1 or 0)
+        end
+    end
+    limite = math.max(MAX_LINHAS, limite) -- as marcadas aparecem todas
+    painel:getChildById('cabecalho'):setText(string.format('Guia de miss\245es (%d)', #ordem))
     painel:getChildById('recolher'):setText(fechado and '+' or '-')
     -- o ato fica a vista mesmo com o painel recolhido
     local ato, infoAto = painel:getChildById('ato'), type(dados.ato) == 'table' and dados.ato or nil
@@ -1414,13 +1528,12 @@ function atualizarPainel()
     lista:destroyChildren()
     linhaSeguida = nil
     lista:setVisible(not fechado)
-    local ordem = {}
-    for _, m in ipairs(dados.missoes) do
-        ordem[#ordem + 1] = m
-    end
     table.sort(ordem, function(a, b)
         if (a.id == seguida) ~= (b.id == seguida) then
             return a.id == seguida
+        end
+        if marcada(a) ~= marcada(b) then
+            return marcada(a)
         end
         if antes(a, b) ~= antes(b, a) then
             return antes(a, b)
@@ -1428,7 +1541,7 @@ function atualizarPainel()
         return a.id < b.id
     end)
     for i, m in ipairs(ordem) do
-        if i > MAX_LINHAS or fechado then
+        if i > limite or fechado then
             break
         end
         local l = g_ui.createWidget('GuiaLinha', lista)
@@ -1455,6 +1568,18 @@ function atualizarPainel()
                 ql.abrirEm(m.quest, m.titulo)
             end
         end
+        if marcada(m) then
+            titulo:setMarginRight(24)
+            local tirar = l:getChildById('tirar')
+            tirar:setVisible(true)
+            tirar:setTooltip('Tirar do guia')
+            tirar.onClick = function()
+                marcarMissao(m.quest, m.titulo, false)
+                if modules.game_questlog and modules.game_questlog.atualizarMarca then
+                    modules.game_questlog.atualizarMarca()
+                end
+            end
+        end
         l:getChildById('texto'):setText(m.texto)
         l:getChildById('lugar'):setText(lugarDe(m))
         l:getChildById('ir'):setText('Ir at\233 l\225')
@@ -1467,7 +1592,7 @@ function atualizarPainel()
             seguir(m.id)
         end
     end
-    painel:setVisible(g_game.isOnline() and (#dados.missoes > 0 or infoAto ~= nil) and botao ~= nil and botao:isOn())
+    painel:setVisible(g_game.isOnline() and (#ordem > 0 or infoAto ~= nil) and botao ~= nil and botao:isOn())
     atualizarDistancia()
     scheduleEvent(ajustarAltura, 1)
     ajustarAltura()
@@ -1581,14 +1706,16 @@ local function aoEntrar()
     if not rotulo and area then
         rotulo = g_ui.createWidget('GuiaDestino', area)
     end
+    carregarMarcas()
     colocarPainel()
     atualizarPainel()
     relogio = relogio or cycleEvent(aoTique, 80)
-    -- ao reconectar com o personagem ainda online o servidor nao manda o estado sozinho. "2": entende missao sem NPC (as Cacadas)
+    -- ao reconectar com o personagem ainda online o servidor nao manda o estado sozinho. "2": entende missao sem NPC (as Cacadas);
+    -- "3": e as do Quest Log (livro)
     scheduleEvent(function()
         local protocolo = g_game.getProtocolGame()
         if g_game.isOnline() and protocolo then
-            protocolo:sendExtendedOpcode(OPCODE, '2 pedir')
+            protocolo:sendExtendedOpcode(OPCODE, '3 pedir')
         end
     end, 1500)
 end
@@ -1596,6 +1723,7 @@ end
 local function aoSair()
     dados = { missoes = {}, saidas = {} }
     seguida, escolhida, caminho = nil, nil, nil
+    marcas = {}
     if relogio then
         removeEvent(relogio)
         relogio = nil

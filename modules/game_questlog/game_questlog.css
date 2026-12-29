@@ -81,10 +81,10 @@
   padding: 0 6px;
 }
 
-#trackerButton {
+#guiaButton {
   float: right;
   margin-right: 2px;
-  width: 85px;
+  width: 110px;
 }
 
 #closeButton {
@@ -97,7 +97,7 @@
   height: 200px;
 }
   
-#checkboxShowInQuestTracker {
+#checkboxNoGuia {
   margin-top: 5px;
 }
   
