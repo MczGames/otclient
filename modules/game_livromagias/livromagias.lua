@@ -221,6 +221,15 @@ local function soltarNoEspaco(destino, id)
 end
 
 local fantasma = nil -- icone que segue o mouse enquanto a magia e arrastada
+local listaPendente = false -- a lista mudou durante o arrasto: refazer ao soltar
+local atualizarLista -- definida com a janela, mais abaixo
+
+local function tirarFantasma()
+    if fantasma and not fantasma:isDestroyed() then
+        fantasma:destroy()
+    end
+    fantasma = nil
+end
 
 local function moverFantasma(pos)
     if fantasma then
@@ -237,6 +246,7 @@ local function tornarArrastavel(w, pegarId)
             return false
         end
         self.magiaArrastada, self.arrastou = id, true
+        tirarFantasma()
         fantasma = g_ui.createWidget('UIWidget', rootWidget)
         fantasma:setPhantom(true)
         fantasma:setSize({ width = 48, height = 48 })
@@ -251,14 +261,14 @@ local function tornarArrastavel(w, pegarId)
     end
     w.onDragLeave = function(self)
         self.magiaArrastada = nil
-        if fantasma then
-            fantasma:destroy()
-            fantasma = nil
-        end
+        tirarFantasma()
         -- o soltar do arrasto nao conta como clique
         addEvent(function()
             if not self:isDestroyed() then
                 self.arrastou = nil
+            end
+            if listaPendente and not fantasma and janela and janela:isVisible() and dados then
+                atualizarLista()
             end
         end)
         return true
@@ -645,7 +655,14 @@ local function confirmarSuprema(m)
           anchor = AnchorHorizontalCenter }, sim, fecharCaixaSuprema)
 end
 
-local function atualizarLista()
+-- Refazer a lista destroi a linha que esta sendo arrastada, e o motor nao avisa (onDragLeave) um widget destruido: o icone ficava
+-- solto na tela e a magia nao caia na barra. Em combate isso acontecia a cada magia lancada (XP). Durante o arrasto, espera soltar.
+function atualizarLista()
+    if fantasma then
+        listaPendente = true
+        return
+    end
+    listaPendente = false
     lista:destroyChildren()
     local b = barraAtual()
     local naBarra = {}
@@ -1162,6 +1179,7 @@ function terminate()
         botao:destroy()
         botao = nil
     end
+    tirarFantasma()
     terminarBarra()
     barraHud = nil
     if janela then
