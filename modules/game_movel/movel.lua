@@ -28,7 +28,6 @@ local MENU = {
     livroMagiasButton = { 'tecnicas', 'Magias' },
     guiaMissoesButton = { 'rastreador', 'Guia de miss\245es' },
     questLogButton = { 'missoes', 'Miss\245es' },
-    QuestLogTracker = { 'rastreador', 'Rastreador' },
     skillsButton = { 'habilidades', 'Per\237cias' },
     passivasButton = { 'passivas', 'Passivas' },
     cacadasButton = { 'missoes', 'Ca\231adas do dia' },

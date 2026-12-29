@@ -1,21 +1,15 @@
+-- Quest Log. O rastreador do Tibia (Quest Tracker, pacote 0xD0) saiu em 28/12/2026 (pedido do Robson): quem rastreia as missoes e o
+-- Guia de missoes (game_guiamissoes). A caixa "Mostrar no guia de missoes" marca a missao aberta nele.
 questLogController = Controller:new()
 
--- @ todo
--- test tracker onUpdateQuestTracker
--- test 14.10
--- questLogController:bindKeyPress('Down' // 'up') focusNextChild // focusPreviousChild
--- PopMenu Miniwindows "Remove completed quests // Automatically track new quests // Automatically untrack completed quests"
-
 -- @  windows
-local trackerMiniWindow = nil
 local questLogButton = nil
-local buttonQuestLogTrackerButton = nil
 
 -- @widgets
 local UICheckBox = {
     showComplete = nil,
     showShidden = nil,
-    showInQuestTracker = nil
+    noGuia = nil
 }
 
 local UIlabel = {
@@ -34,15 +28,7 @@ local UITextEdit = {
 }
 
 -- variable
-local settings = {}
-local namePlayer = ""
-local currentQuestId = nil  -- Track the currently selected quest ID
-local missionToQuestMap = {} -- Map missionId to questId for navigation
-local isNavigating = false   -- Flag to prevent checkbox events during navigation
-local isUpdatingCheckbox = false  -- Flag to prevent recursive checkbox events
-local isReceivingQuestTracker = false -- Prevent stale local cache from being sent while applying server tracker data
-local questTrackerSettingsLoaded = false
-local saveTimer = nil
+local questAberta, missaoAberta = nil, nil -- nome da quest e linha da missao abertas no lado direito
 local pendente = nil -- { quest, missao }: abrirEm escolhe a quest e a missao quando a lista chega do servidor
 local questLogCache = {
     items = {},
@@ -57,149 +43,10 @@ local COLORS = {
     BASE_2 = "#414141",
     SELECTED = "#585858"
 }
-local file = "/settings/questtracking.json"
-local settingsDirectory = "/settings/"
 
 --[[=================================================
 =               Local Functions                     =
 =================================================== ]] --
-
-local function isIdInTracker(key, id)
-    if not settings[key] then
-        return false
-    end
-    return table.findbyfield(settings[key], 1, tonumber(id)) ~= nil
-end
-
-local function addUniqueIdQuest(key, questId, missionId, missionName, missionDescription)
-    if not settings[key] then
-        settings[key] = {}
-    end
-
-    if not isIdInTracker(key, missionId) then
-        table.insert(settings[key], {tonumber(missionId), missionName, missionDescription or missionName, tonumber(questId)})
-    end
-end
-
-local function removeNumber(key, id)
-    if settings[key] then
-        table.remove_if(settings[key], function(_, v)
-            return v[1] == tonumber(id)
-        end)
-    end
-end
-
-local function load()
-    if g_resources.fileExists(file) then
-        local status, result = pcall(function()
-            return json.decode(g_resources.readFileContents(file))
-        end)
-        if not status then
-            return g_logger.error(
-                "Error while reading profiles file. To fix this problem you can delete storage.json. Details: " ..
-                    result)
-        end
-        return result or {}
-    end
-end
-
-local function ensureQuestTrackerState()
-    if g_game.getClientVersion() < 1280 then
-        return false
-    end
-
-    if not namePlayer or namePlayer == "" then
-        local characterName = g_game.getCharacterName()
-        if not characterName or characterName == "" then
-            return false
-        end
-
-        namePlayer = characterName:lower()
-    end
-
-    if not questTrackerSettingsLoaded then
-        settings = load() or {}
-        questTrackerSettingsLoaded = true
-
-        g_logger.debug(string.format(
-            "[QuestTracker] loaded local cache player=%s missions=%d autoTrack=%s autoUntrack=%s",
-            namePlayer,
-            settings[namePlayer] and #settings[namePlayer] or 0,
-            settings.autoTrackNewQuests == true and "true" or "false",
-            settings.autoUntrackCompleted == true and "true" or "false"
-        ))
-    end
-
-    if settings.autoTrackNewQuests == nil then
-        settings.autoTrackNewQuests = false
-    end
-    if settings.autoUntrackCompleted == nil then
-        settings.autoUntrackCompleted = false
-    end
-    if not settings[namePlayer] then
-        settings[namePlayer] = {}
-    end
-
-    return true
-end
-
-local function save()
-    if not namePlayer or namePlayer == "" then
-        g_logger.debug("[QuestTracker] skipped local cache save without player name")
-        return false
-    end
-
-    local status, result = pcall(function()
-        return json.encode(settings, 2)
-    end)
-    if not status then
-        g_logger.error("Error while saving quest tracker settings. Data won't be saved. Details: " .. result)
-        return false
-    end
-    if result:len() > 100 * 1024 * 1024 then
-        g_logger.error("Something went wrong, quest tracker settings file is above 100MB, won't be saved")
-        return false
-    end
-
-    if not g_resources.directoryExists(settingsDirectory) then
-        g_resources.makeDir(settingsDirectory)
-    end
-    
-    local writeStatus, writeResult = pcall(function()
-        return g_resources.writeFileContents(file, result)
-    end)
-    
-    if not writeStatus then
-        g_logger.error("Could not save quest tracker settings: " .. tostring(writeResult))
-        return false
-    end
-
-    if not writeResult then
-        g_logger.error("Could not save quest tracker settings: writeFileContents returned false")
-        return false
-    end
-
-    g_logger.debug(string.format(
-        "[QuestTracker] saved local cache player=%s missions=%d autoTrack=%s autoUntrack=%s",
-        namePlayer or "",
-        namePlayer and settings[namePlayer] and #settings[namePlayer] or 0,
-        settings.autoTrackNewQuests == true and "true" or "false",
-        settings.autoUntrackCompleted == true and "true" or "false"
-    ))
-
-    return true
-end
-
-local function deferredSave()
-    if saveTimer then
-        saveTimer:cancel()
-    end
-
-    saveTimer = scheduleEvent(function()
-        saveTimer = nil
-        save()
-    end, 500)
-end
 
 local sortFunctions = {
     ["Alphabetically (A-Z)"] = function(a, b)
@@ -233,115 +80,6 @@ local sortFunctions = {
         end
     end
 }
-
-local function sendQuestTracker(listToMap)
-    if not ensureQuestTrackerState() then
-        g_logger.debug("[QuestTracker] skipped 0xD0 send before local cache was loaded")
-        return
-    end
-
-    local missionIds = {}
-    local added = {}
-
-    for _, entry in ipairs(listToMap or {}) do
-        local missionId = tonumber(entry[1])
-        if missionId and not added[missionId] then
-            missionIds[#missionIds + 1] = missionId
-            added[missionId] = true
-
-            if #missionIds >= 255 then
-                break
-            end
-        end
-    end
-
-    local extra = math.random(0, 0xff)
-
-    g_logger.debug(string.format(
-        "[QuestTracker] sending 0xD0 payload count=%d autoTrack=%s autoUntrack=%s extra=0x%02X",
-        #missionIds,
-        settings.autoTrackNewQuests == true and "true" or "false",
-        settings.autoUntrackCompleted == true and "true" or "false",
-        extra
-    ))
-
-    g_game.sendRequestTrackerQuestLog(
-        missionIds,
-        settings.autoTrackNewQuests == true,
-        settings.autoUntrackCompleted == true,
-        extra
-    )
-end
-
-local function rebuildTrackerFromSettings()
-    if not trackerMiniWindow or not settings[namePlayer] then
-        return
-    end
-    
-    trackerMiniWindow.contentsPanel.list:destroyChildren()
-    
-    for i, entry in ipairs(settings[namePlayer]) do
-        local missionId, missionName, missionDescription, questId = unpack(entry)
-        
-        if not questId or questId == 0 then
-            questId = missionToQuestMap[tonumber(missionId)] or 0
-        end
-        
-        local trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
-        trackerLabel:setId(tostring(missionId))
-        trackerLabel.questId = questId
-        trackerLabel.missionId = missionId
-        trackerLabel.description:setText(missionDescription or missionName)
-    end
-end
-
-local function findQuestIdForMission(missionId)
-    -- Try to find the questId by looking through all quest items and their missions
-    if not UITextList.questLogList then
-        return nil
-    end
-    
-    for i = 1, UITextList.questLogList:getChildCount() do
-        local questItem = UITextList.questLogList:getChildByIndex(i)
-        local questId = questItem:getId()
-        
-        -- We'd need to request each quest line to check, but that would be too expensive
-        -- For now, return nil and rely on server data
-    end
-    
-    return nil
-end
-
-local function debugTrackerLabels()
-    if not trackerMiniWindow or not trackerMiniWindow.contentsPanel or not trackerMiniWindow.contentsPanel.list then
-        return
-    end
-    
-    local childCount = trackerMiniWindow.contentsPanel.list:getChildCount()
-    
-    for i = 1, childCount do
-        local child = trackerMiniWindow.contentsPanel.list:getChildByIndex(i)
-        local questId = child.questId
-        local missionId = child.missionId
-        local widgetId = child:getId()
-        local description = child.description:getText()
-    end
-end
-
-local function destroyWindows(windows)
-    if type(windows) == "table" then
-        for _, window in pairs(windows) do
-            if window and not window:isDestroyed() then
-                window:destroy()
-            end
-        end
-    else
-        if windows and not windows:isDestroyed() then
-            windows:destroy()
-        end
-    end
-    return nil
-end
 
 local function resetItemCategorySelection(list)
     for _, child in pairs(list:getChildren()) do
@@ -428,6 +166,25 @@ local function sortQuestList(questList, sortOrder)
     updateQuestCounter()
 end
 
+-- O servidor poe " (completed)" no fim do nome da missao concluida (Player.getMissionName).
+local function missaoConcluida(nome)
+    return nome:find(" (completed)", 1, true) ~= nil
+end
+
+-- A caixa "Mostrar no guia de missoes" conforme a missao aberta. O guia chama quando uma marca sai por ele.
+function atualizarMarca()
+    local guia, caixa = modules.game_guiamissoes, UICheckBox.noGuia
+    if not caixa then
+        return
+    end
+    if missaoAberta and missaoAberta:isDestroyed() then
+        missaoAberta = nil
+    end
+    local nome = missaoAberta and missaoAberta:getText()
+    local pode = nome ~= nil and questAberta ~= nil and guia ~= nil and not missaoConcluida(nome)
+    caixa:setEnabled(pode)
+    caixa:setChecked(pode and guia.estaMarcada(questAberta, nome))
+end
 
 local function setupQuestItemClickHandler(item, isQuestList)
     function item:onClick()
@@ -442,29 +199,8 @@ local function setupQuestItemClickHandler(item, isQuestList)
             questLogController.ui.panelQuestLineSelected:setText(self:getText())
         else
             UITextList.questLogInfo:setText(self.description)
-            -- Update the tracker checkbox state for the selected mission (but not during navigation)
-            if not isNavigating then
-                local playerName = namePlayer or g_game.getCharacterName():lower()
-                local missionId = tonumber(self:getId())
-                
-                -- Simple check: is this specific mission ID in our tracked list?
-                local isThisMissionTracked = false
-                if settings[playerName] and settings[playerName] then
-                    for _, entry in ipairs(settings[playerName]) do
-                        if entry[1] == missionId then
-                            isThisMissionTracked = true
-                            break
-                        end
-                    end
-                end
-                
-                -- Set checkbox state WITHOUT triggering events
-                isUpdatingCheckbox = true
-                UICheckBox.showInQuestTracker:setChecked(isThisMissionTracked)
-                isUpdatingCheckbox = false
-            else
-                -- Skipping checkbox update during navigation
-            end
+            missaoAberta = self
+            atualizarMarca()
         end
     end
 
@@ -587,256 +323,6 @@ local function toggle()
     show()
 end
 
-local function toggleTracker()
-    if trackerMiniWindow:isOn() then
-        trackerMiniWindow:close()
-    else
-        if not trackerMiniWindow:getParent() then
-            local panel = modules.game_interface
-                              .findContentPanelAvailable(trackerMiniWindow, trackerMiniWindow:getMinimumHeight())
-            if not panel then
-                return
-            end
-            panel:addChild(trackerMiniWindow)
-        end
-        trackerMiniWindow:open()
-    end
-end
---[[=================================================
-=                        miniWindows                     =
-=================================================== ]] --
-function onOpenTracker()
-    if buttonQuestLogTrackerButton then
-        buttonQuestLogTrackerButton:setOn(true)
-    end
-end
-
-function onCloseTracker()
-    if buttonQuestLogTrackerButton then
-        buttonQuestLogTrackerButton:setOn(false)
-    end
-end
-
-local function isCompletedMissionText(text)
-    if not text then
-        return false
-    end
-
-    return string.find(string.lower(text), "%(completed%)") ~= nil
-end
-
-local function ensureQuestTrackerButton()
-    if buttonQuestLogTrackerButton then
-        return
-    end
-
-    buttonQuestLogTrackerButton = modules.game_mainpanel.addToggleButton("QuestLogTracker",
-        tr("Open QuestLog Tracker"), "/images/options/button_questlog_tracker", function()
-            questLogController:toggleMiniWindowsTracker()
-        end, false, 1001)
-end
-
-local function showQuestTracker()
-    ensureQuestTrackerButton()
-
-    if trackerMiniWindow then
-        toggleTracker()
-        return
-    end
-    trackerMiniWindow = g_ui.createWidget('QuestLogTracker')
-    
-    -- Hide all standard miniwindow buttons that we don't want
-    local toggleFilterButton = trackerMiniWindow:recursiveGetChildById('toggleFilterButton')
-    if toggleFilterButton then
-        toggleFilterButton:setVisible(false)
-    end
-    
-    -- Hide the custom menuButton since we'll use the standard contextMenuButton
-    local menuButton = trackerMiniWindow:getChildById('menuButton')
-    if menuButton then
-        menuButton:setVisible(false)
-    end
-    
-    -- Set up the miniwindow title and icon
-    local titleWidget = trackerMiniWindow:getChildById('miniwindowTitle')
-    if titleWidget then
-        titleWidget:setText('Quest Tracker')
-    else
-        -- Fallback to old method if miniwindowTitle doesn't exist
-        trackerMiniWindow:setText('Quest Tracker')
-    end
-    
-    local iconWidget = trackerMiniWindow:getChildById('miniwindowIcon')
-    if iconWidget then
-        iconWidget:setImageSource('/images/topbuttons/icon-questtracker-widget')
-    end
-    
-    -- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
-    local contextMenuButton = trackerMiniWindow:recursiveGetChildById('contextMenuButton')
-    local minimizeButton = trackerMiniWindow:recursiveGetChildById('minimizeButton')
-    
-    if contextMenuButton and minimizeButton then
-        contextMenuButton:setVisible(true)
-        contextMenuButton:breakAnchors()
-        contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-        contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-        contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-        contextMenuButton:setMarginTop(0)
-        contextMenuButton:setSize({width = 12, height = 12})
-    end
-    
-    -- Position newWindowButton to the left of contextMenuButton
-    local newWindowButton = trackerMiniWindow:recursiveGetChildById('newWindowButton')
-    
-    if newWindowButton and contextMenuButton then
-        newWindowButton:setVisible(true)
-        newWindowButton:breakAnchors()
-        newWindowButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-        newWindowButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-        newWindowButton:setMarginRight(2)  -- Same margin as other buttons
-        newWindowButton:setMarginTop(0)
-    end
-    
-    -- Position lockButton to the left of newWindowButton
-    local lockButton = trackerMiniWindow:recursiveGetChildById('lockButton')
-    
-    if lockButton and newWindowButton then
-        lockButton:breakAnchors()
-        lockButton:addAnchor(AnchorTop, newWindowButton:getId(), AnchorTop)
-        lockButton:addAnchor(AnchorRight, newWindowButton:getId(), AnchorLeft)
-        lockButton:setMarginRight(2)  -- Same margin as other buttons
-        lockButton:setMarginTop(0)
-    end
-
-    -- Set up contextMenuButton click handler (moved from menuButton)
-    if contextMenuButton then
-        contextMenuButton.onClick = function(widget, mousePos)
-            local menu = g_ui.createWidget('PopupMenu')
-            menu:setGameMenu(true)
-            menu:addOption('Remove All quest', function()
-                if settings[namePlayer] then
-                    -- Store the mission IDs that are being removed for checkbox updates
-                    local removedMissionIds = {}
-                    for _, entry in ipairs(settings[namePlayer]) do
-                        local missionId = entry[1]
-                        table.insert(removedMissionIds, missionId)
-                    end
-                    
-                    -- Clear the settings and mapping
-                    table.clear(settings[namePlayer])
-                    table.clear(missionToQuestMap)  -- Clear the mapping as well
-                    save()
-                    sendQuestTracker(settings[namePlayer])
-                    
-                    -- Clear the tracker display
-                    trackerMiniWindow.contentsPanel.list:destroyChildren()
-                    
-                    -- Update the checkbox in Quest Log window if it's open and a mission is selected
-                    if questLogController.ui and questLogController.ui:isVisible() then
-                        if UITextList.questLogLine and UITextList.questLogLine:hasChildren() then
-                            -- Update checkbox for any currently selected mission
-                            if UITextList.questLogLine:getFocusedChild() then
-                                local currentMissionId = tonumber(UITextList.questLogLine:getFocusedChild():getId())
-                                isUpdatingCheckbox = true
-                                UICheckBox.showInQuestTracker:setChecked(false)
-                                isUpdatingCheckbox = false
-                            end
-                            
-                            -- Force refresh of checkbox state for all visible missions
-                            -- This ensures that when user navigates to other missions, they show correct state
-                        end
-                    end
-                    
-                    -- Update layouts
-                    trackerMiniWindow.contentsPanel.list:getLayout():enableUpdates()
-                    trackerMiniWindow.contentsPanel.list:getLayout():update()
-                end
-            end)
-            menu:addOption('Remove completed quests', function()
-                if not settings[namePlayer] then
-                    return
-                end
-
-                local removedMissionIds = {}
-
-                for i = #settings[namePlayer], 1, -1 do
-                    local missionId, missionName, missionDescription = unpack(settings[namePlayer][i])
-                    local trackerLabel = trackerMiniWindow.contentsPanel.list:getChildById(tostring(missionId))
-                    local trackerText = trackerLabel and trackerLabel.description and trackerLabel.description:getText() or nil
-
-                    if isCompletedMissionText(missionName) or isCompletedMissionText(missionDescription) or isCompletedMissionText(trackerText) then
-                        removedMissionIds[#removedMissionIds + 1] = missionId
-                        table.remove(settings[namePlayer], i)
-                        missionToQuestMap[tonumber(missionId)] = nil
-
-                        if trackerLabel then
-                            trackerLabel:destroy()
-                        end
-                    end
-                end
-
-                if #removedMissionIds == 0 then
-                    return
-                end
-
-                if questLogController.ui and questLogController.ui:isVisible() and UITextList.questLogLine and UITextList.questLogLine:hasChildren() then
-                    local focusedChild = UITextList.questLogLine:getFocusedChild()
-                    if focusedChild then
-                        local currentMissionId = tonumber(focusedChild:getId())
-                        for _, removedId in ipairs(removedMissionIds) do
-                            if currentMissionId == removedId then
-                                isUpdatingCheckbox = true
-                                UICheckBox.showInQuestTracker:setChecked(false)
-                                isUpdatingCheckbox = false
-                                break
-                            end
-                        end
-                    end
-                end
-
-                trackerMiniWindow.contentsPanel.list:getLayout():enableUpdates()
-                trackerMiniWindow.contentsPanel.list:getLayout():update()
-
-                save()
-                sendQuestTracker(settings[namePlayer])
-            end)
-            menu:addSeparator()
-            menu:addCheckBox('Automatically track new quests', settings.autoTrackNewQuests or false, function(widget, checked)
-                settings.autoTrackNewQuests = checked
-                save()
-                sendQuestTracker(settings[namePlayer] or {})
-            end)
-            menu:addCheckBox('Automatically untrack completed quests', settings.autoUntrackCompleted or false, function(widget, checked)
-                settings.autoUntrackCompleted = checked
-                save()
-                sendQuestTracker(settings[namePlayer] or {})
-            end)
-
-            menu:display(mousePos)
-            return true
-        end
-    end
-    
-    -- Set up newWindowButton click handler to open Quest Log window
-    if newWindowButton then
-        newWindowButton.onClick = function()
-            show()
-            return true
-        end
-    end
-    
-    trackerMiniWindow:setContentMinimumHeight(80)
-    trackerMiniWindow:setup()
-    
-    -- Rebuild tracker from saved settings when first created
-    if not isReceivingQuestTracker and settings[namePlayer] and #settings[namePlayer] > 0 then
-        rebuildTrackerFromSettings()
-    end
-    
-    toggleTracker()
-
-end
-
 --[[=================================================
 =                      onParse                      =
 =================================================== ]] --
@@ -853,9 +339,6 @@ local function onQuestLog(questList)
     local categoryColor = COLORS.BASE_1
     for _, data in pairs(questList) do
         local id, questName, questCompleted = unpack(data)
-        if _ == 2 and true then
-            questCompleted = false
-        end
         local icon = questCompleted and "/game_cyclopedia/images/checkmark-icon" or ""
         local itemCat = createQuestItem(UITextList.questLogList, id, questName, categoryColor, icon)
         setupQuestItemClickHandler(itemCat, true)
@@ -882,14 +365,10 @@ local function onQuestLog(questList)
 end
 
 local function onQuestLine(questId, questMissions)
-    currentQuestId = questId  -- Store the current quest ID
+    local quest = UITextList.questLogList:getChildById(tostring(questId))
+    questAberta, missaoAberta = quest and quest:getText() or nil, nil
     UITextList.questLogLine:destroyChildren()
-    
-    -- Always start with checkbox unchecked when loading a new quest line
-    isUpdatingCheckbox = true
-    UICheckBox.showInQuestTracker:setChecked(false)
-    isUpdatingCheckbox = false
-    
+
     local categoryColor = COLORS.BASE_1
     for _, data in pairs(questMissions) do
         local missionName, missionDescription, missionId = unpack(data)
@@ -898,122 +377,25 @@ local function onQuestLine(questId, questMissions)
         setupQuestItemClickHandler(itemCat, false)
         categoryColor = categoryColor == COLORS.BASE_1 and COLORS.BASE_2 or COLORS.BASE_1
     end
-    
-    -- Auto-select the first mission but prevent checkbox updates during this automatic selection
-    if UITextList.questLogLine:hasChildren() then
-        local firstChild = UITextList.questLogLine:getChildByIndex(1)
-        if firstChild then
-            -- Set navigation flag to prevent checkbox updates during automatic selection
-            isNavigating = true
-            firstChild:onClick()  -- This will show the mission description but won't update checkbox
-            -- Reset navigation flag after a brief delay
-            scheduleEvent(function()
-                isNavigating = false
-            end, 100)
-        end
-    end
+
+    local escolhida = UITextList.questLogLine:getChildByIndex(1)
     if pendente then
-        local missao = pendente.missao
-        pendente = nil
         for _, item in ipairs(UITextList.questLogLine:getChildren()) do
-            if missao and item:getText() == missao then
-                isNavigating = true
-                item:onClick()
-                if UITextList.questLogLine.ensureChildVisible then
-                    UITextList.questLogLine:ensureChildVisible(item)
-                end
-                scheduleEvent(function()
-                    isNavigating = false
-                end, 100)
+            if pendente.missao and item:getText() == pendente.missao then
+                escolhida = item
                 break
             end
         end
+        pendente = nil
     end
-end
-
-local function onQuestTracker(remainingQuests, missions)
-    if not ensureQuestTrackerState() then
-        return
-    end
-
-    if not trackerMiniWindow then
-        isReceivingQuestTracker = true
-        showQuestTracker()
-        isReceivingQuestTracker = false
-    end
-
-    trackerMiniWindow.contentsPanel.list:destroyChildren()
-    table.clear(settings[namePlayer])
-    table.clear(missionToQuestMap)
-
-    if not missions then
-        save()
-        return
-    end
-
-    for _, mission in ipairs(missions) do
-        local questId, missionId, questName, missionName, missionDesc = unpack(mission)
-        questId = tonumber(questId) or 0
-        missionId = tonumber(missionId)
-
-        if missionId then
-            missionToQuestMap[missionId] = questId
-            settings[namePlayer][#settings[namePlayer] + 1] = {missionId, missionName, missionDesc or missionName, questId}
-
-            local trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
-            trackerLabel:setId(tostring(missionId))
-            trackerLabel.questId = questId
-            trackerLabel.missionId = missionId
-            trackerLabel.description:setText(missionDesc or missionName)
+    if escolhida then
+        escolhida:onClick()
+        if UITextList.questLogLine.ensureChildVisible then
+            UITextList.questLogLine:ensureChildVisible(escolhida)
         end
+    else
+        atualizarMarca()
     end
-
-    deferredSave()
-end
-
-local function onUpdateQuestTracker(questId, missionId, questName, missionName, missionDesc)
-    if not ensureQuestTrackerState() then
-        return
-    end
-
-    if not trackerMiniWindow then
-        isReceivingQuestTracker = true
-        showQuestTracker()
-        isReceivingQuestTracker = false
-    end
-
-    questId = tonumber(questId) or 0
-    missionId = tonumber(missionId)
-    if not missionId then
-        return
-    end
-
-    missionToQuestMap[missionId] = questId
-
-    local trackerLabel = trackerMiniWindow.contentsPanel.list:getChildById(tostring(missionId))
-    if not trackerLabel then
-        trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
-        trackerLabel:setId(tostring(missionId))
-    end
-
-    trackerLabel.questId = questId
-    trackerLabel.missionId = missionId
-    trackerLabel.description:setText(missionDesc or missionName)
-
-    local updated = false
-    for i, entry in ipairs(settings[namePlayer]) do
-        if entry[1] == missionId then
-            settings[namePlayer][i] = {missionId, missionName, missionDesc or missionName, questId}
-            updated = true
-            break
-        end
-    end
-
-    if not updated then
-        settings[namePlayer][#settings[namePlayer] + 1] = {missionId, missionName, missionDesc or missionName, questId}
-    end
-
-    deferredSave()
 end
 
 --[[=================================================
@@ -1051,98 +433,23 @@ function filterQuestList(searchText)
     recolorVisibleItems()
 end
 
-function questLogController:onCheckChangeQuestTracker(event)
-    -- Ignore checkbox changes during navigation or when we're just updating the display
-    if isNavigating then
+function questLogController:onMarcarNoGuia(event)
+    local guia = modules.game_guiamissoes
+    if not guia or not questAberta or not missaoAberta or missaoAberta:isDestroyed() then
         return
     end
-    
-    if isUpdatingCheckbox then
+    local nome = missaoAberta:getText()
+    -- a caixa tambem muda quando outra missao e aberta: so vale o que difere do guia
+    if missaoConcluida(nome) or event.checked == guia.estaMarcada(questAberta, nome) then
         return
     end
+    guia.marcarMissao(questAberta, nome, event.checked)
+    atualizarMarca() -- o guia pode recusar (cheio): a caixa volta
+end
 
-    if not ensureQuestTrackerState() then
-        return
-    end
-    
-    -- Make sure tracker window exists
-    if not trackerMiniWindow then
-        showQuestTracker()
-        if not trackerMiniWindow then
-            return
-        end
-    end
-    
-    -- Make sure we have a selected mission
-    if not UITextList.questLogLine:hasChildren() or not UITextList.questLogLine:getFocusedChild() then
-        return
-    end
-    
-    local focusedChild = UITextList.questLogLine:getFocusedChild()
-    local missionId = tonumber(focusedChild:getId())
-    local missionName = focusedChild:getText()
-    local missionDescription = focusedChild.description or missionName
-    
-    -- Make sure we have a valid currentQuestId
-    if not currentQuestId or currentQuestId == 0 then
-        if UITextList.questLogList and UITextList.questLogList:getFocusedChild() then
-            currentQuestId = tonumber(UITextList.questLogList:getFocusedChild():getId())
-        end
-        
-        if not currentQuestId or currentQuestId == 0 then
-            return
-        end
-    end
-    
-    if event.checked then
-        -- User wants to TRACK this mission
-        
-        -- Update the mission to quest mapping
-        missionToQuestMap[missionId] = currentQuestId
-        
-        -- Ensure tracker window is visible
-        if not trackerMiniWindow:isVisible() then
-            showQuestTracker()
-        end
-        
-        -- Add to our settings
-        addUniqueIdQuest(namePlayer, currentQuestId, missionId, missionName, missionDescription)
-        
-        -- Add to tracker display (if not already there)
-        local existingLabel = trackerMiniWindow.contentsPanel.list:getChildById(tostring(missionId))
-        if not existingLabel then
-            local trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
-            trackerLabel:setId(tostring(missionId))
-            trackerLabel.questId = currentQuestId
-            trackerLabel.missionId = missionId
-            trackerLabel.description:setText(missionDescription)
-        else
-            -- Update existing label
-            existingLabel.questId = currentQuestId
-            existingLabel.missionId = missionId
-            existingLabel.description:setText(missionDescription)
-        end
-        
-    else
-        -- User wants to UNTRACK this mission
-        
-        -- Remove from our settings
-        removeNumber(namePlayer, missionId)
-        
-        -- Remove from tracker display
-        local trackerLabel = trackerMiniWindow.contentsPanel.list:getChildById(tostring(missionId))
-        if trackerLabel then
-            trackerLabel:destroy()
-        end
-        
-        -- Remove from mapping
-        missionToQuestMap[missionId] = nil
-    end
-    
-    -- Send updated tracker state to server and save
-    save()
-    if settings[namePlayer] then
-        sendQuestTracker(settings[namePlayer])
+function questLogController:alternarGuia()
+    if modules.game_guiamissoes then
+        modules.game_guiamissoes.alternar()
     end
 end
 
@@ -1154,23 +461,6 @@ end
 
 function questLogController:close()
     hide()
-end
-
-function questLogController:toggleMiniWindowsTracker()
-    if not trackerMiniWindow then
-        showQuestTracker()
-        return
-    end
-    if trackerMiniWindow:isVisible() then
-        if buttonQuestLogTrackerButton then
-            buttonQuestLogTrackerButton:setOn(false)
-        end
-        return trackerMiniWindow:hide()
-    end
-    if buttonQuestLogTrackerButton then
-        buttonQuestLogTrackerButton:setOn(true)
-    end
-    showQuestTracker()
 end
 
 function questLogController:filterQuestListShowComplete()
@@ -1187,137 +477,6 @@ function onSearchTextChange(text)
     else
         filterQuestList()
     end
-end
-
-function onQuestLogMousePress(widget, mousePos, mouseButton)
-    if mouseButton ~= MouseRightButton then
-        return
-    end
-    local menu = g_ui.createWidget('PopupMenu')
-    menu:setGameMenu(true)
-    menu:addOption(tr('remove'), function()
-        local missionId = widget:getParent():getId()  -- This is actually the missionId, not questId
-        removeNumber(namePlayer, missionId)
-        save()
-        if settings[namePlayer] then
-            sendQuestTracker(settings[namePlayer])
-        end
-        widget:getParent():destroy()
-        
-        -- Also remove from the mapping
-        if missionToQuestMap[tonumber(missionId)] then
-            missionToQuestMap[tonumber(missionId)] = nil
-        end
-        
-        -- Update the checkbox in the quest log if that mission is currently selected
-        if UITextList.questLogLine:hasChildren() and UITextList.questLogLine:getFocusedChild() then
-            local currentId = UITextList.questLogLine:getFocusedChild():getId()
-            if tostring(currentId) == tostring(missionId) then
-                isUpdatingCheckbox = true
-                UICheckBox.showInQuestTracker:setChecked(false)
-                isUpdatingCheckbox = false
-            end
-        end
-    end)
-    menu:display(mousePos)
-    return true
-end
-
-function onQuestTrackerDescriptionClick(widget, mousePos, mouseButton)
-    if mouseButton == MouseRightButton then
-        -- Handle right-click for context menu (same as before)
-        return onQuestLogMousePress(widget, mousePos, mouseButton)
-    elseif mouseButton == MouseLeftButton then
-        -- Handle left-click to open Quest Log and navigate to the quest
-        local trackerLabel = widget:getParent()
-        local questId = trackerLabel.questId
-        local missionId = trackerLabel.missionId
-        
-        -- Try to get questId from mapping if not available on the label
-        if (not questId or questId == 0) and missionId then
-            questId = missionToQuestMap[tonumber(missionId)]
-            if questId then
-                -- Update the label for future use
-                trackerLabel.questId = questId
-            end
-        end
-        
-        local labelIndex = trackerLabel:getParent():getChildIndex(trackerLabel)
-        
-        -- Always open the Quest Log window
-        show()
-        
-        if questId and questId ~= 0 and missionId then
-            -- We have both quest ID and mission ID - do full navigation
-            -- Create a function to check if quest list is populated and navigate
-            local function attemptNavigation(attempts)
-                attempts = attempts or 0
-                if attempts > 20 then  -- Max 2 seconds of attempts
-                    return
-                end
-                
-                scheduleEvent(function()
-                    if UITextList.questLogList and UITextList.questLogList:getChildCount() > 0 then
-                        -- Quest list is populated, try to find our quest
-                        
-                        local questItem = UITextList.questLogList:getChildById(tostring(questId))
-                        if questItem then
-                            -- Found the quest, click it to load missions
-                            questItem:onClick()
-                            
-                            -- Now wait for the mission list to be populated
-                            local function attemptMissionSelection(missionAttempts)
-                                missionAttempts = missionAttempts or 0
-                                if missionAttempts > 10 then  -- Max 1 second for mission selection
-                                    return
-                                end
-                                
-                                scheduleEvent(function()
-                                    if UITextList.questLogLine and UITextList.questLogLine:getChildCount() > 0 then
-                                        
-                                        local missionItem = UITextList.questLogLine:getChildById(tostring(missionId))
-                                        if missionItem then
-                                            -- Clear the navigation flag temporarily to allow checkbox update
-                                            isNavigating = false
-                                            missionItem:onClick()  -- Select the specific mission and update checkbox
-                                            
-                                            -- Since this mission is from the tracker, ensure checkbox is checked
-                                            scheduleEvent(function()
-                                                isUpdatingCheckbox = true
-                                                UICheckBox.showInQuestTracker:setChecked(true)
-                                                isUpdatingCheckbox = false
-                                            end, 50)
-                                        else
-                                            -- Mission not found yet, try again
-                                            attemptMissionSelection(missionAttempts + 1)
-                                        end
-                                    else
-                                        -- Mission list not populated yet, try again
-                                        attemptMissionSelection(missionAttempts + 1)
-                                    end
-                                end, 100)
-                            end
-                            
-                            -- Start attempting mission selection
-                            attemptMissionSelection()
-                        else
-                            attemptNavigation(attempts + 1)
-                        end
-                    else
-                        -- Quest list not populated yet, try again
-                        attemptNavigation(attempts + 1)
-                    end
-                end, 100)
-            end
-            
-            -- Start attempting navigation
-            attemptNavigation()
-        else
-            -- Fallback: just open the Quest Log (maybe for old tracked quests without quest ID)
-        end
-        return true
-    end
-    return false
 end
 
 --[[=================================================
@@ -1338,13 +497,12 @@ function questLogController:onInit()
     UIlabel.numberQuestHidden = questLogController:findWidget("#lblHiddenNumber")
     UICheckBox.showComplete = questLogController:findWidget("#checkboxShowComplete")
     UICheckBox.showShidden = questLogController:findWidget("#checkboxShowHidden")
-    UICheckBox.showInQuestTracker = questLogController.ui.panelQuestLineSelected.checkboxShowInQuestTracker
+    UICheckBox.noGuia = questLogController.ui.panelQuestLineSelected.checkboxNoGuia
+    atualizarMarca()
 
     questLogController:registerEvents(g_game, {
         onQuestLog = onQuestLog,
-        onQuestLine = onQuestLine,
-        onQuestTracker = onQuestTracker,
-        onUpdateQuestTracker = onUpdateQuestTracker
+        onQuestLine = onQuestLine
     })
 
     questLogButton = modules.game_mainpanel.addToggleButton('questLogButton', tr('Quest Log'),
@@ -1362,44 +520,19 @@ function questLogController:onInit()
 end
 
 function questLogController:onTerminate()
-    questLogButton, trackerMiniWindow, buttonQuestLogTrackerButton = destroyWindows(
-        {questLogButton, trackerMiniWindow, buttonQuestLogTrackerButton})
+    if questLogButton and not questLogButton:isDestroyed() then
+        questLogButton:destroy()
+    end
+    questLogButton = nil
     Keybind.delete("Windows", "Show/hide quest Log")
 end
 
-function questLogController:onGameStart()
-    if g_game.getClientVersion() >= 1280 then
-        if not ensureQuestTrackerState() then
-            return
-        end
-
-        ensureQuestTrackerButton()
-
-        if trackerMiniWindow then
-            trackerMiniWindow:setupOnStart()
-            -- Rebuild tracker from saved settings
-            rebuildTrackerFromSettings()
-        end
-
-        -- Send local tracker cache on login, matching the official client behavior.
-        -- The server reconciles this payload during the initial sync window.
-        sendQuestTracker(settings[namePlayer])
-    else
-        UICheckBox.showInQuestTracker:setVisible(false)
-        questLogController.ui.buttonsPanel.trackerButton:setVisible(false)
-    end
-end
-
 function questLogController:onGameEnd()
-    if g_game.getClientVersion() >= 1280 then
-        save()
-    end
     hide()
-    if trackerMiniWindow then
-        trackerMiniWindow:setParent(nil, true)
-    end
-    -- Clear the mission to quest mapping
-    missionToQuestMap = {}
-    questTrackerSettingsLoaded = false
-    namePlayer = ""
+    UITextList.questLogList:destroyChildren()
+    UITextList.questLogLine:destroyChildren()
+    UITextList.questLogInfo:setText('')
+    questLogCache.items = {}
+    questAberta, missaoAberta, pendente = nil, nil, nil
+    atualizarMarca()
 end

@@ -62,6 +62,21 @@ GuiaLinha < UIWidget
     color: #ffe9a0
     phantom: true
 
+  // so nas missoes marcadas no Quest Log
+  UIWidget
+    id: tirar
+    size: 16 16
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 4 4 0 0
+    text: x
+    text-align: center
+    color: #d8dce6
+    background-color: #ffffff14
+    visible: false
+    $hover:
+      background-color: #ffffff30
+
   Label
     id: texto
     anchors.left: titulo.left
