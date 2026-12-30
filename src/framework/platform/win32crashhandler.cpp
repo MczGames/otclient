@@ -80,6 +80,7 @@ void Stacktrace(LPEXCEPTION_POINTERS e, std::stringstream& ss)
     char modname[MAX_PATH];
     char symBuffer[sizeof(IMAGEHLP_SYMBOL) + 255];
 
+    // mmo-jjk: fica na pilha. Um GlobalFree(pSym) no fim daqui corrompia a memoria e fechava o cliente antes de gravar o crashreport.log
     auto* pSym = (PIMAGEHLP_SYMBOL)symBuffer;
 
     ZeroMemory(&sf, sizeof(sf));
@@ -120,16 +121,15 @@ void Stacktrace(LPEXCEPTION_POINTERS e, std::stringstream& ss)
         }
 
         Disp = 0;
-        pSym->SizeOfStruct = sizeof(symBuffer);
+        pSym->SizeOfStruct = sizeof(IMAGEHLP_SYMBOL);
         pSym->MaxNameLength = 254;
 
         if (SymGetSymFromAddr(process, sf.AddrPC.Offset, &Disp, pSym))
-            ss << fmt::format("    {}: {}({}+%#0lx) [0x%016lX]\n", count, modname, pSym->Name, Disp, sf.AddrPC.Offset);
+            ss << fmt::format("    {}: {}({}+{:#x}) [0x{:016X}] base 0x{:X}\n", count, modname, pSym->Name, Disp, sf.AddrPC.Offset, dwModBase);
         else
-            ss << fmt::format("    {}: {} [0x%016lX]\n", count, modname, sf.AddrPC.Offset);
+            ss << fmt::format("    {}: {} [0x{:016X}] base 0x{:X}\n", count, modname, sf.AddrPC.Offset, dwModBase);
         ++count;
     }
-    GlobalFree(pSym);
 }
 
 LONG CALLBACK ExceptionHandler(const LPEXCEPTION_POINTERS e)
