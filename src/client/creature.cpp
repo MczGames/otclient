@@ -1590,7 +1590,7 @@ PaperdollPtr Creature::getPaperdollById(uint16_t id) {
 void Creature::setPaperdollsDirection(Otc::Direction dir) const
 {
     for (const auto& paperdoll : m_paperdolls) {
-        if (paperdoll->m_thingType)
+        if (paperdoll->getThingType())
             paperdoll->m_direction = dir;
     }
 }

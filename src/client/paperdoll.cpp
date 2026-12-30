@@ -23,6 +23,7 @@
 #include "paperdoll.h"
 #include "animator.h"
 #include "thingtype.h"
+#include "thingtypemanager.h"
 
 #include <framework/graphics/paintershaderprogram.h>
 #include <framework/graphics/shadermanager.h>
@@ -38,7 +39,8 @@ PaperdollPtr Paperdoll::clone()
 }
 
 void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, bool isOnTop, bool drawThings, const Color& color, LightView* lightView) {
-    if (!m_thingType)
+    auto* const thingType = getThingType();
+    if (!thingType)
         return;
 
     if (mount && !m_showOnMount)
@@ -65,14 +67,14 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
     g_drawPool.setScaleFactor(m_sizeFactor);
 
     if (!drawThings) {
-        m_thingType->draw(point, 0, m_direction, 0, 0, animation, color, false, lightView);
+        thingType->draw(point, 0, m_direction, 0, 0, animation, color, false, lightView);
     } else {
         // mmo-jjk: o corpo da camada saia aqui com o z 0 (em pe) e de novo no laco abaixo com o z da montaria: montado, a
         // camada com pose montada (useMountPattern) aparecia duas vezes, em pe e sentada. Agora este desenho usa o mesmo z.
         if (!m_onlyAddon)
-            m_thingType->draw(point, 0, m_direction, 0, static_cast<uint8_t>(mount), animation, color, drawThings, lightView);
+            thingType->draw(point, 0, m_direction, 0, static_cast<uint8_t>(mount), animation, color, drawThings, lightView);
 
-        for (int yPattern = 0; yPattern < m_thingType->getNumPatternY(); ++yPattern) {
+        for (int yPattern = 0; yPattern < thingType->getNumPatternY(); ++yPattern) {
             if (yPattern == 0 && m_onlyAddon)
                 continue;
 
@@ -83,14 +85,14 @@ void Paperdoll::draw(const Point& dest, uint16_t animationPhase, bool mount, boo
             if (m_shader)
                 g_drawPool.setShaderProgram(m_shader, true);
 
-            m_thingType->draw(point, 0, m_direction, yPattern, static_cast<uint8_t>(mount), animation, color);
+            thingType->draw(point, 0, m_direction, yPattern, static_cast<uint8_t>(mount), animation, color);
 
-            if (m_thingType->getLayers() > 1) {
+            if (thingType->getLayers() > 1) {
                 g_drawPool.setCompositionMode(CompositionMode::MULTIPLY);
-                m_thingType->draw(dest, SpriteMaskYellow, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getHeadColor());
-                m_thingType->draw(dest, SpriteMaskRed, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getBodyColor());
-                m_thingType->draw(dest, SpriteMaskGreen, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getLegsColor());
-                m_thingType->draw(dest, SpriteMaskBlue, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getFeetColor());
+                thingType->draw(dest, SpriteMaskYellow, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getHeadColor());
+                thingType->draw(dest, SpriteMaskRed, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getBodyColor());
+                thingType->draw(dest, SpriteMaskGreen, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getLegsColor());
+                thingType->draw(dest, SpriteMaskBlue, m_direction, yPattern, static_cast<uint8_t>(mount), animationPhase, getFeetColor());
                 g_drawPool.resetCompositionMode();
             }
         }
@@ -106,20 +108,28 @@ void Paperdoll::drawLight(const Point& dest, bool mount, LightView* lightView) {
     draw(dest, 0, mount, dirControl.onTop, false, Color::white, lightView);
 }
 
+// mmo-jjk: busca pelo id a cada uso. Guardar o ponteiro derrubava o cliente: ao recarregar os graficos (saida do jogo depois de uma
+// atualizacao), os ThingType antigos sao apagados e a camada continuava desenhando um deles.
+ThingType* Paperdoll::getThingType() const
+{
+    return m_thingId > 0 && g_things.isValidDatId(m_thingId, ThingCategoryCreature) ? g_things.getRawThingType(m_thingId, ThingCategoryCreature) : nullptr;
+}
+
 int Paperdoll::getCurrentAnimationPhase()
 {
-    if (!m_thingType)
+    auto* const thingType = getThingType();
+    if (!thingType)
         return 0;
 
-    const auto* animator = m_thingType->getIdleAnimator();
-    if (!animator && m_thingType->isAnimateAlways())
-        animator = m_thingType->getAnimator();
+    const auto* animator = thingType->getIdleAnimator();
+    if (!animator && thingType->isAnimateAlways())
+        animator = thingType->getAnimator();
 
     if (animator)
         return animator->getPhaseAt(m_animationTimer, getSpeed());
 
-    if (m_thingType->isCreature() && m_thingType->isAnimateAlways()) {
-        const int animationPhases = m_thingType->getAnimationPhases();
+    if (thingType->isCreature() && thingType->isAnimateAlways()) {
+        const int animationPhases = thingType->getAnimationPhases();
         const float speed = getSpeed();
         if (animationPhases <= 0 || speed <= 0.f) return 0;
 
