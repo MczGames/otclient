@@ -22,6 +22,7 @@ local PRIORIDADE = { entregar = 1, disponivel = 2, andamento = 3 }
 local CHEGOU = 3             -- a esta distancia de um ponto, a seta some
 local REFAZER_MS = 4000      -- de quanto em quanto tempo os pontos de passagem da rota (longe) sao refeitos
 local MAX_LINHAS = 4
+local CHAVE_ACEITAS, MAX_ACEITAS = 'guiaMissoesAceitas', 8
 local MAX_MARCADAS = 6       -- missoes marcadas no Quest Log que cabem no painel
 local ARQUIVO_MARCAS = '/settings/guia_missoes.json'
 -- caminho e destino no chao: efeitos presos aos tiles do mapa (ids do registro do cliente, g_attachedEffects; 9100 a 9106 sao os
@@ -53,12 +54,14 @@ local ROTA_REFAZ_MS = 3000
 local ROTA_FALHA_MS = 8000   -- sem rota, tenta de novo nesse intervalo
 local LINHA_DESVIO = 0.6     -- a linha da rota no minimapa corta caminho ate esse tanto de quadrado (trechos retos, sem zigue-zague)
 local LINHA_PONTA = 4        -- pixels da ponta redonda das imagens linha_*.png (32 x 8, gerar_icones_guia.py)
+local FOLGA_PONTO = 12       -- a rota vira para o ponto de passagem seguinte esse tanto antes de chegar em cada um
 local ROTA_VOLTA = 8         -- fora da rota, o caminho do chao volta para ela esse tanto a frente do ponto dela mais perto
 -- passo de cada quadro de 45 graus (0 norte, girando no sentido do relogio)
 local RUMO = { [0] = { 0, -1 }, [1] = { 1, -1 }, [2] = { 1, 0 }, [3] = { 1, 1 }, [4] = { 0, 1 }, [5] = { -1, 1 }, [6] = { -1, 0 }, [7] = { -1, -1 } }
 
 local dados = { missoes = {}, saidas = {} }
 local seguida, escolhida = nil, nil      -- id da missao seguida; escolhida = o jogador clicou nela
+local aceitas = {}                        -- ids das missoes que o personagem aceitou, a ultima primeiro (CHAVE_ACEITAS)
 local marcas = {}                         -- missoes marcadas do personagem: lista de "quest|missao"
 local painel, botao = nil, nil
 local concluida, fimConcluida = nil, nil   -- quadro "Missao concluida" e o evento que o esconde
@@ -195,7 +198,26 @@ end
 -- de cada uma; fora de todas, a caixa com 8 tiles de folga (beiradas e corredores). Desde 11/12/2026 a caixa vem antes da folga e
 -- o servidor manda tambem as passagens (passagem = true: o andar 8 da Fossa Velha, entre o buraco e a escada para o 9, ficava na
 -- folga da caverna da Trilha e a seta apontava a saida dela, a 36 quadrados).
+-- Desde 29/12/2026 a passagem traz os tiles dela (faixas = { y, x0, x1, ... }) e vem antes das caixas, que se cruzam: o andar 8 da Fossa
+-- Velha e o do Porto Afundado ficam dentro da caixa da Toca, e a seta apontava a saida da Toca, sem caminho.
+local function naPassagem(s, p)
+    if s.z ~= p.z or type(s.faixas) ~= 'table' then
+        return false
+    end
+    for i = 1, #s.faixas - 2, 3 do
+        if s.faixas[i] == p.y and p.x >= s.faixas[i + 1] and p.x <= s.faixas[i + 2] then
+            return true
+        end
+    end
+    return false
+end
+
 local function cavernaDe(p)
+    for _, s in ipairs(dados.saidas) do
+        if naPassagem(s, p) then
+            return s
+        end
+    end
     for folga = 0, 8, 8 do
         for _, s in ipairs(dados.saidas) do
             if s.z == p.z and math.abs(p.x - s.cx) <= s.rx + folga and math.abs(p.y - s.cy) <= s.ry + folga then
@@ -280,6 +302,46 @@ local function alvoAtual(m, pos)
     return nil, false
 end
 
+-- As missoes aceitas ficam guardadas por personagem: ao entrar de novo, a seta volta para a mesma.
+local function lerAceitas()
+    local todas = g_settings.getNode(CHAVE_ACEITAS) or {}
+    aceitas = {}
+    for id in tostring(todas[g_game.getCharacterName()] or ''):gmatch('[^,]+') do
+        aceitas[#aceitas + 1] = id
+    end
+end
+
+local function guardarAceita(id)
+    local nova = { id }
+    for _, outra in ipairs(aceitas) do
+        if outra ~= id and #nova < MAX_ACEITAS then
+            nova[#nova + 1] = outra
+        end
+    end
+    aceitas = nova
+    local todas = g_settings.getNode(CHAVE_ACEITAS) or {}
+    todas[g_game.getCharacterName()] = table.concat(nova, ',')
+    g_settings.setNode(CHAVE_ACEITAS, todas)
+end
+
+-- Missao que estava disponivel no estado de antes e agora esta em andamento (ou ja pronta): o jogador acabou de aceitar. Quem entrega
+-- uma e aceita a seguinte na mesma conversa pula o "disponivel" (o estado vem de segundo em segundo): vale tambem a que passou a
+-- andamento de um estado para o outro. Nao valem o primeiro estado depois de entrar nem as cacadas, que comecam sozinhas.
+local function verAceitas(antigas)
+    local era = {}
+    for _, m in ipairs(antigas) do
+        era[m.id] = m.estado
+    end
+    for _, m in ipairs(dados.missoes) do
+        local nova = #antigas > 0 and m.id ~= 'cacadas' and m.estado == 'andamento' and era[m.id] ~= 'andamento'
+        if nova or (era[m.id] == 'disponivel' and m.estado ~= 'disponivel') then
+            guardarAceita(m.id)
+        end
+    end
+end
+
+-- A seguida: a que o jogador clicou; as marcadas; a ultima que ele aceitou e ainda nao entregou; sem nenhuma, a mais importante. Antes
+-- de 29/12/2026 a aceita perdia para qualquer missao nova disponivel, e a seta pulava para outra logo depois do "aceito".
 local function escolherSeguida()
     local atual = escolhida and missao(escolhida)
     if atual and visivel(atual) then
@@ -292,6 +354,15 @@ local function escolherSeguida()
         -- as marcadas pelo jogador vem antes
         if visivel(m) and (not melhor or (marcada(m) and not marcada(melhor)) or (marcada(m) == marcada(melhor) and antes(m, melhor))) then
             melhor = m
+        end
+    end
+    if not (melhor and marcada(melhor)) then
+        for _, id in ipairs(aceitas) do
+            local m = missao(id)
+            if m and visivel(m) and m.estado ~= 'disponivel' then
+                melhor = m
+                break
+            end
         end
     end
     seguida = melhor and melhor.id
@@ -862,6 +933,10 @@ local function proximoPonto(pontos, pos)
             k, menor = i, d
         end
     end
+    -- ja passou dele (esta mais perto do seguinte do que ele): mirar nele seria voltar
+    if k < #pontos and dist(pos, pontos[k + 1]) < dist(pontos[k], pontos[k + 1]) then
+        k = k + 1
+    end
     while k < #pontos and dist(pontos[k], pos) < 12 do
         k = k + 1
     end
@@ -1183,22 +1258,54 @@ local function rotaAte(alvo, destino, pos)
         end
         de = out[#out] or de
     end
-    local pontos = dist(alvo, pos) > ROTA_PERTO and pontosDaRota(alvo, pos)
+    -- Os pontos de passagem ficam no meio de cada pedaco do mapa, muitas vezes fora da estrada: a rota que encostava em cada um ia ate
+    -- ele e voltava (29/12/2026). Ela deixa os ultimos passos de cada trecho (resto) para tras e vira para o ponto seguinte; se dali a
+    -- busca nao acha caminho, anda o resto e procura de novo.
+    local resto = nil
+    local function trecho(b, teto)
+        local passos = passosAte(de, b, teto, math.huge)
+        if not passos and resto then
+            juntar(resto)
+            passos = passosAte(de, b, teto, math.huge)
+        end
+        resto = nil
+        return passos
+    end
+    -- longe, primeiro uma busca so ate o destino, com o mesmo teto (uns 10 ms): e o caminho mais curto. Os pontos de passagem ficam para
+    -- quando ela nao acha
+    local longe = dist(alvo, pos) > ROTA_PERTO
+    local direto = longe and passosAte(de, metasPerto(alvo, destino, de)[1] or destino, TETO_ROTA, math.huge)
+    if direto then
+        juntar(direto)
+    end
+    local pontos = longe and not direto and pontosDaRota(alvo, pos)
     if pontos then
         -- o ultimo ponto (o destino ou o ponto andavel mais perto dele) fica para o fim, com as metas
         for i = proximoPonto(pontos, pos), #pontos - 1 do
             local b = pontos[i]
             if b.z == de.z and (b.x ~= de.x or b.y ~= de.y) then
-                juntar(passosAte(de, b, TETO_TRECHO, math.huge) or reta(de, b))
+                local passos = trecho(b, TETO_TRECHO)
+                if passos then
+                    local corte = #passos - math.min(FOLGA_PONTO, math.floor(#passos / 2))
+                    local ida, volta = {}, {}
+                    for j, p in ipairs(passos) do
+                        local l = j <= corte and ida or volta
+                        l[#l + 1] = p
+                    end
+                    juntar(ida)
+                    resto = volta
+                else
+                    juntar(reta(de, b))
+                end
             end
         end
     end
-    local feito = false
-    for i, meta in ipairs(metasPerto(alvo, destino, de)) do
+    local feito = direto and true or false
+    for i, meta in ipairs(feito and {} or metasPerto(alvo, destino, de)) do
         if meta.z == de.z and meta.x == de.x and meta.y == de.y then
             feito = true
         else
-            local passos = passosAte(de, meta, i == 1 and TETO_ROTA or TETO_VIZINHO, math.huge)
+            local passos = trecho(meta, i == 1 and TETO_ROTA or TETO_VIZINHO)
             if passos then
                 juntar(passos)
                 feito = true
@@ -1675,7 +1782,9 @@ local function aoReceber(protocolo, opcode, d)
     end
     d.saidas = type(d.saidas) == 'table' and d.saidas or {}
     d.bocas = type(d.bocas) == 'table' and d.bocas or {}
+    local antigas = dados.missoes
     dados = d
+    verAceitas(antigas)
     caminho, rastro = nil, nil
     escolherSeguida()
     desenharMapas()
@@ -1707,6 +1816,7 @@ local function aoEntrar()
         rotulo = g_ui.createWidget('GuiaDestino', area)
     end
     carregarMarcas()
+    lerAceitas()
     colocarPainel()
     atualizarPainel()
     relogio = relogio or cycleEvent(aoTique, 80)
@@ -1723,7 +1833,7 @@ end
 local function aoSair()
     dados = { missoes = {}, saidas = {} }
     seguida, escolhida, caminho = nil, nil, nil
-    marcas = {}
+    marcas, aceitas = {}, {}
     if relogio then
         removeEvent(relogio)
         relogio = nil

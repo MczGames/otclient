@@ -24,6 +24,7 @@ local TENTATIVAS = 6        -- paradas seguidas sem chegar antes de desistir
 local COMPLEXIDADE = 40000  -- teto de tiles de uma busca do motor
 local MAX_FALHAS = 4        -- buscas sem caminho num calculo de rota
 local MAX_MS = 250          -- tempo de um calculo de rota; passou disso, para de testar e usa o que ja achou
+local ATALHO = 70            -- ate essa distancia a rota testa ir direto ao 2o ou 3o ponto (ver encurtar)
 local MAX_LIVRE = 6         -- tiles em volta de um destino ocupado testados
 
 local rotas = nil           -- {c, nos = {{x, y, z}}, viz = {[i] = {j...}}, celula = {[chave] = {i...}}}; false = sem arquivo
@@ -285,6 +286,21 @@ local function montar(ini, perto_destino, destino, conta)
     return pontos
 end
 
+-- O ponto de passagem mais perto do personagem pode estar atras dele: a rota mandava voltar ate la e passar de novo pelo mesmo lugar
+-- (29/12/2026). Se ele alcanca o terceiro ou o segundo ponto direto, a rota comeca dali.
+local function encurtar(pos, pontos, conta)
+    for k = math.min(3, #pontos), 2, -1 do
+        if not conta.esgotou() and dist(pos, pontos[k]) <= ATALHO and conta.testa(pos, pontos[k]) then
+            local out = {}
+            for i = k, #pontos do
+                out[#out + 1] = pontos[i]
+            end
+            return out
+        end
+    end
+    return pontos
+end
+
 -- lista de pontos do personagem ate o destino (o ultimo e o destino, ou o ponto andavel mais perto dele); nil sem caminho.
 -- So servem de saida os pedacos do mapa com ponto de passagem perto do destino (perto de casas, barracas e arvores ha pedacinhos
 -- fechados que nao levam a lugar nenhum). Deles, os dois pontos mais perto do personagem, do pedaco maior para o menor: o
@@ -337,7 +353,7 @@ local function planejar(pos, destino)
                 feito[comp] = true
                 local pontos = montar(s.i, perto_destino, destino, conta)
                 if pontos then
-                    return pontos
+                    return encurtar(pos, pontos, conta)
                 end
             end
         end
