@@ -362,10 +362,19 @@ end
 local function escolherSeguida()
     local atual = escolhida and missao(escolhida)
     if atual and visivel(atual) then
-        seguida = escolhida
-        return
+        local lugar = #destinos(atual) > 0
+        for _, m in ipairs(dados.missoes) do
+            lugar = lugar or (m.id ~= atual.id and visivel(m) and #destinos(m) > 0 and 'outra')
+        end
+        if lugar ~= 'outra' then
+            seguida = escolhida
+            return
+        end
+        -- ela nao leva a lugar nenhum agora: a seta vai para outra e volta para ela quando houver para onde ir
+    else
+        escolhida = nil
     end
-    escolhida, seguida = nil, nil
+    seguida = nil
     local melhor
     local function vence(m, o)
         if marcada(m) ~= marcada(o) then
@@ -1449,6 +1458,13 @@ local function rumoDaSeta(alvo, pos)
     return mira(alvo, pos)
 end
 
+-- Nome de criatura para comparar: sem o nivel do fim (" Lv 14", posto pelo servidor) e em minusculas, com os acentos do Latin-1.
+local function nomeSimples(nome)
+    return (nome:gsub(' Lv %d+$', ''):lower():gsub('[\192-\222]', function(c)
+        return string.char(c:byte() + 32)
+    end))
+end
+
 -- Dentro da area de caca: a criatura da missao mais perto que se ve; sem nenhuma, o centro da area, se houver caminho.
 local function alvoNaArea(alvo, pos)
     local agora, chave = g_clock.millis(), alvo.t .. ':' .. chavePos(alvo)
@@ -1457,11 +1473,11 @@ local function alvoNaArea(alvo, pos)
     end
     local conta, melhor, menor = {}, nil, nil
     for _, nome in ipairs(type(alvo.alvos) == 'table' and alvo.alvos or {}) do
-        conta[nome:lower()] = true
+        conta[nomeSimples(nome)] = true
     end
     if next(conta) then
         for _, c in ipairs(g_map.getSpectators(pos, false)) do
-            if c:isMonster() and not c:isDead() and conta[c:getName():lower()] then
+            if c:isMonster() and not c:isDead() and conta[nomeSimples(c:getName())] then
                 local em = c:getPosition()
                 local d = em and em.z == pos.z and dist(em, pos)
                 if d and (not menor or d < menor) then
@@ -1562,7 +1578,7 @@ end
 function seguirPeloNome(rotulo)
     local achada
     for _, m in ipairs(dados.missoes) do
-        if m.titulo == rotulo then
+        if m.titulo == rotulo or m.titulo:gsub(' %(n\237vel %d+%)$', '') == rotulo then
             achada = m
             break
         elseif m.quest == rotulo and m.quest ~= '' and (not achada or antes(m, achada)) then
