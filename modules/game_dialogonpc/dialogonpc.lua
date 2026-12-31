@@ -43,6 +43,12 @@ function escolher(n)
     if not npcAberto or n < 1 or n > totalOpcoes then
         return
     end
+    -- missao em andamento ou pronta: a seta do guia passa para ela
+    local b = janela:getChildById('opcoes'):getChildByIndex(n)
+    local guia = modules.game_guiamissoes
+    if b and b.missao and guia and guia.seguirPeloNome then
+        guia.seguirPeloNome(b.missao)
+    end
     enviar('escolher ' .. n)
 end
 
@@ -209,6 +215,7 @@ local function mostrar(d)
         b.onClick = function()
             escolher(i)
         end
+        b.missao = destaques[i] and destaques[i].tipo ~= 'nova' and rotulo or nil
         totalOpcoes = i
     end
     if not janela:isVisible() then

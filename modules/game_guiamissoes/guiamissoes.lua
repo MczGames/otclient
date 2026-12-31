@@ -79,10 +79,23 @@ local rastro = nil                       -- caminho do chao: { chave, de, passos
 local proximoChao = 0                    -- hora da proxima conferencia do chao
 local rotulo, rotuloAlvo = nil, nil      -- nome do destino em cima do marcador: o widget e { x, y, z, nome, tipo }
 local setaPe = nil                       -- id do efeito da seta presa ao jogador agora, ou nil
+local cena = nil                         -- rumo da cena em curso (game_abertura): { x, y, z, perto, hora, passo }
+local cacando = nil                      -- dentro da area: { hora, chave, alvo } = a criatura que conta mais perto, ou o centro
+local CACANDO_MS = 300
 local rotaMapa = nil                     -- rota do minimapa: { chave, alvo, tipo, pontos = { { x, y, z } }, feito, hora, fora, linha }
 local rotaNoMapa = {}                    -- [numero do mapa] = { pontos = { { w } } (trechos da linha), fim = widget }
 local proximaRota = 0                    -- hora da proxima conferencia da rota
 local linhaSeguida = nil                 -- linha do painel da missao seguida (mostra o destino atual e a distancia)
+
+-- A seta, o caminho no chao e a rota aparecem com o guia ligado e, nos atos da Ilha Inicial, sempre: o botao (Ctrl+Shift+G) so
+-- esconde o painel (31/12/2026: desligado uma vez, ele tirava a seta para sempre, e o jogador novo ficava sem guia).
+local function guiando()
+    local ato = type(dados.ato) == 'table' and dados.ato or nil
+    if ato and (tonumber(ato.n) or 0) <= (tonumber(ato.total) or 0) then
+        return true
+    end
+    return botao ~= nil and botao:isOn()
+end
 
 local function dist(a, b)
     return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
@@ -336,6 +349,10 @@ local function verAceitas(antigas)
         local nova = #antigas > 0 and m.id ~= 'cacadas' and m.estado == 'andamento' and era[m.id] ~= 'andamento'
         if nova or (era[m.id] == 'disponivel' and m.estado ~= 'disponivel') then
             guardarAceita(m.id)
+            -- a aceita passa na frente da que ele tinha clicado ou marcado antes; as que se abrem sozinhas (chefes opcionais), nao
+            if era[m.id] == 'disponivel' or m.tipo == 'principal' then
+                escolhida = m.id
+            end
         end
     end
 end
@@ -350,16 +367,26 @@ local function escolherSeguida()
     end
     escolhida, seguida = nil, nil
     local melhor
+    local function vence(m, o)
+        if marcada(m) ~= marcada(o) then
+            return marcada(m)
+        end
+        local a, b = #destinos(m) > 0, #destinos(o) > 0 -- a que nao leva a lugar nenhum so sem outra
+        if a ~= b then
+            return a
+        end
+        return antes(m, o)
+    end
     for _, m in ipairs(dados.missoes) do
         -- as marcadas pelo jogador vem antes
-        if visivel(m) and (not melhor or (marcada(m) and not marcada(melhor)) or (marcada(m) == marcada(melhor) and antes(m, melhor))) then
+        if visivel(m) and (not melhor or vence(m, melhor)) then
             melhor = m
         end
     end
     if not (melhor and marcada(melhor)) then
         for _, id in ipairs(aceitas) do
             local m = missao(id)
-            if m and visivel(m) and m.estado ~= 'disponivel' then
+            if m and visivel(m) and m.estado ~= 'disponivel' and (#destinos(m) > 0 or not melhor or #destinos(melhor) == 0) then
                 melhor = m
                 break
             end
@@ -1159,7 +1186,7 @@ end
 
 local function desenharChao()
     local pos, m = posJogador(), missao(seguida)
-    if not pos or not m or not botao or not botao:isOn() then
+    if not pos or not m or cena or not guiando() then
         return limparChao()
     end
     local t = m.tipo == 'principal' and 0 or 1
@@ -1342,7 +1369,7 @@ end
 local function atualizarRota()
     local pos, m = posJogador(), missao(seguida)
     local alvo, chegou = nil, false
-    if pos and m and botao and botao:isOn() then
+    if pos and m and not cena and guiando() then
         alvo, chegou = alvoAtual(m, pos)
     end
     if not alvo or chegou or (alvo.x == pos.x and alvo.y == pos.y and alvo.z == pos.z) then
@@ -1422,22 +1449,81 @@ local function rumoDaSeta(alvo, pos)
     return mira(alvo, pos)
 end
 
+-- Dentro da area de caca: a criatura da missao mais perto que se ve; sem nenhuma, o centro da area, se houver caminho.
+local function alvoNaArea(alvo, pos)
+    local agora, chave = g_clock.millis(), alvo.t .. ':' .. chavePos(alvo)
+    if cacando and cacando.chave == chave and agora - cacando.hora < CACANDO_MS then
+        return cacando.alvo
+    end
+    local conta, melhor, menor = {}, nil, nil
+    for _, nome in ipairs(type(alvo.alvos) == 'table' and alvo.alvos or {}) do
+        conta[nome:lower()] = true
+    end
+    if next(conta) then
+        for _, c in ipairs(g_map.getSpectators(pos, false)) do
+            if c:isMonster() and not c:isDead() and conta[c:getName():lower()] then
+                local em = c:getPosition()
+                local d = em and em.z == pos.z and dist(em, pos)
+                if d and (not menor or d < menor) then
+                    melhor, menor = { x = em.x, y = em.y, z = em.z, perto = 1 }, d
+                end
+            end
+        end
+        if not melhor and dist(alvo, pos) > 4 then
+            local passos = passosAte(pos, alvo, TETO_VIZINHO, PE_MIRA)
+            local p = passos and passos[math.min(#passos, PE_MIRA)]
+            melhor = p and { x = p.x, y = p.y, z = p.z, perto = 0 } or nil
+        end
+    end
+    cacando = { hora = agora, chave = chave, alvo = melhor }
+    return melhor
+end
+
+-- O passo para o rumo da cena: pelo caminho, desviando dos objetos do cais; sem caminho, a reta.
+local function passoDaCena(pos)
+    local agora, aqui = g_clock.millis(), chavePos(pos)
+    if not cena.passo or cena.de ~= aqui or agora - cena.hora > 1000 then
+        local passos = passosAte(pos, cena, TETO_VIZINHO, PE_MIRA)
+        cena.passo = passos and passos[math.min(#passos, 2)] or cena
+        cena.de, cena.hora = aqui, agora
+    end
+    return cena.passo
+end
+
+local porNosPes
+
 local function atualizarSetaPe()
     local jogador, pos, m = g_game.getLocalPlayer(), posJogador(), missao(seguida)
     local alvo, chegou = nil, false
-    if jogador and pos and m and botao and botao:isOn() then
+    if cena and jogador and pos then
+        if cena.z ~= pos.z or dist(cena, pos) <= cena.perto then
+            return tirarSetaPe()
+        end
+        return porNosPes(jogador, pos, passoDaCena(pos), cena, 0)
+    end
+    if jogador and pos and m and guiando() then
         alvo, chegou = alvoAtual(m, pos)
+    end
+    if alvo and chegou and alvo.t == 'area' then
+        local c = alvoNaArea(alvo, pos)
+        if c and dist(c, pos) > c.perto then
+            return porNosPes(jogador, pos, c, c, m.tipo == 'principal' and 0 or 8)
+        end
     end
     if not alvo or chegou or (alvo.x == pos.x and alvo.y == pos.y and alvo.z == pos.z) then
         return tirarSetaPe()
     end
-    local p = rumoDaSeta(alvo, pos)
+    porNosPes(jogador, pos, rumoDaSeta(alvo, pos), alvo, m.tipo == 'principal' and 0 or 8)
+end
+
+-- Prende a seta ao jogador, virada para p (ou para o alvo, se p e o proprio quadrado). cor: 0 principal, 8 secundaria.
+porNosPes = function(jogador, pos, p, alvo, cor)
     local dx, dy = p.x - pos.x, p.y - pos.y
     if dx == 0 and dy == 0 then
         dx, dy = alvo.x - pos.x, alvo.y - pos.y
     end
     local quadro = math.floor(math.atan2(dx, -dy) / (2 * math.pi) * 8 + 0.5) % 8 -- 0 norte, sentido do relogio
-    local id = SETA_PE + (m.tipo == 'principal' and 0 or 8) + quadro
+    local id = SETA_PE + cor + quadro
     if setaPe ~= id then
         tirarSetaPe()
     end
@@ -1469,6 +1555,35 @@ local function seguir(id)
     escolherSeguida()
     desenharMapas()
     atualizarPainel()
+end
+
+-- A janela do NPC (game_dialogonpc): o jogador clicou numa missao que ja tem ou que vai entregar; a seta passa para ela. rotulo: o
+-- texto da opcao, que e o nome da missao ou o da quest.
+function seguirPeloNome(rotulo)
+    local achada
+    for _, m in ipairs(dados.missoes) do
+        if m.titulo == rotulo then
+            achada = m
+            break
+        elseif m.quest == rotulo and m.quest ~= '' and (not achada or antes(m, achada)) then
+            achada = m
+        end
+    end
+    if achada then
+        seguir(achada.id)
+    end
+    return achada ~= nil
+end
+
+-- As cenas (game_abertura): para onde a seta nos pes aponta agora; d sem x, nenhum lugar; nil, a cena acabou.
+function rumoDaCena(d)
+    if not d then
+        cena = nil
+    elseif d.x then
+        cena = { x = d.x, y = d.y, z = d.z, perto = tonumber(d.perto) or 0 }
+    else
+        cena = { x = 0, y = 0, z = -1, perto = 0 }
+    end
 end
 
 -- Para o Quest Log: a missao (nomes da quest e da missao) esta marcada?
@@ -1717,7 +1832,7 @@ function alternar()
     botao:setOn(ver)
     g_settings.set(CHAVE_VER, ver)
     atualizarPainel()
-    if not ver then
+    if not guiando() then
         tirarSetaPe()
         limparChao()
         limparRota()
@@ -1832,7 +1947,7 @@ end
 
 local function aoSair()
     dados = { missoes = {}, saidas = {} }
-    seguida, escolhida, caminho = nil, nil, nil
+    seguida, escolhida, caminho, cena, cacando = nil, nil, nil, nil, nil
     marcas, aceitas = {}, {}
     if relogio then
         removeEvent(relogio)
