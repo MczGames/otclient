@@ -220,10 +220,13 @@ std::string LoginHttp::getSession() { return this->session; }
 void LoginHttp::httpLogin(const std::string& host, const std::string& path,
                           uint16_t port, const std::string& email,
                           const std::string& password, int request_id, bool httpLogin, const std::string& token) {
+    // mmo-jjk: o pedido roda noutra thread e o Lua so tem este objeto numa variavel local. Sem segurar o objeto aqui (self), a limpeza
+    // de memoria do Lua podia apaga-lo antes da resposta, e a thread escrevia em memoria devolvida: o cliente fechava ao entrar.
+    const auto self = static_self_cast<LoginHttp>();
 #ifndef __EMSCRIPTEN__
     this->errorMessage.clear();
     g_asyncDispatcher->detach_task(
-        [this, host, path, port, email, password, token, request_id, httpLogin] {
+        [this, self, host, path, port, email, password, token, request_id, httpLogin] {
         if (cancelled.load()) return;
         HttpResponse result = httpLogin
             ? this->loginHttpJson(host, path, port, email, password, token)
@@ -234,7 +237,7 @@ void LoginHttp::httpLogin(const std::string& host, const std::string& path,
         }
 
         if (result && result.status == Success && parseJsonResponse(result.body)) {
-            g_dispatcher.addEvent([this, request_id] {
+            g_dispatcher.addEvent([this, self, request_id] {
                 if (cancelled.load()) return;
                 g_lua.callGlobalField("EnterGame", "loginSuccess", request_id,
                 this->getSession(), this->getWorldList(),
@@ -279,7 +282,7 @@ void LoginHttp::httpLogin(const std::string& host, const std::string& path,
                 }
             }
 
-            g_dispatcher.addEvent([this, request_id, status, msg] {
+            g_dispatcher.addEvent([this, self, request_id, status, msg] {
                 if (cancelled.load()) return;
                 g_lua.callGlobalField("EnterGame", "loginFailed", request_id, msg,
                 status);
@@ -289,7 +292,7 @@ void LoginHttp::httpLogin(const std::string& host, const std::string& path,
 #else
     this->errorMessage.clear();
     g_asyncDispatcher->detach_task(
-        [this, host, path, port, email, password, token, request_id, httpLogin] {
+        [this, self, host, path, port, email, password, token, request_id, httpLogin] {
         if (cancelled.load()) return;
         const auto doRequest = [&](bool useHttp) -> LoginHttp::HttpResponse {
             emscripten_fetch_attr_t attr;
@@ -347,7 +350,7 @@ void LoginHttp::httpLogin(const std::string& host, const std::string& path,
             result.status = -1;
         }
         if (result && result.status == Success) {
-            g_dispatcher.addEvent([this, request_id] {
+            g_dispatcher.addEvent([this, self, request_id] {
                 if (cancelled.load()) return;
                 g_lua.callGlobalField("EnterGame", "loginSuccess", request_id,
                 this->getSession(), this->getWorldList(),
@@ -359,7 +362,7 @@ void LoginHttp::httpLogin(const std::string& host, const std::string& path,
             status = result ? result.status : -1;
             msg = this->errorMessage.length() == 0 ? "Unknown error" : this->errorMessage;
 
-            g_dispatcher.addEvent([this, request_id, status, msg] {
+            g_dispatcher.addEvent([this, self, request_id, status, msg] {
                 if (cancelled.load()) return;
                 g_lua.callGlobalField("EnterGame", "loginFailed", request_id, msg,
                 status);

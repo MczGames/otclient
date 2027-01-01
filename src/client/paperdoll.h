@@ -38,6 +38,8 @@ public:
 
     PaperdollPtr clone();
 
+    ThingType* getThingType() const;
+
     float getSpeed() { return m_speed / 100.f; }
     void setSpeed(float speed) { m_speed = speed * 100u; }
 
@@ -130,8 +132,6 @@ private:
     bool m_canDrawOnUI{ true };
     bool m_useMountPattern{ false };
     bool m_showOnMount{ true };
-
-    ThingType* m_thingType{ nullptr };
 
     float m_sizeFactor{ 1.0 };
     Timer m_animationTimer;
