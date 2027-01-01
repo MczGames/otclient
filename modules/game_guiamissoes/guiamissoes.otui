@@ -34,7 +34,7 @@ GuiaDestino < UIWidget
   border-color: #ffffff38
 
 GuiaLinha < UIWidget
-  height: 60
+  height: 24
   background-color: #ffffff0a
   border-width: 1
   border-color: #ffffff18
@@ -45,10 +45,10 @@ GuiaLinha < UIWidget
 
   UIWidget
     id: icone
-    size: 24 24
+    size: 18 18
     anchors.left: parent.left
     anchors.top: parent.top
-    margin: 5 0 0 5
+    margin: 3 0 0 4
     image-smooth: true
     phantom: true
 
@@ -57,7 +57,7 @@ GuiaLinha < UIWidget
     anchors.left: icone.right
     anchors.right: parent.right
     anchors.top: parent.top
-    margin: 5 5 0 6
+    margin: 5 5 0 5
     font: verdana-11px-rounded
     color: #ffe9a0
     phantom: true
@@ -79,10 +79,11 @@ GuiaLinha < UIWidget
 
   Label
     id: texto
-    anchors.left: titulo.left
+    anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: titulo.bottom
-    margin-top: 2
+    margin-top: 3
+    margin-left: 6
     margin-right: 5
     text-wrap: true
     text-vertical-auto-resize: true
@@ -91,8 +92,9 @@ GuiaLinha < UIWidget
 
   UIWidget
     id: ir
-    size: 92 18
-    anchors.left: titulo.left
+    size: 70 18
+    anchors.left: parent.left
+    margin-left: 6
     anchors.bottom: parent.bottom
     margin-bottom: 4
     background-color: #2c3a56
@@ -113,17 +115,16 @@ GuiaLinha < UIWidget
     color: #9fb0cc
     phantom: true
 
-// Bloco do ato da historia da Ilha Inicial: nome, uma parte por ato e quantos faltam para deixar a ilha.
+// Ato da historia da Ilha Inicial: o nome e uma parte por ato. Quantos faltam para deixar a ilha fica na dica do mouse.
 GuiaAtoParte < UIWidget
-  height: 6
+  height: 4
   phantom: true
 
 GuiaAto < UIWidget
-  height: 52
+  height: 31
   background-color: #f2b82e14
   border-width: 1
   border-color: #f2b82e50
-  phantom: true
 
   Label
     id: numero
@@ -151,25 +152,14 @@ GuiaAto < UIWidget
     anchors.right: parent.right
     anchors.top: nome.bottom
     margin: 4 6 0 6
-    height: 6
+    height: 4
     phantom: true
     layout:
       type: horizontalBox
       spacing: 3
 
-  Label
-    id: linha
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: barra.bottom
-    margin: 4 6 0 6
-    text-wrap: true
-    text-vertical-auto-resize: true
-    color: #d8dce6
-    phantom: true
-
 GuiaPainel < UIWidget
-  width: 290
+  width: 214
   height: 40
   background-color: #0b0e16d8
   border-width: 1
@@ -217,7 +207,22 @@ GuiaPainel < UIWidget
     height: 10
     layout:
       type: verticalBox
-      spacing: 4
+      spacing: 3
+
+  // as outras missoes ficam atras deste botao
+  UIWidget
+    id: outras
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 0 5 4 5
+    height: 17
+    text-align: center
+    color: #9fb0cc
+    background-color: #ffffff0a
+    $hover:
+      color: #ffffff
+      background-color: #ffffff20
 
 // Quadro "Missao concluida" com a recompensa (servidor: opcode 131, acao "concluida"; pedido de 08/12/2026). Some sozinho.
 GuiaConcluida < UIWidget

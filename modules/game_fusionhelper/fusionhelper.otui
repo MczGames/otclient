@@ -753,3 +753,49 @@ HelperHud < UIButton
     border-color: #f2c14e
   $on hover:
     border-color: #f2c14e
+
+// O aviso do auto ataque para quem esta comecando (aviso.lua): a caixa e a seta que aponta a aba Helper e o botao OFF.
+HelperAviso < UIWidget
+  size: 250 80
+  background-color: #0b0f24f6
+  border-width: 2
+  border-color: #f2c14e
+  focusable: false
+  phantom: false
+
+  Label
+    id: texto
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 10 10 0 10
+    font: Verdana Bold-11px
+    color: #ffffff
+    text-align: center
+    text-wrap: true
+    text-vertical-auto-resize: true
+    phantom: true
+
+  UIButton
+    id: entendi
+    size: 84 20
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    margin-bottom: 8
+    !text: tr('Entendi')
+    font: verdana-11px-rounded
+    text-align: center
+    color: #c8cce0
+    background-color: #1b2040
+    border-width: 1
+    border-color: #3a4070
+    focusable: false
+    $hover:
+      border-color: #f2c14e
+
+HelperAvisoSeta < UIWidget
+  size: 32 32
+  image-source: /modules/game_fusionhelper/images/seta
+  image-smooth: true
+  phantom: true
+  focusable: false

@@ -254,6 +254,14 @@ local function mostrarEscolha(d)
 end
 
 -- ---------------------------------------------------------------- servidor
+-- A seta nos pes do jogador e do guia de missoes: na cena, ela aponta o que o servidor manda (31/12/2026).
+local function rumar(d)
+    local guia = modules.game_guiamissoes
+    if guia and guia.rumoDaCena then
+        guia.rumoDaCena(d)
+    end
+end
+
 local function encerrar(ms)
     cancelar()
     g_effects.cancelFade(cortina)
@@ -265,12 +273,18 @@ local function encerrar(ms)
     mostrarTudo()
     tirarNavio()
     tirarMarca()
+    rumar(nil)
     if ativa then
         ativa = false
         vistaDaCena(false)
         calar(ms)
         soltarLuz()
     end
+end
+
+-- Uma cena esta na tela (o aviso do auto ataque, game_fusionhelper, espera ela acabar).
+function emCena()
+    return ativa
 end
 
 local ACOES = {
@@ -297,6 +311,7 @@ local ACOES = {
     navio = mostrarNavio,
     marca = mostrarMarca,
     encher = encherMarca,
+    rumo = rumar,
     silencio = function(d) calar(d.ms) end,
     fim = function(d) encerrar(d.ms or 2000) end,
     farol = function(d) acenderFarol(d) end, -- farol.lua: so para quem terminou a ilha

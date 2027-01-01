@@ -1401,6 +1401,11 @@ function painelAberto()
     return gaveta ~= nil and gaveta:isVisible()
 end
 
+-- O botao ON / OFF da gaveta (aviso.lua aponta para ele).
+function painelBotaoLigar()
+    return gaveta and gaveta:getChildById('ligar')
+end
+
 -- A aba sumiu (saiu do jogo, a barra foi refeita): a gaveta vai junto.
 function painelDestruir()
     fecharEditor()

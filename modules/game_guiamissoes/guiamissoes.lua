@@ -21,7 +21,9 @@ local CHAVE_POS, CHAVE_VER, CHAVE_FECHADO = 'guiaMissoesPos', 'guiaMissoesVer', 
 local PRIORIDADE = { entregar = 1, disponivel = 2, andamento = 3 }
 local CHEGOU = 3             -- a esta distancia de um ponto, a seta some
 local REFAZER_MS = 4000      -- de quanto em quanto tempo os pontos de passagem da rota (longe) sao refeitos
-local MAX_LINHAS = 4
+local MAX_LINHAS = 4                     -- com a lista aberta; fechada, so a missao seguida (01/01/2027: painel menor)
+local CHAVE_LISTA = 'guiaMissoesLista'   -- a lista das outras missoes esta aberta
+local CHAVE_ACEITAS, MAX_ACEITAS = 'guiaMissoesAceitas', 8
 local MAX_MARCADAS = 6       -- missoes marcadas no Quest Log que cabem no painel
 local ARQUIVO_MARCAS = '/settings/guia_missoes.json'
 -- caminho e destino no chao: efeitos presos aos tiles do mapa (ids do registro do cliente, g_attachedEffects; 9100 a 9106 sao os
@@ -53,12 +55,14 @@ local ROTA_REFAZ_MS = 3000
 local ROTA_FALHA_MS = 8000   -- sem rota, tenta de novo nesse intervalo
 local LINHA_DESVIO = 0.6     -- a linha da rota no minimapa corta caminho ate esse tanto de quadrado (trechos retos, sem zigue-zague)
 local LINHA_PONTA = 4        -- pixels da ponta redonda das imagens linha_*.png (32 x 8, gerar_icones_guia.py)
+local FOLGA_PONTO = 12       -- a rota vira para o ponto de passagem seguinte esse tanto antes de chegar em cada um
 local ROTA_VOLTA = 8         -- fora da rota, o caminho do chao volta para ela esse tanto a frente do ponto dela mais perto
 -- passo de cada quadro de 45 graus (0 norte, girando no sentido do relogio)
 local RUMO = { [0] = { 0, -1 }, [1] = { 1, -1 }, [2] = { 1, 0 }, [3] = { 1, 1 }, [4] = { 0, 1 }, [5] = { -1, 1 }, [6] = { -1, 0 }, [7] = { -1, -1 } }
 
 local dados = { missoes = {}, saidas = {} }
 local seguida, escolhida = nil, nil      -- id da missao seguida; escolhida = o jogador clicou nela
+local aceitas = {}                        -- ids das missoes que o personagem aceitou, a ultima primeiro (CHAVE_ACEITAS)
 local marcas = {}                         -- missoes marcadas do personagem: lista de "quest|missao"
 local painel, botao = nil, nil
 local concluida, fimConcluida = nil, nil   -- quadro "Missao concluida" e o evento que o esconde
@@ -76,10 +80,29 @@ local rastro = nil                       -- caminho do chao: { chave, de, passos
 local proximoChao = 0                    -- hora da proxima conferencia do chao
 local rotulo, rotuloAlvo = nil, nil      -- nome do destino em cima do marcador: o widget e { x, y, z, nome, tipo }
 local setaPe = nil                       -- id do efeito da seta presa ao jogador agora, ou nil
+local cena = nil                         -- rumo da cena em curso (game_abertura): { x, y, z, perto, hora, passo }
+local cacando = nil                      -- dentro da area: { hora, chave, alvo } = a criatura que conta mais perto, ou o centro
+local CACANDO_MS = 300
 local rotaMapa = nil                     -- rota do minimapa: { chave, alvo, tipo, pontos = { { x, y, z } }, feito, hora, fora, linha }
 local rotaNoMapa = {}                    -- [numero do mapa] = { pontos = { { w } } (trechos da linha), fim = widget }
 local proximaRota = 0                    -- hora da proxima conferencia da rota
 local linhaSeguida = nil                 -- linha do painel da missao seguida (mostra o destino atual e a distancia)
+
+-- A seta, o caminho no chao e a rota aparecem com o guia ligado e, nos atos da Ilha Inicial, sempre: o botao (Ctrl+Shift+G) so
+-- esconde o painel (31/12/2026: desligado uma vez, ele tirava a seta para sempre, e o jogador novo ficava sem guia).
+local function guiando()
+    local ato = type(dados.ato) == 'table' and dados.ato or nil
+    if ato and (tonumber(ato.n) or 0) <= (tonumber(ato.total) or 0) then
+        return true
+    end
+    return botao ~= nil and botao:isOn()
+end
+
+-- Os atos da Ilha Inicial ainda em andamento ({ n, total, nome, linha }), ou nil (game_fusionhelper: o aviso do auto ataque).
+function atoDaHistoria()
+    local ato = type(dados.ato) == 'table' and dados.ato or nil
+    return ato and (tonumber(ato.n) or 0) <= (tonumber(ato.total) or 0) and ato or nil
+end
 
 local function dist(a, b)
     return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y))
@@ -195,7 +218,26 @@ end
 -- de cada uma; fora de todas, a caixa com 8 tiles de folga (beiradas e corredores). Desde 11/12/2026 a caixa vem antes da folga e
 -- o servidor manda tambem as passagens (passagem = true: o andar 8 da Fossa Velha, entre o buraco e a escada para o 9, ficava na
 -- folga da caverna da Trilha e a seta apontava a saida dela, a 36 quadrados).
+-- Desde 29/12/2026 a passagem traz os tiles dela (faixas = { y, x0, x1, ... }) e vem antes das caixas, que se cruzam: o andar 8 da Fossa
+-- Velha e o do Porto Afundado ficam dentro da caixa da Toca, e a seta apontava a saida da Toca, sem caminho.
+local function naPassagem(s, p)
+    if s.z ~= p.z or type(s.faixas) ~= 'table' then
+        return false
+    end
+    for i = 1, #s.faixas - 2, 3 do
+        if s.faixas[i] == p.y and p.x >= s.faixas[i + 1] and p.x <= s.faixas[i + 2] then
+            return true
+        end
+    end
+    return false
+end
+
 local function cavernaDe(p)
+    for _, s in ipairs(dados.saidas) do
+        if naPassagem(s, p) then
+            return s
+        end
+    end
     for folga = 0, 8, 8 do
         for _, s in ipairs(dados.saidas) do
             if s.z == p.z and math.abs(p.x - s.cx) <= s.rx + folga and math.abs(p.y - s.cy) <= s.ry + folga then
@@ -280,18 +322,90 @@ local function alvoAtual(m, pos)
     return nil, false
 end
 
+-- As missoes aceitas ficam guardadas por personagem: ao entrar de novo, a seta volta para a mesma.
+local function lerAceitas()
+    local todas = g_settings.getNode(CHAVE_ACEITAS) or {}
+    aceitas = {}
+    for id in tostring(todas[g_game.getCharacterName()] or ''):gmatch('[^,]+') do
+        aceitas[#aceitas + 1] = id
+    end
+end
+
+local function guardarAceita(id)
+    local nova = { id }
+    for _, outra in ipairs(aceitas) do
+        if outra ~= id and #nova < MAX_ACEITAS then
+            nova[#nova + 1] = outra
+        end
+    end
+    aceitas = nova
+    local todas = g_settings.getNode(CHAVE_ACEITAS) or {}
+    todas[g_game.getCharacterName()] = table.concat(nova, ',')
+    g_settings.setNode(CHAVE_ACEITAS, todas)
+end
+
+-- Missao que estava disponivel no estado de antes e agora esta em andamento (ou ja pronta): o jogador acabou de aceitar. Quem entrega
+-- uma e aceita a seguinte na mesma conversa pula o "disponivel" (o estado vem de segundo em segundo): vale tambem a que passou a
+-- andamento de um estado para o outro. Nao valem o primeiro estado depois de entrar nem as cacadas, que comecam sozinhas.
+local function verAceitas(antigas)
+    local era = {}
+    for _, m in ipairs(antigas) do
+        era[m.id] = m.estado
+    end
+    for _, m in ipairs(dados.missoes) do
+        local nova = #antigas > 0 and m.id ~= 'cacadas' and m.estado == 'andamento' and era[m.id] ~= 'andamento'
+        if nova or (era[m.id] == 'disponivel' and m.estado ~= 'disponivel') then
+            guardarAceita(m.id)
+            -- a aceita passa na frente da que ele tinha clicado ou marcado antes; as que se abrem sozinhas (chefes opcionais), nao
+            if era[m.id] == 'disponivel' or m.tipo == 'principal' then
+                escolhida = m.id
+            end
+        end
+    end
+end
+
+-- A seguida: a que o jogador clicou; as marcadas; a ultima que ele aceitou e ainda nao entregou; sem nenhuma, a mais importante. Antes
+-- de 29/12/2026 a aceita perdia para qualquer missao nova disponivel, e a seta pulava para outra logo depois do "aceito".
 local function escolherSeguida()
     local atual = escolhida and missao(escolhida)
     if atual and visivel(atual) then
-        seguida = escolhida
-        return
+        local lugar = #destinos(atual) > 0
+        for _, m in ipairs(dados.missoes) do
+            lugar = lugar or (m.id ~= atual.id and visivel(m) and #destinos(m) > 0 and 'outra')
+        end
+        if lugar ~= 'outra' then
+            seguida = escolhida
+            return
+        end
+        -- ela nao leva a lugar nenhum agora: a seta vai para outra e volta para ela quando houver para onde ir
+    else
+        escolhida = nil
     end
-    escolhida, seguida = nil, nil
+    seguida = nil
     local melhor
+    local function vence(m, o)
+        if marcada(m) ~= marcada(o) then
+            return marcada(m)
+        end
+        local a, b = #destinos(m) > 0, #destinos(o) > 0 -- a que nao leva a lugar nenhum so sem outra
+        if a ~= b then
+            return a
+        end
+        return antes(m, o)
+    end
     for _, m in ipairs(dados.missoes) do
         -- as marcadas pelo jogador vem antes
-        if visivel(m) and (not melhor or (marcada(m) and not marcada(melhor)) or (marcada(m) == marcada(melhor) and antes(m, melhor))) then
+        if visivel(m) and (not melhor or vence(m, melhor)) then
             melhor = m
+        end
+    end
+    if not (melhor and marcada(melhor)) then
+        for _, id in ipairs(aceitas) do
+            local m = missao(id)
+            if m and visivel(m) and m.estado ~= 'disponivel' and (#destinos(m) > 0 or not melhor or #destinos(melhor) == 0) then
+                melhor = m
+                break
+            end
         end
     end
     seguida = melhor and melhor.id
@@ -862,6 +976,10 @@ local function proximoPonto(pontos, pos)
             k, menor = i, d
         end
     end
+    -- ja passou dele (esta mais perto do seguinte do que ele): mirar nele seria voltar
+    if k < #pontos and dist(pos, pontos[k + 1]) < dist(pontos[k], pontos[k + 1]) then
+        k = k + 1
+    end
     while k < #pontos and dist(pontos[k], pos) < 12 do
         k = k + 1
     end
@@ -1084,7 +1202,7 @@ end
 
 local function desenharChao()
     local pos, m = posJogador(), missao(seguida)
-    if not pos or not m or not botao or not botao:isOn() then
+    if not pos or not m or cena or not guiando() then
         return limparChao()
     end
     local t = m.tipo == 'principal' and 0 or 1
@@ -1183,22 +1301,54 @@ local function rotaAte(alvo, destino, pos)
         end
         de = out[#out] or de
     end
-    local pontos = dist(alvo, pos) > ROTA_PERTO and pontosDaRota(alvo, pos)
+    -- Os pontos de passagem ficam no meio de cada pedaco do mapa, muitas vezes fora da estrada: a rota que encostava em cada um ia ate
+    -- ele e voltava (29/12/2026). Ela deixa os ultimos passos de cada trecho (resto) para tras e vira para o ponto seguinte; se dali a
+    -- busca nao acha caminho, anda o resto e procura de novo.
+    local resto = nil
+    local function trecho(b, teto)
+        local passos = passosAte(de, b, teto, math.huge)
+        if not passos and resto then
+            juntar(resto)
+            passos = passosAte(de, b, teto, math.huge)
+        end
+        resto = nil
+        return passos
+    end
+    -- longe, primeiro uma busca so ate o destino, com o mesmo teto (uns 10 ms): e o caminho mais curto. Os pontos de passagem ficam para
+    -- quando ela nao acha
+    local longe = dist(alvo, pos) > ROTA_PERTO
+    local direto = longe and passosAte(de, metasPerto(alvo, destino, de)[1] or destino, TETO_ROTA, math.huge)
+    if direto then
+        juntar(direto)
+    end
+    local pontos = longe and not direto and pontosDaRota(alvo, pos)
     if pontos then
         -- o ultimo ponto (o destino ou o ponto andavel mais perto dele) fica para o fim, com as metas
         for i = proximoPonto(pontos, pos), #pontos - 1 do
             local b = pontos[i]
             if b.z == de.z and (b.x ~= de.x or b.y ~= de.y) then
-                juntar(passosAte(de, b, TETO_TRECHO, math.huge) or reta(de, b))
+                local passos = trecho(b, TETO_TRECHO)
+                if passos then
+                    local corte = #passos - math.min(FOLGA_PONTO, math.floor(#passos / 2))
+                    local ida, volta = {}, {}
+                    for j, p in ipairs(passos) do
+                        local l = j <= corte and ida or volta
+                        l[#l + 1] = p
+                    end
+                    juntar(ida)
+                    resto = volta
+                else
+                    juntar(reta(de, b))
+                end
             end
         end
     end
-    local feito = false
-    for i, meta in ipairs(metasPerto(alvo, destino, de)) do
+    local feito = direto and true or false
+    for i, meta in ipairs(feito and {} or metasPerto(alvo, destino, de)) do
         if meta.z == de.z and meta.x == de.x and meta.y == de.y then
             feito = true
         else
-            local passos = passosAte(de, meta, i == 1 and TETO_ROTA or TETO_VIZINHO, math.huge)
+            local passos = trecho(meta, i == 1 and TETO_ROTA or TETO_VIZINHO)
             if passos then
                 juntar(passos)
                 feito = true
@@ -1235,7 +1385,7 @@ end
 local function atualizarRota()
     local pos, m = posJogador(), missao(seguida)
     local alvo, chegou = nil, false
-    if pos and m and botao and botao:isOn() then
+    if pos and m and not cena and guiando() then
         alvo, chegou = alvoAtual(m, pos)
     end
     if not alvo or chegou or (alvo.x == pos.x and alvo.y == pos.y and alvo.z == pos.z) then
@@ -1315,22 +1465,88 @@ local function rumoDaSeta(alvo, pos)
     return mira(alvo, pos)
 end
 
+-- Nome de criatura para comparar: sem o nivel do fim (" Lv 14", posto pelo servidor) e em minusculas, com os acentos do Latin-1.
+local function nomeSimples(nome)
+    return (nome:gsub(' Lv %d+$', ''):lower():gsub('[\192-\222]', function(c)
+        return string.char(c:byte() + 32)
+    end))
+end
+
+-- Dentro da area de caca: a criatura da missao mais perto que se ve; sem nenhuma, o centro da area, se houver caminho.
+local function alvoNaArea(alvo, pos)
+    local agora, chave = g_clock.millis(), alvo.t .. ':' .. chavePos(alvo)
+    if cacando and cacando.chave == chave and agora - cacando.hora < CACANDO_MS then
+        return cacando.alvo
+    end
+    local conta, melhor, menor = {}, nil, nil
+    for _, nome in ipairs(type(alvo.alvos) == 'table' and alvo.alvos or {}) do
+        conta[nomeSimples(nome)] = true
+    end
+    if next(conta) then
+        for _, c in ipairs(g_map.getSpectators(pos, false)) do
+            if c:isMonster() and not c:isDead() and conta[nomeSimples(c:getName())] then
+                local em = c:getPosition()
+                local d = em and em.z == pos.z and dist(em, pos)
+                if d and (not menor or d < menor) then
+                    melhor, menor = { x = em.x, y = em.y, z = em.z, perto = 1 }, d
+                end
+            end
+        end
+        if not melhor and dist(alvo, pos) > 4 then
+            local passos = passosAte(pos, alvo, TETO_VIZINHO, PE_MIRA)
+            local p = passos and passos[math.min(#passos, PE_MIRA)]
+            melhor = p and { x = p.x, y = p.y, z = p.z, perto = 0 } or nil
+        end
+    end
+    cacando = { hora = agora, chave = chave, alvo = melhor }
+    return melhor
+end
+
+-- O passo para o rumo da cena: pelo caminho, desviando dos objetos do cais; sem caminho, a reta.
+local function passoDaCena(pos)
+    local agora, aqui = g_clock.millis(), chavePos(pos)
+    if not cena.passo or cena.de ~= aqui or agora - cena.hora > 1000 then
+        local passos = passosAte(pos, cena, TETO_VIZINHO, PE_MIRA)
+        cena.passo = passos and passos[math.min(#passos, 2)] or cena
+        cena.de, cena.hora = aqui, agora
+    end
+    return cena.passo
+end
+
+local porNosPes
+
 local function atualizarSetaPe()
     local jogador, pos, m = g_game.getLocalPlayer(), posJogador(), missao(seguida)
     local alvo, chegou = nil, false
-    if jogador and pos and m and botao and botao:isOn() then
+    if cena and jogador and pos then
+        if cena.z ~= pos.z or dist(cena, pos) <= cena.perto then
+            return tirarSetaPe()
+        end
+        return porNosPes(jogador, pos, passoDaCena(pos), cena, 0)
+    end
+    if jogador and pos and m and guiando() then
         alvo, chegou = alvoAtual(m, pos)
+    end
+    if alvo and chegou and alvo.t == 'area' then
+        local c = alvoNaArea(alvo, pos)
+        if c and dist(c, pos) > c.perto then
+            return porNosPes(jogador, pos, c, c, m.tipo == 'principal' and 0 or 8)
+        end
     end
     if not alvo or chegou or (alvo.x == pos.x and alvo.y == pos.y and alvo.z == pos.z) then
         return tirarSetaPe()
     end
-    local p = rumoDaSeta(alvo, pos)
+    porNosPes(jogador, pos, rumoDaSeta(alvo, pos), alvo, m.tipo == 'principal' and 0 or 8)
+end
+
+-- Prende a seta ao jogador, virada para p (ou para o alvo, se p e o proprio quadrado). cor: 0 principal, 8 secundaria.
+porNosPes = function(jogador, pos, p, alvo, cor)
     local dx, dy = p.x - pos.x, p.y - pos.y
     if dx == 0 and dy == 0 then
         dx, dy = alvo.x - pos.x, alvo.y - pos.y
     end
     local quadro = math.floor(math.atan2(dx, -dy) / (2 * math.pi) * 8 + 0.5) % 8 -- 0 norte, sentido do relogio
-    local id = SETA_PE + (m.tipo == 'principal' and 0 or 8) + quadro
+    local id = SETA_PE + cor + quadro
     if setaPe ~= id then
         tirarSetaPe()
     end
@@ -1362,6 +1578,35 @@ local function seguir(id)
     escolherSeguida()
     desenharMapas()
     atualizarPainel()
+end
+
+-- A janela do NPC (game_dialogonpc): o jogador clicou numa missao que ja tem ou que vai entregar; a seta passa para ela. rotulo: o
+-- texto da opcao, que e o nome da missao ou o da quest.
+function seguirPeloNome(rotulo)
+    local achada
+    for _, m in ipairs(dados.missoes) do
+        if m.titulo == rotulo or m.titulo:gsub(' %(n\237vel %d+%)$', '') == rotulo then
+            achada = m
+            break
+        elseif m.quest == rotulo and m.quest ~= '' and (not achada or antes(m, achada)) then
+            achada = m
+        end
+    end
+    if achada then
+        seguir(achada.id)
+    end
+    return achada ~= nil
+end
+
+-- As cenas (game_abertura): para onde a seta nos pes aponta agora; d sem x, nenhum lugar; nil, a cena acabou.
+function rumoDaCena(d)
+    if not d then
+        cena = nil
+    elseif d.x then
+        cena = { x = d.x, y = d.y, z = d.z, perto = tonumber(d.perto) or 0 }
+    else
+        cena = { x = 0, y = 0, z = -1, perto = 0 }
+    end
 end
 
 -- Para o Quest Log: a missao (nomes da quest e da missao) esta marcada?
@@ -1458,12 +1703,12 @@ local function atualizarDistancia()
     end
 end
 
--- Bloco do ato: nome, uma parte por ato (dourada = feito, clara = atual, apagada = por vir) e quantos faltam para deixar a ilha.
+-- Ato: nome e uma parte por ato (dourada = feito, clara = atual, apagada = por vir); na dica, quantos faltam para deixar a ilha.
 local function mostrarAto(w, a)
     local n, total = tonumber(a.n) or 0, math.max(1, tonumber(a.total) or 5)
     w:getChildById('nome'):setText(a.nome or '')
     w:getChildById('numero'):setText((n >= 1 and n <= total) and string.format('%d de %d', n, total) or '')
-    w:getChildById('linha'):setText(a.linha or '')
+    w:setTooltip(a.linha or '')
     local barra = w:getChildById('barra')
     barra:destroyChildren()
     local largura = math.floor((painel:getWidth() - 22 - 3 * (total - 1)) / total)
@@ -1488,19 +1733,21 @@ local function ajustarAltura()
     end
     local topo, ato = 26, painel:getChildById('ato')
     if ato:isVisible() then
-        local h = 4 + ato:getChildById('nome'):getHeight() + 4 + 6 + 4 + ato:getChildById('linha'):getHeight() + 5
-        ato:setHeight(h)
-        topo = topo + h + 4
+        topo = topo + ato:getHeight() + 3
     end
     local lista, total = painel:getChildById('lista'), 0
     lista:setMarginTop(topo)
     for _, l in ipairs(lista:getChildren()) do
-        local h = 24 + l:getChildById('texto'):getHeight() + (l:getChildById('ir'):isExplicitlyVisible() and 28 or 6)
+        local h = 24 -- fechada: so o nome
+        if l:isOn() then
+            h = h + l:getChildById('texto'):getHeight() + (l:getChildById('ir'):isExplicitlyVisible() and 27 or 6)
+        end
         l:setHeight(h)
-        total = total + h + 4
+        total = total + h + 3
     end
     lista:setHeight(total)
-    painel:setHeight(lista:isVisible() and total > 0 and topo + total + 4 or topo)
+    local pe = painel:getChildById('outras'):isExplicitlyVisible() and 20 or 0
+    painel:setHeight(lista:isExplicitlyVisible() and total > 0 and topo + total + pe + 3 or topo)
 end
 
 function atualizarPainel()
@@ -1515,8 +1762,13 @@ function atualizarPainel()
             limite = limite + ((marcada(m) or m.id == seguida) and 1 or 0)
         end
     end
-    limite = math.max(MAX_LINHAS, limite) -- as marcadas aparecem todas
-    painel:getChildById('cabecalho'):setText(string.format('Guia de miss\245es (%d)', #ordem))
+    -- fechada (o padrao): a missao seguida e as marcadas; aberta: ate MAX_LINHAS
+    local aberta, curta = g_settings.getBoolean(CHAVE_LISTA, false), math.max(1, limite)
+    limite = aberta and math.max(MAX_LINHAS, limite) or curta
+    local outras, resto = painel:getChildById('outras'), #ordem - curta
+    outras:setVisible(not fechado and resto > 0)
+    outras:setText(aberta and 'Mostrar menos' or string.format(resto == 1 and '+ %d miss\227o' or '+ %d miss\245es', resto))
+    painel:getChildById('cabecalho'):setText('Guia')
     painel:getChildById('recolher'):setText(fechado and '+' or '-')
     -- o ato fica a vista mesmo com o painel recolhido
     local ato, infoAto = painel:getChildById('ato'), type(dados.ato) == 'table' and dados.ato or nil
@@ -1545,7 +1797,7 @@ function atualizarPainel()
             break
         end
         local l = g_ui.createWidget('GuiaLinha', lista)
-        l:setOn(m.id == seguida)
+        l:setOn(m.id == seguida or not seguida and i == 1)
         if m.id == seguida then
             linhaSeguida = l
         end
@@ -1581,9 +1833,11 @@ function atualizarPainel()
             end
         end
         l:getChildById('texto'):setText(m.texto)
+        l:getChildById('texto'):setVisible(l:isOn())
         l:getChildById('lugar'):setText(lugarDe(m))
         l:getChildById('ir'):setText('Ir at\233 l\225')
-        l:getChildById('ir'):setVisible(#destinos(m) > 0)
+        l:getChildById('ir'):setVisible(l:isOn() and #destinos(m) > 0)
+        l:getChildById('lugar'):setVisible(l:isOn())
         l:getChildById('ir').onClick = function()
             seguir(m.id)
             irAte(m)
@@ -1610,7 +1864,7 @@ function alternar()
     botao:setOn(ver)
     g_settings.set(CHAVE_VER, ver)
     atualizarPainel()
-    if not ver then
+    if not guiando() then
         tirarSetaPe()
         limparChao()
         limparRota()
@@ -1675,7 +1929,9 @@ local function aoReceber(protocolo, opcode, d)
     end
     d.saidas = type(d.saidas) == 'table' and d.saidas or {}
     d.bocas = type(d.bocas) == 'table' and d.bocas or {}
+    local antigas = dados.missoes
     dados = d
+    verAceitas(antigas)
     caminho, rastro = nil, nil
     escolherSeguida()
     desenharMapas()
@@ -1707,6 +1963,7 @@ local function aoEntrar()
         rotulo = g_ui.createWidget('GuiaDestino', area)
     end
     carregarMarcas()
+    lerAceitas()
     colocarPainel()
     atualizarPainel()
     relogio = relogio or cycleEvent(aoTique, 80)
@@ -1722,8 +1979,8 @@ end
 
 local function aoSair()
     dados = { missoes = {}, saidas = {} }
-    seguida, escolhida, caminho = nil, nil, nil
-    marcas = {}
+    seguida, escolhida, caminho, cena, cacando = nil, nil, nil, nil, nil
+    marcas, aceitas = {}, {}
     if relogio then
         removeEvent(relogio)
         relogio = nil
@@ -1750,6 +2007,10 @@ function init()
     end
     painel:getChildById('recolher').onClick = function()
         g_settings.set(CHAVE_FECHADO, not g_settings.getBoolean(CHAVE_FECHADO, false))
+        atualizarPainel()
+    end
+    painel:getChildById('outras').onClick = function()
+        g_settings.set(CHAVE_LISTA, not g_settings.getBoolean(CHAVE_LISTA, false))
         atualizarPainel()
     end
     painel.onDragEnter = function(w, mousePos)
