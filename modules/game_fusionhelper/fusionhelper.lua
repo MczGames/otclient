@@ -7,7 +7,8 @@
 -- Nada muda no servidor: o Helper manda os mesmos pedidos que o jogador manda na mao (selecionar o alvo, "conjurar <id>" no
 -- opcode 125 da barra de magias e usar a pocao em si mesmo), e o servidor confere tudo.
 -- Arquivos: livro.lua (le o livro de magias e as esperas das pocoes), config.lua (o que o jogador escolheu, por personagem),
--- motor.lua (decide a acao), painel.lua (a gaveta e o editor do slot) e fusionhelper.otui.
+-- motor.lua (decide a acao), painel.lua (a gaveta e o editor do slot), aviso.lua (a seta que apresenta o auto ataque a quem esta
+-- comecando) e fusionhelper.otui.
 
 helper = {
     config = nil,     -- config.lua do personagem que esta jogando
@@ -241,6 +242,11 @@ end
 
 function helperAba()
     return hud
+end
+
+-- O botao da mira na barra do alto (aviso.lua), ou nil.
+function helperBotaoDoTopo()
+    return botaoTopo and not botaoTopo:isDestroyed() and botaoTopo:isVisible() and botaoTopo or nil
 end
 
 function helperPintarAba()
@@ -492,6 +498,7 @@ local function aoEntrar()
     procurarHud = scheduleEvent(function()
         montarHud(1)
     end, 300)
+    avisoIniciar()
 end
 
 local function aoSair()
@@ -500,6 +507,7 @@ local function aoSair()
         configGravar(helper.config)
     end
     reabrir = false
+    avisoLimpar()
     painelFechar()
     motorLimpar() -- desliga: ao entrar de novo, o Helper comeca desligado
     tirarHud()
@@ -539,6 +547,7 @@ function terminate()
     disconnect(LocalPlayer, { onPositionChange = aoAndar })
     Keybind.delete('Combate', ACAO_LIGAR)
     Keybind.delete('Combate', ACAO_PAINEL)
+    avisoLimpar()
     motorLimpar()
     painelDestruir()
     tirarHud()

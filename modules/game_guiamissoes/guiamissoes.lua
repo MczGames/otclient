@@ -21,7 +21,8 @@ local CHAVE_POS, CHAVE_VER, CHAVE_FECHADO = 'guiaMissoesPos', 'guiaMissoesVer', 
 local PRIORIDADE = { entregar = 1, disponivel = 2, andamento = 3 }
 local CHEGOU = 3             -- a esta distancia de um ponto, a seta some
 local REFAZER_MS = 4000      -- de quanto em quanto tempo os pontos de passagem da rota (longe) sao refeitos
-local MAX_LINHAS = 4
+local MAX_LINHAS = 4                     -- com a lista aberta; fechada, so a missao seguida (01/01/2027: painel menor)
+local CHAVE_LISTA = 'guiaMissoesLista'   -- a lista das outras missoes esta aberta
 local CHAVE_ACEITAS, MAX_ACEITAS = 'guiaMissoesAceitas', 8
 local MAX_MARCADAS = 6       -- missoes marcadas no Quest Log que cabem no painel
 local ARQUIVO_MARCAS = '/settings/guia_missoes.json'
@@ -95,6 +96,12 @@ local function guiando()
         return true
     end
     return botao ~= nil and botao:isOn()
+end
+
+-- Os atos da Ilha Inicial ainda em andamento ({ n, total, nome, linha }), ou nil (game_fusionhelper: o aviso do auto ataque).
+function atoDaHistoria()
+    local ato = type(dados.ato) == 'table' and dados.ato or nil
+    return ato and (tonumber(ato.n) or 0) <= (tonumber(ato.total) or 0) and ato or nil
 end
 
 local function dist(a, b)
@@ -1696,12 +1703,12 @@ local function atualizarDistancia()
     end
 end
 
--- Bloco do ato: nome, uma parte por ato (dourada = feito, clara = atual, apagada = por vir) e quantos faltam para deixar a ilha.
+-- Ato: nome e uma parte por ato (dourada = feito, clara = atual, apagada = por vir); na dica, quantos faltam para deixar a ilha.
 local function mostrarAto(w, a)
     local n, total = tonumber(a.n) or 0, math.max(1, tonumber(a.total) or 5)
     w:getChildById('nome'):setText(a.nome or '')
     w:getChildById('numero'):setText((n >= 1 and n <= total) and string.format('%d de %d', n, total) or '')
-    w:getChildById('linha'):setText(a.linha or '')
+    w:setTooltip(a.linha or '')
     local barra = w:getChildById('barra')
     barra:destroyChildren()
     local largura = math.floor((painel:getWidth() - 22 - 3 * (total - 1)) / total)
@@ -1726,19 +1733,21 @@ local function ajustarAltura()
     end
     local topo, ato = 26, painel:getChildById('ato')
     if ato:isVisible() then
-        local h = 4 + ato:getChildById('nome'):getHeight() + 4 + 6 + 4 + ato:getChildById('linha'):getHeight() + 5
-        ato:setHeight(h)
-        topo = topo + h + 4
+        topo = topo + ato:getHeight() + 3
     end
     local lista, total = painel:getChildById('lista'), 0
     lista:setMarginTop(topo)
     for _, l in ipairs(lista:getChildren()) do
-        local h = 24 + l:getChildById('texto'):getHeight() + (l:getChildById('ir'):isExplicitlyVisible() and 28 or 6)
+        local h = 24 -- fechada: so o nome
+        if l:isOn() then
+            h = h + l:getChildById('texto'):getHeight() + (l:getChildById('ir'):isExplicitlyVisible() and 27 or 6)
+        end
         l:setHeight(h)
-        total = total + h + 4
+        total = total + h + 3
     end
     lista:setHeight(total)
-    painel:setHeight(lista:isVisible() and total > 0 and topo + total + 4 or topo)
+    local pe = painel:getChildById('outras'):isExplicitlyVisible() and 20 or 0
+    painel:setHeight(lista:isExplicitlyVisible() and total > 0 and topo + total + pe + 3 or topo)
 end
 
 function atualizarPainel()
@@ -1753,8 +1762,13 @@ function atualizarPainel()
             limite = limite + ((marcada(m) or m.id == seguida) and 1 or 0)
         end
     end
-    limite = math.max(MAX_LINHAS, limite) -- as marcadas aparecem todas
-    painel:getChildById('cabecalho'):setText(string.format('Guia de miss\245es (%d)', #ordem))
+    -- fechada (o padrao): a missao seguida e as marcadas; aberta: ate MAX_LINHAS
+    local aberta, curta = g_settings.getBoolean(CHAVE_LISTA, false), math.max(1, limite)
+    limite = aberta and math.max(MAX_LINHAS, limite) or curta
+    local outras, resto = painel:getChildById('outras'), #ordem - curta
+    outras:setVisible(not fechado and resto > 0)
+    outras:setText(aberta and 'Mostrar menos' or string.format(resto == 1 and '+ %d miss\227o' or '+ %d miss\245es', resto))
+    painel:getChildById('cabecalho'):setText('Guia')
     painel:getChildById('recolher'):setText(fechado and '+' or '-')
     -- o ato fica a vista mesmo com o painel recolhido
     local ato, infoAto = painel:getChildById('ato'), type(dados.ato) == 'table' and dados.ato or nil
@@ -1783,7 +1797,7 @@ function atualizarPainel()
             break
         end
         local l = g_ui.createWidget('GuiaLinha', lista)
-        l:setOn(m.id == seguida)
+        l:setOn(m.id == seguida or not seguida and i == 1)
         if m.id == seguida then
             linhaSeguida = l
         end
@@ -1819,9 +1833,11 @@ function atualizarPainel()
             end
         end
         l:getChildById('texto'):setText(m.texto)
+        l:getChildById('texto'):setVisible(l:isOn())
         l:getChildById('lugar'):setText(lugarDe(m))
         l:getChildById('ir'):setText('Ir at\233 l\225')
-        l:getChildById('ir'):setVisible(#destinos(m) > 0)
+        l:getChildById('ir'):setVisible(l:isOn() and #destinos(m) > 0)
+        l:getChildById('lugar'):setVisible(l:isOn())
         l:getChildById('ir').onClick = function()
             seguir(m.id)
             irAte(m)
@@ -1991,6 +2007,10 @@ function init()
     end
     painel:getChildById('recolher').onClick = function()
         g_settings.set(CHAVE_FECHADO, not g_settings.getBoolean(CHAVE_FECHADO, false))
+        atualizarPainel()
+    end
+    painel:getChildById('outras').onClick = function()
+        g_settings.set(CHAVE_LISTA, not g_settings.getBoolean(CHAVE_LISTA, false))
         atualizarPainel()
     end
     painel.onDragEnter = function(w, mousePos)

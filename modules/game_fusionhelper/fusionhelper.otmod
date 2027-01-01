@@ -5,6 +5,6 @@ Module
   autoload: true
   autoload-priority: 1000
   dependencies: [ game_interface ]
-  scripts: [ livro, config, motor, painel, fusionhelper ]
+  scripts: [ livro, config, motor, painel, aviso, fusionhelper ]
   @onLoad: init()
   @onUnload: terminate()

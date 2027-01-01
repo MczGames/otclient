@@ -282,6 +282,11 @@ local function encerrar(ms)
     end
 end
 
+-- Uma cena esta na tela (o aviso do auto ataque, game_fusionhelper, espera ela acabar).
+function emCena()
+    return ativa
+end
+
 local ACOES = {
     comecar = function(d)
         encerrar(0)
